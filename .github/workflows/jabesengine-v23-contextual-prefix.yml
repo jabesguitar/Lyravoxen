@@ -1,0 +1,138 @@
+name: JABESENGINE V23 contextual recovery to progressive prefix
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v23-contextual-prefix.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: jabesengine-v23-contextual-prefix
+  cancel-in-progress: false
+jobs:
+  prefix:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: fcb992d592f3635dc33bb277182b703c5be628b6
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49883512048
+          artifact-ids: 17039266689
+          path: prior
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - name: Prepare exact authorized published pair
+        run: python tests/gospel_ptbr_pair.py "$RUNNER_TEMP/ptbr"
+      - name: Recover gaps and measure ordered candidate prefix without authorizing projection
+        run: |
+          python - <<'PY'
+          import os,sys,json,time,wave,pathlib,subprocess,math
+          import numpy as np
+          tooling=pathlib.Path("candidate-tooling/tools/jabesengine/candidates")
+          sys.path.insert(0,str(tooling))
+          from shared_backing_matcher import prepare,SharedBackingMatcher
+          folder=pathlib.Path(os.environ["RUNNER_TEMP"])/"ptbr"
+          files=list(pathlib.Path("prior").rglob("ptbr-coverage-report.json"))
+          assert len(files)==1
+          prior=json.loads(files[0].read_text())
+          assert prior["variant"]=="published-pair" and prior["lines"]==39 and prior["mapped"]==20
+          assert [r["line"] for r in prior["rows"]]==list(range(1,40))
+          clock=time.perf_counter
+          started=clock()
+          def recover(lane):
+              p=pathlib.Path("rhythm-harmony-report.json")
+              p.unlink(missing_ok=True)
+              proc=subprocess.run([sys.executable,str(tooling/"rhythm_harmony_phrase_recovery.py"),str(folder),str(files[0]),lane],check=False,timeout=300)
+              if not p.is_file():raise RuntimeError("recovery report missing: "+lane)
+              report=json.loads(p.read_text())
+              assert report["lane"]==lane and report["automaticProjection"] is False
+              p.rename("v23-recovery-"+lane+".json")
+              return report,proc.returncode
+          recovery,recovery_exit=recover("original")
+          recovery_seconds=clock()-started
+          negative,negative_exit=recover("reverse-vocal")
+          with wave.open(str(folder/"instrumental.wav"),"rb") as f:
+              assert f.getnchannels()==1 and f.getsampwidth()==2
+              original=prepare(np.frombuffer(f.readframes(f.getnframes()),dtype="<i2"),f.getframerate())
+          rate=4410
+          recovered={r["id"]:r for r in recovery["rows"] if r["status"]=="proposed"}
+          # Original candidates remain untouched. Recovered gaps are never
+          # promoted into validated cues or used to overwrite existing proposals.
+          proposals=[]
+          for row in prior["rows"]:
+              a,b=row["targetStart"],row["targetEnd"]
+              origin="context"
+              if a is None and row["line"] in recovered:
+                  q=recovered[row["line"]];a,b=q["targetStart"],q["targetEnd"];origin="rhythm_harmony"
+              proposals.append((row["line"],a,b,origin))
+          def evaluate(lane,target):
+              begin=clock()
+              matcher=SharedBackingMatcher(target)
+              rows=[];prefix=True;last=-1.;wrong=0
+              for ordinal,a,b,origin in proposals:
+                  m=None;reason="unresolved"
+                  if a is not None and b is not None and math.isfinite(a) and math.isfinite(b) and 0<=a<b<=len(original)/rate:
+                      end=max(0.,min(len(original)/rate-6,b-6))
+                      first=max(0.,min(a,end))
+                      starts=list(np.arange(first,end,3.))+[end]
+                      if starts[0]<=a+1e-7 and starts[-1]+6>=b-1e-7:
+                          hits=[matcher.match(original,float(s)) for s in starts]
+                          if all(x is not None for x in hits):
+                              offsets=[x["playbackStart"]-x["referenceStart"] for x in hits]
+                              if max(offsets)-min(offsets)<=.025:
+                                  offset=float(np.median(offsets));m=(a+offset,b+offset)
+                      reason="transfer_unresolved" if m is None else "candidate"
+                  # Known edit offsets are used only AFTER acoustic discovery.
+                  if m is not None:
+                      forbidden=lane=="negative" or lane=="cut" and a<70 and b>60
+                      expected=2 if lane=="delay" else -10 if lane=="cut" and a>=70 else 0
+                      if forbidden or max(abs(m[0]-a-expected),abs(m[1]-b-expected))>.025:
+                          wrong+=1
+                      if not (0<=m[0]<m[1]<=len(target)/rate) or m[0]<last-1e-7:
+                          wrong+=1;reason="sequence_conflict";m=None
+                      else:last=m[1]
+                  prefix=prefix and m is not None
+                  # Cached prior generation excluded; gap recovery charged in full.
+                  ready=recovery_seconds+clock()-begin
+                  rows.append(dict(ordinal=ordinal,origin=origin,reason=reason,mapped=m,prefix=prefix,readySeconds=ready))
+              scenarios=[]
+              for size in range(1,11):
+                  for preload in (0,5,15,30,60,120):
+                      blocks=[rows[i:i+size] for i in range(0,len(rows),size)]
+                      available=[g for g in blocks if all(x["prefix"] for x in g)]
+                      ontime=[g for g in available if max(x["readySeconds"] for x in g)-preload<=max(0.,g[0]["mapped"][0]-1.)]
+                      scenarios.append(dict(lines=size,preloadSeconds=preload,available=len(available),onTime=len(ontime)))
+              report=dict(lane=lane,priorProposals=prior["mapped"],newGapProposals=len(recovered),mapped=sum(x["mapped"] is not None for x in rows),prefix=sum(x["prefix"] for x in rows),wrong=wrong,firstCandidateSeconds=rows[0]["readySeconds"] if rows[0]["prefix"] else None,recoverySeconds=recovery_seconds,transferSeconds=clock()-begin,scenarioCount=len(scenarios),automaticProjection=False,independentLyricGroundTruth=False,cachedPriorCostExcluded=True,rows=rows,scenarios=scenarios)
+              print("V23_PREFIX",json.dumps({k:v for k,v in report.items() if k not in ("rows","scenarios")}))
+              pathlib.Path("v23-prefix-"+lane+".json").write_text(json.dumps(report,allow_nan=False))
+              return report
+          results=[evaluate("baseline",original),evaluate("delay",np.r_[np.zeros(2*rate),original]),evaluate("cut",np.r_[original[:60*rate],original[70*rate:]]),evaluate("negative",original[::-1].copy())]
+          print("V23_NEGATIVE",json.dumps(dict(recoveryExit=recovery_exit,negativeExit=negative_exit,negativeProposals=negative["proposed"])))
+          passed=negative_exit==0 and negative["proposed"]==0 and all(r["wrong"]==0 for r in results) and all(r["prefix"]>0 for r in results[:2]) and results[-1]["mapped"]==0
+          raise SystemExit(0 if passed else 1)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v23-contextual-prefix
+          path: |
+            v23-*.json
+            ${{ runner.temp }}/ptbr/provenance.json
+          if-no-files-found: warn
