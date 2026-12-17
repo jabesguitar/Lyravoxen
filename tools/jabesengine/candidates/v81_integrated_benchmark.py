@@ -75,5 +75,14 @@ if expected_offset is not None:
         if "start" in q:errors.append(max(abs(q["start"]-q["reference_start"]-expected_offset),abs(q["end"]-q["reference_end"]-expected_offset)))
     assert len(errors)==len(spans) and max(errors)<=.25,errors
 result=dict(lane=lane,winner=winner,candidates=3,proposed=final["proposed"],total=final["total"],firstCandidateSeconds=first["elapsedSeconds"],auditSeconds=final["elapsedSeconds"],maxRelativeMs=max(errors,default=0)*1000 if errors else None,progressiveSnapshots=len(snapshots),firstSnapshotSeconds=snapshots[0]["elapsedSeconds"],fixtureIntervals=True,phoneticInferenceExecuted=False,automaticProjection=False)
+# Reuse complete local review receipts only; do not promote them.
+if final["proposed"]==final["total"]:
+    m=json.loads(manifest.read_text());m["generation"]="v83-warm-"+lane;write(manifest,m)
+    warm=subprocess.run([sys.executable,str(worker),str(manifest)],capture_output=True,text=True,timeout=90,check=True)
+    replay=[json.loads(l) for l in warm.stdout.splitlines() if l.strip()]
+    assert any(e["stage"]=="cache_hit" for e in replay)
+    assert replay[-1]["rows"]==final["rows"] and replay[-1]["generation"]==m["generation"] and replay[-1]["automaticProjection"] is False
+    result["warmReviewCacheSeconds"]=replay[-1]["elapsedSeconds"]
+    result["warmReviewCacheHit"]=True
 pathlib.Path("v81-"+lane+".json").write_text(json.dumps(dict(summary=result,events=events),allow_nan=False),encoding="utf-8")
 print("V81_INTEGRATED",json.dumps(result),flush=True)
