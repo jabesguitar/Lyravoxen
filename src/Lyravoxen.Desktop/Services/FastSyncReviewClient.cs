@@ -22,7 +22,8 @@ internal static class FastSyncReviewClient
         if (!Regex.IsMatch(videoId ?? "", "^[A-Za-z0-9_-]{11}$")) return;
         var settingsPath = Path.Combine(Root, "runtime.json");
         var manifestPath = Path.Combine(Root, "catalogue", videoId + ".json");
-        if (!File.Exists(settingsPath) || !File.Exists(manifestPath)) return;
+        var indexPath = Path.Combine(Root, "catalogue", "index.json");
+        if (!File.Exists(settingsPath) || (!File.Exists(manifestPath) && !File.Exists(indexPath))) return;
         lock (Admission)
         {
             if (Active.Count >= 3 || !Active.TryAdd(videoId, 0)) return;
@@ -53,7 +54,7 @@ internal static class FastSyncReviewClient
 
     private static async Task RunAsync(string videoId, bool offline, string settingsPath, string manifestPath, Action<string> report)
     {
-        if (new FileInfo(settingsPath).Length > 65536 || new FileInfo(manifestPath).Length > 2000000)
+        if (new FileInfo(settingsPath).Length > 65536 || (File.Exists(manifestPath) && new FileInfo(manifestPath).Length > 2000000))
             throw new InvalidDataException("FastSync settings limit");
         using var settingsDoc = JsonDocument.Parse(await File.ReadAllTextAsync(settingsPath).ConfigureAwait(false));
         var settings = settingsDoc.RootElement;
@@ -65,8 +66,35 @@ internal static class FastSyncReviewClient
             !Path.IsPathFullyQualified(script) || !File.Exists(script) || !IsHash(scriptHash) ||
             !string.Equals(Hash(script), scriptHash, StringComparison.Ordinal))
             throw new InvalidDataException("FastSync runtime identity");
-        var manifest = JsonNode.Parse(await File.ReadAllTextAsync(manifestPath).ConfigureAwait(false)) as JsonObject
-            ?? throw new InvalidDataException("FastSync manifest");
+        JsonObject manifest;
+        if (File.Exists(manifestPath))
+        {
+            manifest = JsonNode.Parse(await File.ReadAllTextAsync(manifestPath).ConfigureAwait(false)) as JsonObject
+                ?? throw new InvalidDataException("FastSync manifest");
+        }
+        else
+        {
+            var indexPath = Path.Combine(Path.GetDirectoryName(manifestPath)!, "index.json");
+            if (!File.Exists(indexPath) || new FileInfo(indexPath).Length > 2000000) return;
+            var index = JsonNode.Parse(await File.ReadAllTextAsync(indexPath).ConfigureAwait(false)) as JsonObject;
+            if (index?["authorized_local_inputs"]?.GetValue<bool>() != true || index["entries"] is not JsonArray entries ||
+                entries.Count < 2 || entries.Count > 500) return;
+            var targets = entries.OfType<JsonObject>().Where(e =>
+                e["id"]?.GetValue<string>() == videoId && e["role"]?.GetValue<string>() == "playback" &&
+                e["authorized"]?.GetValue<bool>() == true).ToArray();
+            if (targets.Length != 1) return;
+            manifest = new JsonObject
+            {
+                ["authorized_local_inputs"] = true,
+                ["catalogue_file"] = "index.json",
+                ["target_id"] = videoId,
+                ["target"] = targets[0].DeepClone(),
+                ["online_metadata"] = index["online_metadata"]?.GetValue<bool>() == true,
+                ["allow_direct_media"] = index["allow_direct_media"]?.GetValue<bool>() == true
+            };
+            foreach (var name in new[] { "model_directory", "local_neural_checkpoints" })
+                if (index[name] is { } setting) manifest[name] = setting.DeepClone();
+        }
         if (manifest["authorized_local_inputs"]?.GetValue<bool>() != true ||
             manifest["target"]?["id"]?.GetValue<string>() != videoId)
             throw new InvalidDataException("FastSync recording identity");
@@ -74,7 +102,11 @@ internal static class FastSyncReviewClient
         if (!IsHash(targetHash)) throw new InvalidDataException("FastSync target digest");
         var generation = Guid.NewGuid().ToString("N");
         manifest["generation"] = generation;
-        if (offline) manifest["online_metadata"] = false;
+        if (offline)
+        {
+            manifest["online_metadata"] = false;
+            manifest["allow_direct_media"] = false;
+        }
         var transient = Path.Combine(Path.GetDirectoryName(manifestPath)!, ".fastsync-" + generation + ".json");
         await File.WriteAllTextAsync(transient, manifest.ToJsonString()).ConfigureAwait(false);
         try

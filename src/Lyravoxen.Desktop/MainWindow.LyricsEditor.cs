@@ -120,6 +120,7 @@ public partial class MainWindow
         // Mostra cada cartão como item selecionável; seção/ocorrência aparecem no próprio cartão.
         view.GroupDescriptions.Clear();
         LyricsLineCardsList.ItemsSource = view;
+        AttachFastSyncReviewMenu();
 
         _lyricsCardsBuildTimer ??= new System.Windows.Threading.DispatcherTimer
         {
