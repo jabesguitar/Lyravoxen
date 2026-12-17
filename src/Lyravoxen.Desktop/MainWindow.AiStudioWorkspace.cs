@@ -86,9 +86,10 @@ public partial class MainWindow
         var foreground = TryFindResource("Brush_F2F6F8") as Brush ?? Brushes.White;
 
         var root = new Grid { Margin = new Thickness(6) };
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(160) });
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        // Preserve the application's outer navigation. Inside the Studio,
+        // allocate nine tenths of the width to the selected workspace.
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(9, GridUnitType.Star) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 82 });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -119,10 +120,41 @@ public partial class MainWindow
         heading.Children.Add(aiModeSelector);
         heading.Children.Add(aiPreparationStatus);
         header.Children.Add(heading);
-        Grid.SetColumnSpan(header, 3);
+        Grid.SetColumnSpan(header, 2);
         root.Children.Add(header);
 
-        var sidebar = new StackPanel { Background = surface, Margin = new Thickness(0, 0, 0, 8) };
+        var sidebar = new StackPanel { Background = surface, Margin = new Thickness(0, 0, 0, 4) };
+        var contextualActions = new StackPanel { Margin = new Thickness(2, 4, 2, 2) };
+        var previewImage = new System.Windows.Shapes.Rectangle { Fill = Brushes.Black, Stretch = Stretch.Uniform };
+        var previewCaption = new TextBlock { Text = "Telão fechado", FontSize = 10, Foreground = muted, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(previewCaption, "AiStudioProjectionPreview");
+        var outputPreview = new StackPanel { Margin = new Thickness(2, 4, 2, 0) };
+        outputPreview.Children.Add(new TextBlock { Text = "PROJEÇÃO", FontSize = 10, Foreground = accent, TextAlignment = TextAlignment.Center });
+        outputPreview.Children.Add(previewImage);
+        outputPreview.Children.Add(previewCaption);
+        outputPreview.SizeChanged += (_, _) => previewImage.Height = Math.Max(1, outputPreview.ActualWidth * 9 / 16);
+        void RefreshProjectionMirror()
+        {
+            if (_projection is { IsVisible: true, Content: System.Windows.Media.Visual actual })
+            {
+                if (previewImage.Fill is not VisualBrush brush || !ReferenceEquals(brush.Visual, actual))
+                    previewImage.Fill = new VisualBrush(actual) { Stretch = Stretch.Uniform };
+                previewCaption.Text = "Saída própria";
+            }
+            else
+            {
+                previewImage.Fill = Brushes.Black;
+                previewCaption.Text = "Telão fechado";
+            }
+        }
+        var mirrorTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        mirrorTimer.Tick += (_, _) => RefreshProjectionMirror();
+        AiWorkspaceHost.IsVisibleChanged += (_, _) =>
+        {
+            if (AiWorkspaceHost.IsVisible) { RefreshProjectionMirror(); mirrorTimer.Start(); }
+            else { mirrorTimer.Stop(); previewImage.Fill = Brushes.Black; }
+        };
+        Closed += (_, _) => mirrorTimer.Stop();
         var nav = new Dictionary<string, Button>(StringComparer.Ordinal);
         var workspace = new Grid { Background = Brushes.Transparent };
         var status = new TextBlock { Text = "Estúdio pronto. Selecione uma área de trabalho.", Foreground = muted, Margin = new Thickness(4, 8, 4, 0), TextWrapping = TextWrapping.Wrap };
@@ -142,7 +174,8 @@ public partial class MainWindow
         void ShowPanel(string id)
         {
             workspace.Children.Clear();
-            var panel = new Grid { Margin = new Thickness(8) };
+            contextualActions.Children.Clear();
+            var panel = new Grid { Margin = new Thickness(3) };
             panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             panel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             var selected = modules.First(x => x.Id == id);
@@ -185,13 +218,12 @@ public partial class MainWindow
             var url = new TextBox { MinHeight = 42, FontSize = 15, Padding = new Thickness(10), ToolTip = "Cole o link do YouTube ou informe título e intérprete." };
             Grid.SetRow(url, 0);
             grid.Children.Add(url);
-            var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
-            var open = new Button { Content = "Preparar música", Padding = new Thickness(14, 8, 14, 8), Margin = new Thickness(0, 0, 8, 0), Background = accent };
-            var local = new Button { Content = "Pesquisar biblioteca", Padding = new Thickness(14, 8, 14, 8) };
-            actions.Children.Add(open);
-            actions.Children.Add(local);
-            Grid.SetRow(actions, 1);
-            grid.Children.Add(actions);
+            var open = new Button { Content = new TextBlock { Text = "Preparar música", TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center }, Padding = new Thickness(3, 6, 3, 6), Margin = new Thickness(0, 0, 0, 4), Background = accent, ToolTip = "Preparar música" };
+            var local = new Button { Content = new TextBlock { Text = "Pesquisar biblioteca", TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center }, Padding = new Thickness(3, 6, 3, 6), ToolTip = "Pesquisar biblioteca" };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(open, "AiMusicPrepareAction");
+            System.Windows.Automation.AutomationProperties.SetAutomationId(local, "AiMusicLibraryAction");
+            contextualActions.Children.Add(open);
+            contextualActions.Children.Add(local);
             var results = new ListBox { Background = preview, Foreground = foreground, BorderBrush = border };
             System.Windows.Automation.AutomationProperties.SetAutomationId(results, "AiMusicResults");
             Grid.SetRow(results, 2);
@@ -2279,11 +2311,11 @@ public partial class MainWindow
         {
             var button = new Button
             {
-                Content = item.Label,
+                Content = new TextBlock { Text = item.Label, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center },
                 Tag = item.Id,
-                HorizontalContentAlignment = System.Windows.HorizontalAlignment.Left,
-                Padding = new Thickness(8, 8, 8, 8),
-                Margin = new Thickness(4, 3, 4, 2),
+                HorizontalContentAlignment = System.Windows.HorizontalAlignment.Stretch,
+                Padding = new Thickness(2, 5, 2, 5),
+                Margin = new Thickness(2, 2, 2, 1),
                 Background = surface,
                 BorderBrush = border,
                 BorderThickness = new Thickness(1),
@@ -2299,14 +2331,20 @@ public partial class MainWindow
             nav[item.Id] = button;
             sidebar.Children.Add(button);
         }
+        sidebar.Children.Add(contextualActions);
         var sidebarScroll = new ScrollViewer { Content = sidebar, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        Grid.SetRow(sidebarScroll, 1);
-        root.Children.Add(sidebarScroll);
-        Grid.SetColumn(workspace, 2);
+        var rail = new DockPanel { LastChildFill = true, Margin = new Thickness(3, 0, 0, 0) };
+        DockPanel.SetDock(outputPreview, Dock.Bottom);
+        rail.Children.Add(outputPreview);
+        rail.Children.Add(sidebarScroll);
+        Grid.SetColumn(rail, 1);
+        Grid.SetRow(rail, 1);
+        root.Children.Add(rail);
+        Grid.SetColumn(workspace, 0);
         Grid.SetRow(workspace, 1);
         root.Children.Add(workspace);
         Grid.SetRow(status, 2);
-        Grid.SetColumnSpan(status, 3);
+        Grid.SetColumnSpan(status, 2);
         root.Children.Add(status);
 
         AiWorkspaceHost.Children.Clear();
@@ -2315,5 +2353,6 @@ public partial class MainWindow
         _showAiStudioPanel = ShowPanel;
         WorkspaceTabs.SelectedItem = AiWorkspaceTab;
         ShowPanel(initialPanel);
+        if (AiWorkspaceHost.IsVisible) { RefreshProjectionMirror(); mirrorTimer.Start(); }
     }
 }

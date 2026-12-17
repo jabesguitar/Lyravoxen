@@ -154,6 +154,19 @@ try
         var expansion = advanced.Patterns.ExpandCollapse.Pattern;
         if (expansion.ExpandCollapseState.Value != FlaUI.Core.Definitions.ExpandCollapseState.Collapsed)
             throw new InvalidOperationException("Experimental controls must start collapsed");
+        var preview = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiStudioProjectionPreview"));
+        var prepare = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiMusicPrepareAction"));
+        var library = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiMusicLibraryAction"));
+        if (preview is null || prepare is null || library is null)
+            throw new InvalidOperationException("Studio preview or lateral actions missing");
+        var bounds = results.BoundingRectangle;
+        var railBounds = music.BoundingRectangle;
+        var share = bounds.Width / (double)(railBounds.Right - bounds.Left);
+        if (share < .86 || prepare.BoundingRectangle.Left < bounds.Right ||
+            library.BoundingRectangle.Left < bounds.Right || preview.BoundingRectangle.Left < bounds.Right ||
+            preview.BoundingRectangle.Top <= music.BoundingRectangle.Top)
+            throw new InvalidOperationException("Studio lateral layout not preserved");
+        Console.WriteLine($"V46_STUDIO_WIDTH share={share:P1}; results={bounds.Width}; rail={railBounds.Width}; preview={preview.BoundingRectangle}");
         var before = results.BoundingRectangle.Height;
         if (before < 100) throw new InvalidOperationException("Music results area too small: " + before);
         expansion.Expand();
