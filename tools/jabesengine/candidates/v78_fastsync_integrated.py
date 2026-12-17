@@ -311,7 +311,7 @@ def run(manifest,emit):
                 contour=pitch(vocal)
                 send("separated_vocal_evidence",method=method,frames=len(contour),voiced=sum(v is not None for v in contour),diagnosticOnly=True)
             rows=recover(rows,accompaniment,y,method+"_review")
-        except (ValueError,RuntimeError,ImportError,OSError):
+        except (ValueError,RuntimeError,ImportError,OSError,subprocess.SubprocessError):
             send("complement_unavailable",method=method,reason="local_runtime_or_checkpoint_failed")
     prefix=0
     for q in rows:

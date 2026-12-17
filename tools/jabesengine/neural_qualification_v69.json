@@ -89,5 +89,25 @@
     "testsPassed": 10,
     "realIndependentHumanAnnotations": 0,
     "productionEnabled": false
+  },
+  "officialObservedCheckpoints": {
+    "runtime": "torch/torchaudio 2.6.0 CPU",
+    "run": 50153660778,
+    "productionApproved": false,
+    "licenseStatus": "checkpoint terms not independently confirmed; research only",
+    "models": [
+      {
+        "id": "demucs_plus",
+        "filename": "hdemucs_high_trained.pt",
+        "sha256": "a004b2790d73ffeaa535db458a1a79b539dfdbafbccc31f275d07e632ebd7816",
+        "bytes": 334697255
+      },
+      {
+        "id": "demucs_musdb",
+        "filename": "hdemucs_high_musdbhq_only.pt",
+        "sha256": "85ce4420e0852344b816487b4c4bb821bd406376b93bf684b2b76aa56404c46a",
+        "bytes": 334697255
+      }
+    ]
   }
 }
