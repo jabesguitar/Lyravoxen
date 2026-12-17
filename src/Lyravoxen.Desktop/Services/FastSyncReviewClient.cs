@@ -100,6 +100,19 @@ internal static class FastSyncReviewClient
             throw new InvalidDataException("FastSync recording identity");
         var targetHash = manifest["target"]?["sha256"]?.GetValue<string>();
         if (!IsHash(targetHash)) throw new InvalidDataException("FastSync target digest");
+        // Reuse the verified local phonetic setup; do not install or mutate it from this worker.
+        if (manifest["phonetic_runtime"] is null && WhisperXSetupService.IsPrepared)
+        {
+            var root = WhisperXSetupService.DataRoot;
+            var ffmpeg = File.ReadAllText(Path.Combine(root, "ffmpeg.path")).Trim();
+            manifest["phonetic_runtime"] = new JsonObject
+            {
+                ["python"] = Path.Combine(root, "whisperx-env", "Scripts", "python.exe"),
+                ["model_directory"] = Path.Combine(root, "WhisperXModels"),
+                ["environment_manifest"] = Path.Combine(root, "whisperx-pt-environment.json"),
+                ["ffmpeg"] = ffmpeg
+            };
+        }
         var generation = Guid.NewGuid().ToString("N");
         manifest["generation"] = generation;
         if (offline)
