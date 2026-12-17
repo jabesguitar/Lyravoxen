@@ -1,0 +1,38 @@
+name: V42 local video evidence and caption timeline
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v42-video-evidence.yml','tools/jabesengine/candidates/video_caption_evidence.py','tools/jabesengine/candidates/test_video_caption_evidence.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v42-video-evidence
+  cancel-in-progress: false
+jobs:
+  test:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install local Portuguese OCR and media tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg tesseract-ocr tesseract-ocr-por fonts-dejavu-core
+          python -m pip install Pillow==11.3.0
+          tesseract --version
+          ffmpeg -version | head -1
+      - name: Decode and recognize actual encoded controlled videos
+        run: python tools/jabesengine/candidates/test_video_caption_evidence.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v42-video-evidence
+          path: v42-video-evidence.json
+          if-no-files-found: warn
