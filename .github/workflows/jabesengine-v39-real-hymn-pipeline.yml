@@ -1,0 +1,143 @@
+name: V39 actual hymn vocal-to-playback phrase pipeline
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v39-real-hymn-pipeline.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v39-real-hymn-pipeline
+  cancel-in-progress: false
+jobs:
+  pipeline:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '4'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 faster-whisper==1.2.1 imageio-ffmpeg==0.6.0 beautifulsoup4==4.13.4
+      - name: Prepare verified published Harpa 3 recordings and lyric source
+        run: |
+          fetch() { local rc=0; curl --fail --location --max-time 45 --max-filesize 20000000 "$@" || rc=$?; if [ "$rc" = 28 ]; then sleep 2; curl --fail --location --max-time 45 --max-filesize 20000000 "$@"; else return "$rc"; fi; }
+          mkdir "$RUNNER_TEMP/v39"
+          fetch --output "$RUNNER_TEMP/v39/vocal.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/003..-Plena-Paz.mp3'
+          fetch --output "$RUNNER_TEMP/v39/playback.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2022/11/3.Plena-Paz-playback.mp3'
+          fetch --output "$RUNNER_TEMP/v39/lyrics.html" 'https://hinos-times.com.br/harpa/3-plena-paz/'
+          echo "5406df5b809dfae09075b5b7c8763d340bb3ab86421c36b13efcd168df06f26c  $RUNNER_TEMP/v39/vocal.mp3" | sha256sum -c -
+          echo "0797e48d40374ef91e62b2508d2ac585f355a2c98b287cb181986e18e7c59160  $RUNNER_TEMP/v39/playback.mp3" | sha256sum -c -
+      - name: Verify two local model snapshots
+        run: |
+          python - <<'PY'
+          import os,pathlib,hashlib
+          from huggingface_hub import snapshot_download
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"v39"
+          models=[("small","536b0662742c02347bc0e980a01041f333bce120","3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"),("medium","4d9f76bb96174a5625e9ed85e89be563d98d528c","9b45e1009dcc4ab601eff815b61d80e60ce3fd8c74c1a14f4a282258286b51ae")]
+          for name,rev,sha in models:
+              out=snapshot_download(repo_id="Systran/faster-whisper-"+name,revision=rev,local_dir=root/name,allow_patterns=["model.bin","config.json","tokenizer.json","vocabulary.txt"])
+              with (pathlib.Path(out)/"model.bin").open("rb") as f:assert hashlib.file_digest(f,"sha256").hexdigest()==sha
+              print("V39_MODEL",name,rev)
+          PY
+      - name: Derive ordered first-verse lexical times then invoke actual phrase worker and acoustic router
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: |
+          python - <<'PY'
+          import os,pathlib,sys,hashlib,json,math,unicodedata,re,subprocess,time
+          import numpy as np
+          from scipy.io import wavfile
+          from bs4 import BeautifulSoup
+          import imageio_ffmpeg
+          from faster_whisper import WhisperModel
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from blind_phrase_draft import propose
+          from private_pair_batch import load_audio
+          from recording_pair_router import classify
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"v39";exe=imageio_ffmpeg.get_ffmpeg_exe()
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          def tokens(s):
+              return re.findall("[a-z0-9]+",unicodedata.normalize("NFKD",s).encode("ascii","ignore").decode().lower())
+          # Retrieve only first stanza from published page. No lyrics logged or uploaded.
+          soup=BeautifulSoup((root/"lyrics.html").read_bytes(),"html.parser")
+          for tag in soup(["script","style","noscript"]):tag.decompose()
+          lines=[x.strip() for x in soup.get_text("\n",strip=True).splitlines() if x.strip()]
+          anchor=next(i for i,x in enumerate(lines) if tokens(x)==["plena","paz","e","santo","gozo"])
+          stanza=[tuple(tokens(x)) for x in lines[anchor:anchor+6]]
+          assert len(stanza)==6 and all(3<=len(x)<=12 for x in stanza) and len(set(stanza))==6
+          for role in ("vocal","playback"):
+              subprocess.run([exe,"-nostdin","-v","error","-i",str(root/(role+".mp3")),"-ac","1","-ar","22050","-c:a","pcm_s16le",str(root/(role+".wav"))],check=True)
+          raw=subprocess.check_output([exe,"-nostdin","-v","error","-i",str(root/"vocal.mp3"),"-t","100","-f","f32le","-ac","1","-ar","16000","-"])
+          pcm=np.frombuffer(raw,dtype="<f4").copy();assert np.isfinite(pcm).all()
+          clock=time.perf_counter;started=clock()
+          def recognize(name):
+              t=clock();model=WhisperModel(str(root/name),device="cpu",compute_type="int8",cpu_threads=4,num_workers=1,local_files_only=True)
+              segs,_=model.transcribe(pcm,language="pt",beam_size=5,temperature=0.,word_timestamps=True,vad_filter=False,condition_on_previous_text=False)
+              words=[]
+              for seg in segs:
+                  for w in seg.words or []:
+                      if not math.isfinite(w.start+w.end+w.probability) or not 0<=w.start<w.end<=len(pcm)/16000+.1:continue
+                      for tok in tokens(w.word):words.append((tok,w.start,w.end,w.probability))
+              del model
+              hits=[]
+              for i,line in enumerate(stanza):
+                  n=len(line)
+                  matches=[]
+                  for j in range(len(words)-n+1):
+                      z=words[j:j+n]
+                      if tuple(v[0] for v in z)==line and min(v[3] for v in z)>=.55 and z[-1][2]-z[0][1]<=18:
+                          matches.append(dict(start=z[0][1],end=z[-1][2],minProbability=min(v[3] for v in z)))
+                  hits.append(matches)
+              return hits,clock()-t,len(words)
+          a,ta,wa=recognize("small");b,tb,wb=recognize("medium")
+          agreed=[];last=-1;prefix=0
+          for i,(x,y) in enumerate(zip(a,b)):
+              options=[(u,v) for u in x for v in y if max(abs(u["start"]-v["start"]),abs(u["end"]-v["end"]))<=.35 and u["start"]>=last]
+              # Unique joint occurrence; cannot jump over an unresolved line.
+              if len(options)!=1:break
+              u,v=options[0];delta=max(abs(u["start"]-v["start"]),abs(u["end"]-v["end"]))
+              agreed.append(dict(line_id=str(i+1),start=u["start"],end=u["end"],agreement=delta))
+              last=u["end"];prefix+=1
+          print("V39_LEXICAL",json.dumps(dict(sourceLines=6,smallHits=[len(x) for x in a],mediumHits=[len(x) for x in b],smallWords=wa,mediumWords=wb,agreedPrefix=prefix,asrSeconds=[ta,tb])))
+          report=dict(title="Plena Paz",sourceLines=6,agreedPrefix=prefix,asrSeconds=[ta,tb],smallMatches=[len(x) for x in a],mediumMatches=[len(x) for x in b],independentHumanGroundTruth=False,automaticProjection=False,results=[])
+          if not agreed:
+              pathlib.Path("v39-real-pipeline.json").write_text(json.dumps(report,allow_nan=False))
+              raise SystemExit(1)
+          refid="V39VOCAL001"
+          (root/"reference.json").write_text(json.dumps(dict(recording_id=refid,annotator_id="two-whisper-models-not-human",lines=[{k:v for k,v in row.items() if k!="agreement"} for row in agreed])),encoding="utf-8")
+          source=dict(video_id=refid,wav="vocal.wav",sha256=digest(root/"vocal.wav"),annotations="reference.json",annotations_sha256=digest(root/"reference.json"))
+          sr,back=wavfile.read(root/"playback.wav");assert sr==22050 and back.dtype==np.int16
+          wavfile.write(root/"delay.wav",sr,np.r_[np.zeros(2*sr,dtype=np.int16),back])
+          wavfile.write(root/"reverse.wav",sr,back[::-1].copy())
+          wavfile.write(root/"silence.wav",sr,np.zeros_like(back))
+          for i,role in enumerate(("playback","delay","reverse","silence")):
+              target=dict(video_id=f"V39TARGET{i:02d}",wav=role+".wav",sha256=digest(root/(role+".wav")))
+              t=clock()
+              route=classify(load_audio(root,source),load_audio(root,target))
+              receipt=propose(root,dict(pair_id=role,reference=source,target=target))
+              row=dict(lane=role,route=route["route"],proposed=receipt["proposed"],total=receipt["total"],rows=receipt["rows"],seconds=clock()-t)
+              assert receipt["requires_review"] and not receipt["automatic_projection"] and not receipt["target_truth_used"]
+              report["results"].append(row)
+              print("V39_TRANSFER",json.dumps({k:v for k,v in row.items() if k!="rows"}))
+          x,y=[{r["line_id"]:r for r in z["rows"] if r["status"]=="review"} for z in report["results"][:2]]
+          errors=[max(abs(y[k]["start"]-x[k]["start"]-2),abs(y[k]["end"]-x[k]["end"]-2)) for k in x.keys()&y.keys()]
+          report.update(relativePairs=len(errors),maxRelativeError=max(errors) if errors else None,firstPhraseTransferred="1" in x and "1" in y,seconds=clock()-started)
+          pathlib.Path("v39-real-pipeline.json").write_text(json.dumps(report,allow_nan=False))
+          print("V39_SUMMARY",json.dumps({k:v for k,v in report.items() if k!="results"}))
+          assert prefix==6 and len(errors)==6 and max(errors)<=.025 and report["firstPhraseTransferred"] and all(r["proposed"]==0 for r in report["results"][2:])
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v39-real-hymn-pipeline
+          path: v39-real-pipeline.json
+          if-no-files-found: warn
