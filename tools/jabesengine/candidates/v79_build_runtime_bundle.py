@@ -1,7 +1,7 @@
 """Create a source-only, hash-inventoried FastSync runtime bundle.
 No model weights, audio, credentials or third-party binaries included."""
 import argparse,hashlib,json,pathlib,shutil,zipfile
-MODULES=("v82_phonetic_runtime.py","v78_fastsync_integrated.py","v78_complement.py","v79_media_resolution.py","v72_fastsync.py","v73_fastsync_stream.py","v75_musical_evidence.py","v61_short_recovery.py","v62_percussion_recovery.py","v59_occurrence_core.py","shared_backing_matcher.py","long_card_match.py","harmony_affine_fallback.py","hybrid_arrangement_engine.py","cover_alignment_engine.py","recording_pair_router.py","fastsync-runtime-base.txt","fastsync-runtime-optional-cover.txt")
+MODULES=("v78_fastsync_integrated.py","v82_phonetic_runtime.py","v78_complement.py","v79_media_resolution.py","v72_fastsync.py","v73_fastsync_stream.py","v75_musical_evidence.py","v61_short_recovery.py","v62_percussion_recovery.py","v59_occurrence_core.py","shared_backing_matcher.py","long_card_match.py","harmony_affine_fallback.py","hybrid_arrangement_engine.py","cover_alignment_engine.py","recording_pair_router.py","fastsync-runtime-base.txt","fastsync-runtime-optional-cover.txt")
 root=pathlib.Path(__file__).resolve().parents[3]
 def build(output,commit):
     if len(commit)!=40 or any(c not in "0123456789abcdef" for c in commit):raise ValueError("commit SHA")
