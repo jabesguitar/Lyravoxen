@@ -48,7 +48,7 @@ def recover(rows,x,y,route):
         hits=[matcher.match(ref,float(s)) for s in starts]
         if not all(hits):continue
         offsets=[h["playbackStart"]-h["referenceStart"] for h in hits]
-        if max(offsets)-min(offsets)>.025:continue
+        if max(offsets)-min(offsets)>(.005 if route=="hpss_review" else .025):continue
         u=a+float(np.median(offsets));v=b+float(np.median(offsets))
         p=dict(q,status=route,start=u,end=v,display_at=max(0,u-1),needs_review=True,discovery=min(h["discovery"] for h in hits),heldout=min(h["heldout"] for h in hits),margin=min(h["margin"] for h in hits))
         if 0<=u<v<=len(y)/RATE and not any(conflict(p,z) for z in fixed):new.append(p)

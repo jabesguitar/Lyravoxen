@@ -8,7 +8,7 @@ import numpy as np
 import imageio_ffmpeg
 from v72_fastsync import FastSync,RATE,digest
 from v73_fastsync_stream import stream
-from v75_musical_evidence import structure,pitch
+from v75_musical_evidence import structure,pitch,compare_pitch
 from v61_short_recovery import ShortBackingMatcher,prepare
 from v78_complement import separate,recover,percussion
 ROOT=pathlib.Path(__file__).resolve().parents[3]
@@ -129,17 +129,6 @@ def run(manifest,emit):
     k=s["winner"];entry=next(e for e in ordered if e["id"]==k)
     send("identity_candidate",referenceId=k,route=s["route"],probeCounts=s.get("probeCounts",{}))
     lines=entry["lyrics"];validate_lines(lines)
-    # Musical novelty and vocal contour are supporting evidence; do not approve from them.
-    send("structural_evidence",referenceId=k,referenceBoundaries=structure(refs[k]),targetBoundaries=structure(y))
-    # Pitch analysis is meaningful only if an isolated vocal/melody asset is provided.
-    # The asset must be authorized and hash-bound; no monophonic pitch claim for a mixture.
-    for role,item in (("reference",entry),("target",target)):
-        if item.get("isolated_melody"):
-            asset=item["isolated_melody"]
-            _,mel=decode(root,asset)
-            if abs(len(mel)-len(refs[k] if role=="reference" else y))>RATE*.02:raise ValueError("melody clock mismatch")
-            contour=pitch(mel)
-            send("melodic_evidence",referenceId=k,role=role,frames=len(contour),voiced=sum(v is not None for v in contour),diagnosticOnly=True)
     # Existing approved reference timestamps are preferred; otherwise invoke existing phonetic worker.
     if entry.get("reference_annotations"):
         ap,ab=file_bytes(root,entry["reference_annotations"])
@@ -159,6 +148,28 @@ def run(manifest,emit):
         else:send("transfer_progress",**e)
     if final is None:send("needs_review",reason="transfer_missing");return
     rows=final["rows"]
+    # Early proposals already emitted. Auxiliary musical analysis cannot delay their delivery.
+    send("structural_evidence",referenceId=k,referenceBoundaries=structure(refs[k]),targetBoundaries=structure(y))
+    contours={}
+    for role,item in (("reference",entry),("target",target)):
+        if item.get("isolated_melody"):
+            try:
+                _,mel=decode(root,item["isolated_melody"])
+                if abs(len(mel)-len(refs[k] if role=="reference" else y))>RATE*.02:raise ValueError("melody clock mismatch")
+                contours[role]=pitch(mel)
+                send("melodic_evidence",referenceId=k,role=role,frames=len(contours[role]),voiced=sum(v is not None for v in contours[role]),diagnosticOnly=True)
+            except (ValueError,OSError,subprocess.SubprocessError):send("melodic_unavailable",role=role)
+    if len(contours)==2:
+        comparisons=[]
+        # Compare only equal-duration acoustic proposals, not extrapolated sections.
+        for q in rows:
+            if "start" not in q or abs((q["end"]-q["start"])-(q["reference_end"]-q["reference_start"]))>.02:continue
+            a,b=round(q["reference_start"]/.02),round(q["start"]/.02)
+            n=round((q["reference_end"]-q["reference_start"])/.02)-5
+            if n<10:continue
+            u=contours["reference"][a:a+n];v=contours["target"][b:b+n]
+            if len(u)==len(v)==n:comparisons.append(dict(line_id=q["line_id"],**compare_pitch(u,v)))
+        send("melodic_comparison",referenceId=k,comparisons=comparisons,diagnosticOnly=True)
     # Fast first; only pay the CPU cost of complementary stages if gaps remain.
     if any("start" not in q for q in rows):
         send("complement_running",method="hpss")

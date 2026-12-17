@@ -6,3 +6,6 @@ FastSync coordena, não substitui, os motores qualificados. Consultar primeiro �
 
 ## V78 — Construção integrada
 Worker local coordena catálogo autorizado, FFmpeg, FastSync V72, novidade estrutural V75, anotações vinculadas ou alinhador WhisperX existente, transferência progressiva V73. Não é prova de fonética aprovada: worker exige texto e modelo local, recusa alinhamento incompleto. Busca online, análise melódica de mix, recuperação neural seletiva integrada, cache V74 integrado, adaptador Estúdio e validação real ainda pendentes. B3 permite integração de revisão em paralelo a B2, sem promoção automática.
+
+### V78 — complementos conectados ao worker
+Busca oficial opcional de metadados, limitada por catálogo e dependente de chave já configurada; só resolve mídia local autorizada por video ID. HPSS e Demucs PLUS/MUSDB acionados somente em lacunas, modelos locais com SHA-256, weights_only e strict. Comparação melódica opcional de pistas isoladas com relógio correspondente; não identidade/projeção. Auditoria estrutural após primeira entrega. Nenhuma bateria funcional declarada. Não substituir serviço ou cache de produção; adaptador Windows e aquisição autorizada ainda requerem implementação.
