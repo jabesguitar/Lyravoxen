@@ -1,0 +1,80 @@
+name: V36 tonal sequence consensus on three priority hymns
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v36-tonal-consensus.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v35-harpa-real
+  cancel-in-progress: false
+jobs:
+  harmony:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 librosa==0.11.0 imageio-ffmpeg==0.6.0
+      - name: Fetch publicly offered Harpa 3 vocal and playback (no media uploaded)
+        run: |
+          curl --fail --location --max-time 45 --max-filesize 20000000 --output "$RUNNER_TEMP/vocal.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/003..-Plena-Paz.mp3'
+          curl --fail --location --max-time 45 --max-filesize 20000000 --output "$RUNNER_TEMP/playback.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2022/11/3.Plena-Paz-playback.mp3'
+          curl --fail --location --max-time 45 --max-filesize 20000000 --output "$RUNNER_TEMP/harpa305.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/305-Campeoes-da-Luz.mp3'
+          curl --fail --location --max-time 45 --max-filesize 20000000 --output "$RUNNER_TEMP/harpa547.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/547-O-REI-ESTA-VOLTANDO.mp3'
+      - name: Holdout windows, cross-composition, controlled tempo and semitone changes
+        run: |
+          python - <<'PY'
+          import os,pathlib,sys,hashlib,subprocess,time,json
+          import numpy as np
+          import imageio_ffmpeg
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from tonal_sequence_consensus import features,match_sequence
+          root=pathlib.Path(os.environ["RUNNER_TEMP"]);sr=22050
+          def read(name):
+              p=root/name
+              raw=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(p),"-ac","1","-ar",str(sr),"-t","300","-f","f32le","-"])
+              y=np.frombuffer(raw,dtype="<f4").copy()
+              assert 20*sr<len(y)<=300*sr and np.isfinite(y).all()
+              return y,hashlib.sha256(p.read_bytes()).hexdigest()
+          t=time.perf_counter()
+          data={k:read(k+".mp3") for k in ("vocal","playback","harpa305","harpa547")}
+          assert data["vocal"][1]=="5406df5b809dfae09075b5b7c8763d340bb3ab86421c36b13efcd168df06f26c"
+          assert data["playback"][1]=="0797e48d40374ef91e62b2508d2ac585f355a2c98b287cb181986e18e7c59160"
+          feats={k:features(v[0]) for k,v in data.items()}
+          a,b=feats["vocal"],feats["playback"]
+          rng=np.random.default_rng(36);pieces=[b[:,i:i+40] for i in range(0,b.shape[1],40)];rng.shuffle(pieces)
+          # Direct waveform transformation changes the pitch and speed together;
+          # known transform control, not an independently played arrangement.
+          from scipy.signal import resample_poly
+          shifted=resample_poly(data["playback"][0],1000,944)
+          z=features(np.r_[np.zeros(sr*2,dtype=np.float32),shifted].astype(np.float32))
+          cases=[("published",b,True),("delay_features",np.pad(b,((0,0),(20,0))),True),("slower_half_step_lower",z,True),
+                 ("harpa305",feats["harpa305"],False),("harpa547",feats["harpa547"],False),("reverse",b[:,::-1].copy(),False),("shuffle",np.concatenate(pieces,axis=1),False),("silence",np.zeros_like(b),False)]
+          rows=[]
+          for name,target,expected in cases:
+              report=match_sequence(a,target)
+              report.update(lane=name,expected=expected,correct=report["candidate"]==expected)
+              rows.append(report)
+              print("V36_TONAL",json.dumps({k:v for k,v in report.items() if k!="windows"},allow_nan=False))
+          out=dict(realTitles=["Plena Paz","Campeões da Luz","O Rei Está Voltando"],inputHashes={k:v[1] for k,v in data.items()},tests=len(rows),passed=sum(x["correct"] for x in rows),elapsedSeconds=time.perf_counter()-t,independentArrangementVerified=False,automaticProjection=False,rows=rows)
+          pathlib.Path("v36-tonal-consensus.json").write_text(json.dumps(out,allow_nan=False))
+          print("V36_TONAL_SUMMARY",json.dumps({k:v for k,v in out.items() if k!="rows"}))
+          assert all(x["correct"] for x in rows)
+          assert abs(rows[1]["offsetSeconds"]-rows[0]["offsetSeconds"]-2)<=.35
+          assert rows[2]["shift"]==11 and abs(rows[2]["timeScale"]-1000/944)<=.04
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v36-tonal-consensus
+          path: v36-tonal-consensus.json
+          if-no-files-found: warn
