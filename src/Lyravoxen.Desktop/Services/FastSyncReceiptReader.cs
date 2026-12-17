@@ -20,15 +20,22 @@ internal static class FastSyncReceiptReader
 
     public static IReadOnlyList<Proposal> Read(string videoId, string localAudioPath, double measuredDuration, IReadOnlyList<Card> cards)
     {
-        if (!Regex.IsMatch(videoId ?? "", "^[A-Za-z0-9_-]{11}$") || !Path.IsPathFullyQualified(localAudioPath) ||
-            !File.Exists(localAudioPath) || !double.IsFinite(measuredDuration) || measuredDuration <= 0 || measuredDuration > 330 ||
+        if (!Path.IsPathFullyQualified(localAudioPath) || !File.Exists(localAudioPath)) return Array.Empty<Proposal>();
+        using var audio = new FileStream(localAudioPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (audio.Length <= 0 || audio.Length > 60_000_000) return Array.Empty<Proposal>();
+        var hash = Convert.ToHexString(SHA256.HashData(audio)).ToLowerInvariant();
+        var local = Read("local-" + hash, hash, measuredDuration, cards);
+        return local.Count > 0 ? local : Read(videoId, hash, measuredDuration, cards);
+    }
+
+    private static IReadOnlyList<Proposal> Read(string videoId, string hash, double measuredDuration, IReadOnlyList<Card> cards)
+    {
+        if (!FastSyncCatalogueService.IsKey(videoId) || !double.IsFinite(measuredDuration) || measuredDuration <= 0 || measuredDuration > 330 ||
             cards.Count < 1 || cards.Count > 256 || cards.Select(Id).Distinct(StringComparer.Ordinal).Count() != cards.Count)
             return Array.Empty<Proposal>();
         var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "Lyravoxen", "FastSync", "ReviewReceipts", videoId);
         if (!Directory.Exists(directory)) return Array.Empty<Proposal>();
-        string hash;
-        using (var audio = File.OpenRead(localAudioPath)) hash = Convert.ToHexString(SHA256.HashData(audio)).ToLowerInvariant();
         var files = Directory.EnumerateFiles(directory, "*.review.json").Concat(Directory.EnumerateFiles(directory, "*.partial.json")).Select(p => new FileInfo(p))
             .OrderByDescending(f => f.LastWriteTimeUtc).Take(8);
         foreach (var file in files)

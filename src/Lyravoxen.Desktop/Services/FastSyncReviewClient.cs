@@ -22,7 +22,7 @@ internal static class FastSyncReviewClient
 
     public static void TryQueue(string videoId, bool offline, Action<string> report)
     {
-        if (!Regex.IsMatch(videoId ?? "", "^[A-Za-z0-9_-]{11}$")) return;
+        if (!FastSyncCatalogueService.IsKey(videoId)) return;
         var settingsPath = Path.Combine(Root, "runtime.json");
         var manifestPath = Path.Combine(Root, "catalogue", videoId + ".json");
         var indexPath = Path.Combine(Root, "catalogue", "index.json");
@@ -45,6 +45,16 @@ internal static class FastSyncReviewClient
                 AppLog.Info("[FastSync review] " + ex.GetType().Name);
             }
             finally { Active.TryRemove(videoId, out _); }
+        });
+    }
+
+    internal static void TryQueueLocal(string path, Action<string> report)
+    {
+        if (!File.Exists(Path.Combine(Root, "runtime.json")) || !File.Exists(FastSyncCatalogueService.IndexPath)) return;
+        _ = Task.Run(() =>
+        {
+            try { TryQueue(FastSyncCatalogueService.LocalId(path), offline: true, report); }
+            catch (Exception ex) { AppLog.Info("[FastSync local] " + ex.GetType().Name); }
         });
     }
 

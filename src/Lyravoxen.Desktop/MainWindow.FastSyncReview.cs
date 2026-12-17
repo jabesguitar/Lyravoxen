@@ -20,6 +20,12 @@ public partial class MainWindow
         var stop = new System.Windows.Controls.MenuItem { Header = "FastSync — encerrar prévia progressiva" };
         stop.Click += (_, _) => ClearFastSyncPrefix(clearOwnedProjection: true);
         menu.Items.Add(stop);
+        var target = new System.Windows.Controls.MenuItem { Header = "FastSync — cadastrar playback local" };
+        target.Click += async (_, _) => await RegisterFastSyncMediaAsync("playback");
+        menu.Items.Add(target);
+        var sung = new System.Windows.Controls.MenuItem { Header = "FastSync — cadastrar referência cantada local" };
+        sung.Click += async (_, _) => await RegisterFastSyncMediaAsync("sung");
+        menu.Items.Add(sung);
     }
 
     private async Task StageFastSyncReviewAsync()
@@ -217,5 +223,40 @@ public partial class MainWindow
             PublishProjectionOnly("");
             if (_holyricsEnabled) _ = QueueHolyricsCloseQuickAsync();
         }
+    }
+
+    private async Task RegisterFastSyncMediaAsync(string role)
+    {
+        var video = _currentVideo;
+        if (video is null || !video.IsOffline || string.IsNullOrWhiteSpace(video.LocalPath) ||
+            !LocalAudioPlayer.NaturalDuration.HasTimeSpan || LocalAudioPlayer.Source is not { IsFile: true } source ||
+            !string.Equals(Path.GetFullPath(source.LocalPath), Path.GetFullPath(video.LocalPath), StringComparison.OrdinalIgnoreCase))
+        { StatusText.Text = "FastSync: carregue primeiro a gravação local autorizada."; return; }
+        if (role == "sung" && (_lyricsCardsNeedRebuild || _lyricsEditorCards.Count == 0 || string.IsNullOrWhiteSpace(ManualLyricsBox.Text)))
+        { StatusText.Text = "FastSync: prepare os cartões da letra exata desta referência cantada."; return; }
+        var lines = role == "sung" ? _lyricsEditorCards.Select(c => new FastSyncCatalogueService.Line(
+            c.SectionId + "|" + c.OccurrenceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" +
+            c.SourceLineIndex.ToString(System.Globalization.CultureInfo.InvariantCulture), c.Text)).ToArray()
+            : Array.Empty<FastSyncCatalogueService.Line>();
+        var registration = new FastSyncCatalogueService.Registration(Path.GetFullPath(video.LocalPath), role,
+            string.IsNullOrWhiteSpace(MusicTrackBox.Text) ? video.Title : MusicTrackBox.Text.Trim(), MusicArtistBox.Text.Trim(),
+            MusicComposerBox.Text.Trim(), video.VideoId, LocalAudioPlayer.NaturalDuration.TimeSpan.TotalSeconds, lines);
+        if (System.Windows.MessageBox.Show("Cadastrar esta gravação local para análise do FastSync? Confirme que você pode usar o áudio e a letra. Uma cópia local será reutilizada por hash; nada será enviado à internet.",
+                "FastSync — cadastro autorizado", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        try
+        {
+            var id = await FastSyncCatalogueService.RegisterAsync(registration);
+            if (!ReferenceEquals(video, _currentVideo)) return;
+            StatusText.Text = role == "playback" ? "FastSync: playback cadastrado; referências cantadas serão comparadas quando disponíveis."
+                : "FastSync: referência cantada cadastrada. A letra foi vinculada aos cartões; tempos ainda serão examinados.";
+            if (role == "playback") FastSyncReviewClient.TryQueue(id, offline: true, message =>
+            {
+                _ = Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (ReferenceEquals(video, _currentVideo) && _aiPreparationStatusText is not null) _aiPreparationStatusText.Text = message;
+                }));
+            });
+        }
+        catch (Exception ex) { AppLog.Error("FastSync catalogue registration", ex); StatusText.Text = "FastSync: " + ex.Message; }
     }
 }

@@ -291,6 +291,15 @@ public partial class MainWindow
                 return;
             }
 
+            if (_cues.Count == 0 && !string.IsNullOrWhiteSpace(video.LocalPath))
+                FastSyncReviewClient.TryQueueLocal(video.LocalPath, message =>
+                {
+                    _ = Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (ReferenceEquals(video, _currentVideo) && _aiPreparationStatusText is not null)
+                            _aiPreparationStatusText.Text = message;
+                    }));
+                });
             if (preparation.ArrangementCandidates.Count > 0)
                 PublishAiPreparationMessage("IA OFFLINE: encontrados " + preparation.ArrangementCandidates.Count +
                     " perfil(is) de arranjo semelhante. Nenhum foi aplicado sem revisão e identidade exata.");
