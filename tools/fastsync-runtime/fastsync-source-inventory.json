@@ -1,6 +1,6 @@
 {
   "schema": "fastsync-source-inventory-v1",
-  "sourceCommit": "3583748170fddb5d5912f4b7237e19d8db720836",
+  "sourceCommit": "cadc13ebc31ea0c692d9952fd8172ff757f68624",
   "entrypoint": "tools/jabesengine/candidates/v78_fastsync_integrated.py",
   "files": [
     {
@@ -65,11 +65,11 @@
     },
     {
       "path": "tools/jabesengine/candidates/v78_fastsync_integrated.py",
-      "gitBlobSha1": "9cfa332a66593fe073952e1febe9e5e157835eeb"
+      "gitBlobSha1": "3a763fb0e6a4d3b67f8eafa318bd89ff3780ba19"
     },
     {
       "path": "tools/jabesengine/candidates/v79_media_resolution.py",
-      "gitBlobSha1": "3343e477d4f79850cd61fc204989f8fe64364214"
+      "gitBlobSha1": "0ec22a59fb4a575b8af0cff03659b9986b4d9ad4"
     },
     {
       "path": "tools/jabesengine/candidates/v82_phonetic_runtime.py",

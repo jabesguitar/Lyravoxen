@@ -39,12 +39,16 @@ def resolve_asset(root,entry,hosts,allow_direct):
         p=path_in(root,e["path"])
         if not 0<p.stat().st_size<=LIMIT or sha(p)!=digest:raise ValueError("local asset identity")
         return e
-    if not allow_direct or not url_allowed(e.get("direct_media_url",""),hosts):raise ValueError("authorized media unavailable")
-    cache=root/"media-cache";cache.mkdir(exist_ok=True)
-    if not cache.resolve().is_relative_to(root):raise ValueError("cache root")
+    # Offline cache is content-addressed, authorized and verified on every reuse.
+    # Network permission is required only for a cache miss, never for local reads.
+    cache=root/"media-cache"
     dst=cache/(digest+".media")
+    if cache.is_symlink() or not cache.resolve().is_relative_to(root):raise ValueError("cache root")
+    if dst.is_symlink():raise ValueError("cache asset symlink")
     if dst.is_file() and 0<dst.stat().st_size<=LIMIT and sha(dst)==digest:
         e["path"]=str(dst.relative_to(root));return e
+    if not allow_direct or not url_allowed(e.get("direct_media_url",""),hosts):raise ValueError("authorized media unavailable")
+    cache.mkdir(exist_ok=True)
     fd,name=tempfile.mkstemp(prefix="asset-",suffix=".tmp",dir=cache);os.close(fd);temp=pathlib.Path(name)
     try:
         opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
