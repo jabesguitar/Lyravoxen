@@ -12,6 +12,7 @@ from v75_musical_evidence import structure,pitch,compare_pitch
 from v61_short_recovery import ShortBackingMatcher,prepare
 from v78_complement import separate,recover,percussion
 from v79_media_resolution import select_catalogue,resolve_candidates
+from v82_phonetic_runtime import resolve as resolve_phonetic_runtime
 ROOT=pathlib.Path(__file__).resolve().parents[3]
 def words(s):
     return re.findall(r"[^\W_]+",unicodedata.normalize("NFC",str(s)).casefold(),re.UNICODE)
@@ -67,12 +68,12 @@ def online_metadata(target,root):
         return result,"metadata_only"
     except (OSError,ValueError):return [],"metadata_unavailable"
 
-def align_known_text(path,entry,model_dir,lines):
+def align_known_text(path,entry,phonetic,lines):
     text=" ".join(c["text"] for c in lines)
-    if not model_dir or not pathlib.Path(model_dir).is_dir():raise ValueError("local phonetic model unavailable")
     script=ROOT/"tools/whisperx-aligner/align.py"
+    python,model_dir,env=phonetic
     request=dict(protocolVersion=1,audioPath=str(path),modelDirectory=str(model_dir),lyricsText=text,languageCode="pt")
-    p=subprocess.run([sys.executable,str(script)],input=json.dumps(request),text=True,capture_output=True,timeout=240,check=False)
+    p=subprocess.run([str(python),str(script)],input=json.dumps(request),text=True,encoding="utf-8",env=env,capture_output=True,timeout=240,check=False)
     if p.returncode!=0:raise ValueError("phonetic alignment failed")
     d=json.loads(p.stdout)
     if d.get("status")!="ok" or d.get("engine")!="whisperx":raise ValueError("alignment response")
@@ -147,12 +148,14 @@ def run(manifest,emit):
         cards=a["rows"];source="bound_reference_annotations"
     else:
         try:
-            cards=align_known_text(paths[k],entry,m.get("model_directory"),lines);source="whisperx_candidate"
+            phonetic=resolve_phonetic_runtime(m.get("phonetic_runtime"),ROOT/"tools/whisperx-aligner/align.py")
+        except (ValueError,OSError,KeyError,TypeError):
+            send("needs_review",reason="verified_local_phonetic_runtime_unavailable");return
+        try:
+            cards=align_known_text(paths[k],entry,phonetic,lines);source="whisperx_candidate"
         except (ValueError,OSError,subprocess.SubprocessError):
             cards=None
             # Try isolated vocal on the same sample clock, not an accelerated audio waveform.
-            if not m.get("model_directory") or not pathlib.Path(m["model_directory"]).is_dir():
-                send("needs_review",reason="local_phonetic_model_unavailable");return
             from scipy.io import wavfile
             for method in ("demucs_plus","demucs_musdb"):
                 if method not in weights:continue
@@ -163,7 +166,7 @@ def run(manifest,emit):
                     with tempfile.TemporaryDirectory(prefix="fastsync-vocal-") as tmp:
                         path=pathlib.Path(tmp)/"vocal.wav"
                         wavfile.write(path,RATE,np.clip(vocal,-1,1).astype(np.float32))
-                        cards=align_known_text(path,entry,m.get("model_directory"),lines)
+                        cards=align_known_text(path,entry,phonetic,lines)
                     source="whisperx_"+method+"_candidate"
                     break
                 except (ValueError,RuntimeError,ImportError,OSError,subprocess.SubprocessError):
