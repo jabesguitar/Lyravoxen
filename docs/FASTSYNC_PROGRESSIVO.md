@@ -15,3 +15,6 @@ Não trocar silenciosamente a etapa aprovada. Se novo comando conflitar material
 
 ### V79 — identidade de letra para consumo
 Recibos finais bindingVersion=1 incluem SHA-256 de cada cartão (NFC, CRLF→LF, trim), hash de anotações de referência e durações medidas. IDs de cartão para o editor: `SectionId|OccurrenceIndex|SourceLineIndex`; inventário e ordem devem corresponder exatamente, sem correspondência por texto aproximado. Apenas rascunho, não aprovação. Gravação atual local exige hash real; identidade por título/link não autoriza importação automática.
+
+### V79 — resolução e runtime
+Catálogo autorizado comum com até 500 registros e shortlist de até 12 referências; fontes diretas HTTPS somente host aprovado e SHA exato, sem redirecionar ou extrair mídia do YouTube. Offline desabilita rede no consumidor. Voz separada Demucs como alternativa ao alinhamento fonético do mix; reaproveitar instrumental nas lacunas. Base Python opcionalmente sem Essentia, se indisponível rota cover não aceita candidato. Bundle de fontes inventariado por SHA, sem pesos, mídia, segredos ou instalação automática. Windows preflight separado de aceite musical. A variante Equipe consome recibos em revisão de cartões locais com hash real e texto/ordem; nenhum candidato publicado automaticamente.
