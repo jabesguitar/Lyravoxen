@@ -2,7 +2,7 @@
 No platform audio extraction, model downloads, or approval of new lyric timings.
 Official YouTube discovery returns metadata only; local authorized media resolves IDs.
 """
-import argparse,copy,hashlib,json,math,os,pathlib,re,subprocess,sys,time,unicodedata,sqlite3,datetime,urllib.parse,urllib.request,importlib.util,importlib.metadata
+import argparse,copy,hashlib,json,math,os,pathlib,re,subprocess,sys,time,unicodedata,sqlite3,datetime,urllib.parse,urllib.request,importlib.util,importlib.metadata,tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import imageio_ffmpeg
@@ -136,6 +136,8 @@ def run(manifest,emit):
     k=s["winner"];entry=next(e for e in ordered if e["id"]==k)
     send("identity_candidate",referenceId=k,route=s["route"],probeCounts=s.get("probeCounts",{}))
     lines=entry["lyrics"];validate_lines(lines)
+    weights=m.get("local_neural_checkpoints",{})
+    separated={}
     # Existing approved reference timestamps are preferred; otherwise invoke existing phonetic worker.
     if entry.get("reference_annotations"):
         ap,ab=file_bytes(root,entry["reference_annotations"])
@@ -144,7 +146,30 @@ def run(manifest,emit):
         if a["reference_sha256"]!=entry["sha256"] or a["lyrics_sha256"]!=hashlib.sha256(json.dumps(lines,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()).hexdigest():raise ValueError("reference annotation binding")
         cards=a["rows"];source="bound_reference_annotations"
     else:
-        cards=align_known_text(paths[k],entry,m.get("model_directory"),lines);source="whisperx_candidate"
+        try:
+            cards=align_known_text(paths[k],entry,m.get("model_directory"),lines);source="whisperx_candidate"
+        except (ValueError,OSError,subprocess.SubprocessError):
+            cards=None
+            # Try isolated vocal on the same sample clock, not an accelerated audio waveform.
+            if not m.get("model_directory") or not pathlib.Path(m["model_directory"]).is_dir():
+                send("needs_review",reason="local_phonetic_model_unavailable");return
+            from scipy.io import wavfile
+            for method in ("demucs_plus","demucs_musdb"):
+                if method not in weights:continue
+                send("phonetic_recovery_running",method=method)
+                try:
+                    accompaniment,vocal=separate(root,weights[method],refs[k])
+                    separated[method]=accompaniment
+                    with tempfile.TemporaryDirectory(prefix="fastsync-vocal-") as tmp:
+                        path=pathlib.Path(tmp)/"vocal.wav"
+                        wavfile.write(path,RATE,np.clip(vocal,-1,1).astype(np.float32))
+                        cards=align_known_text(path,entry,m.get("model_directory"),lines)
+                    source="whisperx_"+method+"_candidate"
+                    break
+                except (ValueError,RuntimeError,ImportError,OSError,subprocess.SubprocessError):
+                    send("phonetic_recovery_unavailable",method=method)
+            if cards is None:
+                send("needs_review",reason="incomplete_reference_phonetic_alignment");return
     if [q["id"] for q in cards]!=[q["id"] for q in lines]:raise ValueError("occurrence mismatch")
     text_hashes={c["id"]:card_text_sha(c["text"]) for c in lines}
     annotation_hash=hashlib.sha256(json.dumps(cards,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
@@ -187,17 +212,20 @@ def run(manifest,emit):
     if any("start" not in q for q in rows):
         send("complement_running",method="hpss")
         rows=recover(rows,percussion(refs[k]),percussion(y),"hpss_review")
-    weights=m.get("local_neural_checkpoints",{})
     for method in ("demucs_plus","demucs_musdb"):
         if not any("start" not in q for q in rows):break
         if method not in weights:
             send("complement_unavailable",method=method,reason="verified_local_checkpoint_required");continue
         send("complement_running",method=method)
         try:
-            accompaniment,vocal=separate(root,weights[method],refs[k])
+            if method in separated:
+                accompaniment=separated[method]
+                send("complement_reused",method=method)
+            else:
+                accompaniment,vocal=separate(root,weights[method],refs[k])
+                contour=pitch(vocal)
+                send("separated_vocal_evidence",method=method,frames=len(contour),voiced=sum(v is not None for v in contour),diagnosticOnly=True)
             rows=recover(rows,accompaniment,y,method+"_review")
-            contour=pitch(vocal)
-            send("separated_vocal_evidence",method=method,frames=len(contour),voiced=sum(v is not None for v in contour),diagnosticOnly=True)
         except (ValueError,RuntimeError,ImportError,OSError):
             send("complement_unavailable",method=method,reason="local_runtime_or_checkpoint_failed")
     prefix=0
