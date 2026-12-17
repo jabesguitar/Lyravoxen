@@ -1,0 +1,114 @@
+name: V43 Windows actual request handoff with expanded cards
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v43-real-request-ui.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: v43-real-request-ui
+  cancel-in-progress: false
+jobs:
+  handoff:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 4abec8ce54721caeaf3d9bb24c4a03bf2c2c24f0
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49977932899
+          artifact-ids: 17082405050
+          path: app
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Prepare isolated actual YouTube requests and test WPF expanded cards
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=Join-Path $env:LOCALAPPDATA 'Lyravoxen'
+          if(Test-Path $root){throw 'Existing data; refusing to run'}
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $items=@(
+            @{Id='v43-old';Name='Nossa Canção';SubmittedName='Nossa Canção';Artist='Shirley Carvalhaes';Url='https://www.youtube.com/watch?v=Yd1QaMhz6ac';Group='Lab';ReceivedAt=[DateTime]::UtcNow.ToString('o')},
+            @{Id='v43-new';Name='Bênçãos Que Não Têm Fim';SubmittedName='Bênçãos Que Não Têm Fim';Artist='Isadora Pompeo';Url='https://www.youtube.com/watch?v=wdFYr8oaC8U';Group='Lab';ReceivedAt=[DateTime]::UtcNow.ToString('o')}
+          )
+          ConvertTo-Json -InputObject $items -Depth 5 | Set-Content (Join-Path $root 'pedidos.json') -Encoding utf8
+          $p='tests/Lyravoxen.DesktopUiSmokeTests/Program.cs'
+          $s=Get-Content $p -Raw
+          $anchor='    if (lab is not null) YouTubeNativeLab.Run(mainWindow, lab);'
+          if(!$s.Contains($anchor)){throw 'Harness anchor absent'}
+          $patch=@'
+              var requestButton=mainWindow.FindFirstDescendant(cf=>cf.ByAutomationId("RequestsButton"))?.AsButton()
+                  ?? throw new InvalidOperationException("Pedidos button missing");
+              requestButton.Invoke();
+              Window? dialog=null;
+              var until=DateTime.UtcNow.AddSeconds(30);
+              while(DateTime.UtcNow<until && dialog is null){
+                  try{dialog=app.GetAllTopLevelWindows(automation).FirstOrDefault(w=>w.Title.Contains("Pedidos recebidos",StringComparison.OrdinalIgnoreCase));}catch(COMException){}
+                  if(dialog is null)Thread.Sleep(250);
+              }
+              if(dialog is null)throw new InvalidOperationException("Requests owned dialog missing");
+              Console.WriteLine("V43_UI dialog_open");
+              var root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Lyravoxen");
+              var expected=new[]{("v43-old","Nossa Canção","Yd1QaMhz6ac"),("v43-new","Bênçãos Que Não Têm Fim","wdFYr8oaC8U")};
+              foreach(var row in expected){
+                  AutomationElement? prepare=null;
+                  var deadline2=DateTime.UtcNow.AddSeconds(30);
+                  while(DateTime.UtcNow<deadline2 && prepare is null){
+                      foreach(var element in dialog.FindAllDescendants(cf=>cf.ByControlType(FlaUI.Core.Definitions.ControlType.Group))){
+                          try{
+                              var label=element.Name??"";
+                              var matching=label.Contains(row.Item2,StringComparison.OrdinalIgnoreCase)||
+                                  element.FindAllDescendants(cf=>cf.ByControlType(FlaUI.Core.Definitions.ControlType.Text)).Any(t=>(t.Name??"").Contains(row.Item2,StringComparison.OrdinalIgnoreCase));
+                              if(!matching)continue;
+                              var expand=element.Patterns.ExpandCollapse;
+                              if(!expand.IsSupported)continue;
+                              expand.Pattern.Expand();
+                              prepare=element.FindAllDescendants(cf=>cf.ByControlType(FlaUI.Core.Definitions.ControlType.Button)).FirstOrDefault(t=>(t.Name??"").Contains("Preparar próxima",StringComparison.OrdinalIgnoreCase)&&t.IsEnabled);
+                              if(prepare is not null)break;
+                          }catch(Exception ex) when(ex is COMException or InvalidOperationException){}
+                      }
+                      if(prepare is null){
+                          // WPF Expander may expose a different control type; locate its
+                          // header directly and expand via the supported UIA pattern.
+                          foreach(var element in dialog.FindAllDescendants()){
+                              try{
+                                  if(!(element.Name??"").Contains(row.Item2,StringComparison.OrdinalIgnoreCase)||!element.Patterns.ExpandCollapse.IsSupported)continue;
+                                  element.Patterns.ExpandCollapse.Pattern.Expand();
+                                  prepare=element.FindAllDescendants(cf=>cf.ByControlType(FlaUI.Core.Definitions.ControlType.Button)).FirstOrDefault(t=>(t.Name??"").Contains("Preparar próxima",StringComparison.OrdinalIgnoreCase)&&t.IsEnabled);
+                                  if(prepare is not null)break;
+                              }catch(Exception ex) when(ex is COMException or InvalidOperationException){}
+                          }
+                      }
+                      if(prepare is null)Thread.Sleep(250);
+                  }
+                  if(prepare is null)throw new InvalidOperationException("Expanded request action missing: "+row.Item1);
+                  Console.WriteLine("V43_UI expanded "+row.Item1);
+                  prepare.AsButton().Invoke();
+                  var saved=false;var limit=DateTime.UtcNow.AddSeconds(30);
+                  while(DateTime.UtcNow<limit&&!saved){
+                      try{
+                          using var req=System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"pedidos.json")));
+                          using var prefs=System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"preferences.json")));
+                          var p2=prefs.RootElement;
+                          bool exact=p2.TryGetProperty("NextVideoUrl",out var v)&&v.ValueKind==System.Text.Json.JsonValueKind.String&&(v.GetString()??"").Contains(row.Item3,StringComparison.Ordinal);
+                          exact|=p2.TryGetProperty("NextQueue",out var q)&&q.ValueKind==System.Text.Json.JsonValueKind.Array&&q.EnumerateArray().Any(e=>e.TryGetProperty("VideoId",out var id)&&id.GetString()==row.Item3);
+                          saved=exact&&!req.RootElement.EnumerateArray().Any(e=>e.GetProperty("Id").GetString()==row.Item1);
+                      }catch(IOException){}catch(System.Text.Json.JsonException){}
+                      if(!saved)Thread.Sleep(250);
+                  }
+                  if(!saved)throw new InvalidOperationException("Exact handoff not persisted: "+row.Item1);
+                  Console.WriteLine("V43_UI exact_request_persisted "+row.Item1);
+              }
+              Console.WriteLine("V43_UI 2/2 real link identities transferred; playback/acoustic not tested");
+          '@
+          Set-Content $p ($s.Replace($anchor,$patch+[Environment]::NewLine+$anchor)) -Encoding utf8
+          dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- app/Lyravoxen.exe
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
