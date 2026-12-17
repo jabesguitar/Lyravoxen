@@ -85,16 +85,16 @@ public partial class MainWindow
         var preview = TryFindResource("Brush_020A18") as Brush ?? new SolidColorBrush(Color.FromRgb(2, 10, 24));
         var foreground = TryFindResource("Brush_F2F6F8") as Brush ?? Brushes.White;
 
-        var root = new Grid { Margin = new Thickness(12) };
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
+        var root = new Grid { Margin = new Thickness(6) };
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(160) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        var header = new DockPanel { LastChildFill = true, Margin = new Thickness(4, 0, 4, 12) };
-        var title = new TextBlock { Text = "ESTÚDIO DE INTELIGÊNCIA ARTIFICIAL", FontSize = 22, FontWeight = FontWeights.Bold, Foreground = accent };
+        var header = new DockPanel { LastChildFill = true, Margin = new Thickness(4, 0, 4, 6) };
+        var title = new TextBlock { Text = "Estúdio de Inteligência Artificial", FontSize = 20, FontWeight = FontWeights.Bold, Foreground = accent };
         System.Windows.Automation.AutomationProperties.SetAutomationId(title, "AiStudioReady");
         var subtitle = new TextBlock { Text = "Pesquisa, música, criação e motores atualizáveis — em português brasileiro.", Foreground = muted, Margin = new Thickness(0, 4, 0, 0) };
         var heading = new StackPanel();
@@ -102,7 +102,7 @@ public partial class MainWindow
         heading.Children.Add(subtitle);
         var aiModeSelector = new System.Windows.Controls.ComboBox
         {
-            Width = 330, MinHeight = 32, Margin = new Thickness(0, 8, 0, 0),
+            Width = 330, MinHeight = 30, Margin = new Thickness(0, 4, 0, 0),
             VerticalContentAlignment = VerticalAlignment.Center,
             ToolTip = "Escolha como a IA prepara músicas e letras."
         };
@@ -1428,6 +1428,10 @@ public partial class MainWindow
             var refreshButton = new Button { Content = "Atualizar", Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 0, 4, 0), IsEnabled = false };
             var addressBar = new TextBox { MinHeight = 34, Padding = new Thickness(8), ToolTip = "Digite um endereço HTTP/HTTPS ou termos para pesquisar." };
             var goButton = new Button { Content = "Ir", Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(4, 0, 0, 0) };
+            var youtubeButton = new Button { Content = "YouTube", Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(4, 0, 0, 0) };
+            navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            Grid.SetColumn(youtubeButton, 5);
+            navigationRow.Children.Add(youtubeButton);
             Grid.SetColumn(backButton, 0);
             Grid.SetColumn(forwardButton, 1);
             Grid.SetColumn(refreshButton, 2);
@@ -1645,6 +1649,7 @@ public partial class MainWindow
                 };
                 await NavigateAsync(query.Text + suffix);
             }
+            youtubeButton.Click += async (_, _) => await NavigateAsync(string.IsNullOrWhiteSpace(query.Text) ? "https://www.youtube.com/" : "https://www.youtube.com/results?search_query=" + Uri.EscapeDataString(query.Text));
             search.Click += async (_, _) => await Run();
             query.KeyDown += async (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; await Run(); } };
             goButton.Click += async (_, _) => await NavigateAsync(addressBar.Text);
@@ -2251,11 +2256,11 @@ public partial class MainWindow
         {
             var button = new Button
             {
-                Content = item.Label + Environment.NewLine + item.Hint,
+                Content = item.Label,
                 Tag = item.Id,
                 HorizontalContentAlignment = System.Windows.HorizontalAlignment.Left,
-                Padding = new Thickness(12, 13, 8, 13),
-                Margin = new Thickness(6, 6, 6, 2),
+                Padding = new Thickness(8, 8, 8, 8),
+                Margin = new Thickness(4, 3, 4, 2),
                 Background = surface,
                 BorderBrush = border,
                 BorderThickness = new Thickness(1),
@@ -2269,8 +2274,9 @@ public partial class MainWindow
             nav[item.Id] = button;
             sidebar.Children.Add(button);
         }
-        Grid.SetRow(sidebar, 1);
-        root.Children.Add(sidebar);
+        var sidebarScroll = new ScrollViewer { Content = sidebar, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        Grid.SetRow(sidebarScroll, 1);
+        root.Children.Add(sidebarScroll);
         Grid.SetColumn(workspace, 2);
         Grid.SetRow(workspace, 1);
         root.Children.Add(workspace);
