@@ -91,6 +91,9 @@ def align_known_text(path,entry,model_dir,lines):
         out.append(dict(id=c["id"],start=actual[i]["start"],end=actual[i+n-1]["end"]))
         i+=n
     return out
+def card_text_sha(text):
+    canonical=unicodedata.normalize("NFC",text.replace("\r\n","\n").replace("\r","\n")).strip()
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 def validate_lines(lines):
     if not 1<=len(lines)<=256 or len({c["id"] for c in lines})!=len(lines):raise ValueError("canonical occurrences")
     if any(not isinstance(c["id"],str) or not c["id"] or not isinstance(c["text"],str) or not words(c["text"]) for c in lines):raise ValueError("canonical text")
@@ -139,13 +142,19 @@ def run(manifest,emit):
     else:
         cards=align_known_text(paths[k],entry,m.get("model_directory"),lines);source="whisperx_candidate"
     if [q["id"] for q in cards]!=[q["id"] for q in lines]:raise ValueError("occurrence mismatch")
-    send("reference_timing_candidate",referenceId=k,source=source,count=len(cards))
+    text_hashes={c["id"]:card_text_sha(c["text"]) for c in lines}
+    annotation_hash=hashlib.sha256(json.dumps(cards,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
+    send("reference_timing_candidate",referenceId=k,source=source,count=len(cards),referenceAnnotationSha256=annotation_hash)
+
     # The existing selection is cached in FastSync; stream evaluates each occurrence.
     final=None
     for e in stream(engine,y,generation,{k:cards},metadata(target)):
         e={key:v for key,v in e.items() if key not in ("schema","generation","sequence","stage","elapsedSeconds","targetSha256","automaticProjection")}
         if "rows" in e:final=e
-        else:send("transfer_progress",**e)
+        else:
+            if "row" in e:
+                q=e["row"];q["text_sha256"]=text_hashes[q["line_id"]]
+            send("transfer_progress",**e)
     if final is None:send("needs_review",reason="transfer_missing");return
     rows=final["rows"]
     # Early proposals already emitted. Auxiliary musical analysis cannot delay their delivery.
@@ -191,7 +200,8 @@ def run(manifest,emit):
     for q in rows:
         if "start" not in q:break
         prefix+=1
-    send("audit_finished",referenceId=k,referenceSha256=entry["sha256"],total=len(rows),processed=len(rows),proposed=sum("start" in q for q in rows),contiguousReviewPrefix=prefix,rows=rows,independentLyrics=False,requiresReview=True)
+    for q in rows:q["text_sha256"]=text_hashes[q["line_id"]]
+    send("audit_finished",bindingVersion=1,referenceId=k,referenceSha256=entry["sha256"],referenceAnnotationSha256=annotation_hash,referenceDuration=len(refs[k])/RATE,targetDuration=len(y)/RATE,total=len(rows),processed=len(rows),proposed=sum("start" in q for q in rows),contiguousReviewPrefix=prefix,rows=rows,independentLyrics=False,requiresReview=True)
     # No change to playback or approved profile. Consumer must validate the candidates.
 def main():
     ap=argparse.ArgumentParser();ap.add_argument("manifest");args=ap.parse_args()

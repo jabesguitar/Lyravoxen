@@ -12,3 +12,6 @@ Busca oficial opcional de metadados, limitada por catálogo e dependente de chav
 
 ## V79 — Continuidade de etapa aprovada
 Não trocar silenciosamente a etapa aprovada. Se novo comando conflitar materialmente, explicar impacto e perguntar em destaque: **PARAR A ETAPA ATUAL PARA EXECUTAR O NOVO COMANDO? SIM OU NÃO.** Se compatível, executar sem confirmação. Preservar a etapa e os resultados existentes; não alegar trabalho entre turnos. FastSync permanece prioridade de construção integrada; não substituir a engine anterior, não promover candidato sem prova. Protocolos anti-erro, proatividade, anti-barreiras, anti-estagnação, economia, pesquisa, aceleração e memória devem produzir ações verificáveis e registrar bloqueios. Não confundir compilação com teste real.
+
+### V79 — identidade de letra para consumo
+Recibos finais bindingVersion=1 incluem SHA-256 de cada cartão (NFC, CRLF→LF, trim), hash de anotações de referência e durações medidas. IDs de cartão para o editor: `SectionId|OccurrenceIndex|SourceLineIndex`; inventário e ordem devem corresponder exatamente, sem correspondência por texto aproximado. Apenas rascunho, não aprovação. Gravação atual local exige hash real; identidade por título/link não autoriza importação automática.
