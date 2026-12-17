@@ -1,0 +1,107 @@
+name: JABESENGINE V25 real repertoire correction recheck
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v25-catalogue-recheck.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: jabesengine-v25-catalogue-recheck
+  cancel-in-progress: false
+jobs:
+  recheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 692328eb0e71217530874de0de0410ad4d30d5ae
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50068384390
+          artifact-ids: 17123682940
+          path: previous
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Recheck only affected real catalogue songs on corrected product code
+        shell: bash
+        run: |
+          cd tests/Lyravoxen.TimelineTests
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("Program.cs");s=p.read_text();anchor='if (args.Length == 4 && args[0] == "--basic-pitch-client-smoke")'
+          assert s.count(anchor)==1
+          p.write_text(s.replace(anchor,'if (args.Length == 1 && args[0] == "--catalogue-recheck") { Environment.ExitCode=await CatalogueRecheck.Run(); return; }\n\n'+anchor))
+          PY
+          cat > CatalogueRecheck.cs <<'CS'
+          using System.Text.Json;
+          using System.Net;
+          using Lyravoxen.Services;
+          internal static class CatalogueRecheck
+          {
+              public static async Task<int> Run()
+              {
+                  var files=Directory.GetFiles("../../previous","v25-repertoire-report.json",SearchOption.AllDirectories);
+                  if(files.Length!=1)throw new InvalidOperationException("missing prior report");
+                  using var prev=JsonDocument.Parse(File.ReadAllText(files[0]));
+                  var tasks=prev.RootElement.GetProperty("results").EnumerateArray().Where(x=>
+                      (x.TryGetProperty("providerMismatch",out var m)&&m.GetBoolean())||
+                      (x.TryGetProperty("variants",out var v)&&x.TryGetProperty("validTimelines",out var t)&&v.GetInt32()>t.GetInt32())).ToArray();
+                  if(tasks.Length==0||tasks.Length>42)throw new InvalidOperationException("invalid targeted inventory");
+                  using var http=new HttpClient{Timeout=TimeSpan.FromSeconds(15)};
+                  http.DefaultRequestHeaders.UserAgent.ParseAdd("Lyravoxen-RepertoireLab/25.1");
+                  int requests=0,errors=0,exactAvailable=0,wrongExact=0,rawInvalid=0,invalidOffered=0,guardFailures=0,alternateOnly=0;
+                  var rows=new List<object>();
+                  foreach(var task in tasks)
+                  {
+                      var artist=task.GetProperty("Artist").GetString()!;
+                      var track=task.GetProperty("Title").GetString()!;
+                      try{
+                          using var res=await http.GetAsync("https://lrclib.net/api/search?track_name="+Uri.EscapeDataString(track)+"&artist_name="+Uri.EscapeDataString(artist));
+                          requests++;
+                          if((int)res.StatusCode==429||res.StatusCode==HttpStatusCode.Forbidden||res.StatusCode==HttpStatusCode.Unauthorized){errors++;break;}
+                          if(!res.IsSuccessStatusCode){errors++;continue;}
+                          using var doc=JsonDocument.Parse(await res.Content.ReadAsStringAsync());
+                          var items=doc.RootElement.EnumerateArray().Take(20).ToArray();
+                          string Str(JsonElement item,string name)=>item.TryGetProperty(name,out var v)&&v.ValueKind==JsonValueKind.String?v.GetString()??"":"";
+                          bool Exact(string a,string t)=>LyricsPreviewService.Normalize(a)==LyricsPreviewService.Normalize(artist)&&LyricsPreviewService.Normalize(t)==LyricsPreviewService.Normalize(track);
+                          bool hasExact=items.Any(e=>Exact(Str(e,"artistName"),Str(e,"trackName"))&&(!string.IsNullOrWhiteSpace(Str(e,"plainLyrics"))||!string.IsNullOrWhiteSpace(Str(e,"syncedLyrics"))));
+                          var pick=LyricsPreviewService.PickByNames(items,track,artist);
+                          var options=LyricsPreviewService.CandidatesByNames(items,track,artist);
+                          if(hasExact){exactAvailable++;if(!Exact(pick.FoundArtist,pick.FoundTrack)||options.Count==0||!Exact(options[0].FoundArtist,options[0].FoundTrack))wrongExact++;}
+                          else if(pick.Availability!=LyricsAvailability.NotFound)alternateOnly++;
+                          int localInvalid=0,localOffered=0;
+                          foreach(var item in items.Where(e=>Exact(Str(e,"artistName"),Str(e,"trackName"))&&!string.IsNullOrWhiteSpace(Str(e,"syncedLyrics")))){
+                              var cues=LyricsPreviewService.ParseLrc(Str(item,"syncedLyrics"));
+                              bool bad=cues.Count<2||cues.Zip(cues.Skip(1)).Any(z=>z.First.Seconds>=z.Second.Seconds);
+                              if(item.TryGetProperty("duration",out var d)&&d.TryGetDouble(out var dur))bad|=dur<=0||cues.Any(c=>c.Seconds>dur+.5);
+                              if(!bad)continue;
+                              localInvalid++;
+                              var isolated=LyricsPreviewService.PickByNames(new[]{item},track,artist);
+                              if(isolated.Availability==LyricsAvailability.Synced||isolated.Cues.Count>0)localOffered++;
+                          }
+                          rawInvalid+=localInvalid;invalidOffered+=localOffered;
+                          if(LyricsPreviewService.IsSafeAutomaticMatch(pick,"different-recording")||options.Any(x=>LyricsPreviewService.IsSafeAutomaticMatch(x,"different-recording")))guardFailures++;
+                          rows.Add(new{artist,track,hasExact,selectedExact=Exact(pick.FoundArtist,pick.FoundTrack),localInvalid,localOffered,variants=options.Count});
+                      }catch(Exception e){errors++;rows.Add(new{artist,track,error=e.GetType().Name});}
+                      finally{await Task.Delay(1500);}
+                  }
+                  var summary=new{targeted=tasks.Length,requests,exactAvailable,wrongExact,alternateOnly,rawInvalid,invalidOffered,guardFailures,errors};
+                  Console.WriteLine("V25_RECHECK "+JsonSerializer.Serialize(summary));
+                  File.WriteAllText("../../v25-recheck.json",JsonSerializer.Serialize(new{summary,rows,realRecordingVerified=false,automaticProjection=false}));
+                  return requests>0&&wrongExact==0&&invalidOffered==0&&guardFailures==0&&errors==0?0:1;
+              }
+          }
+          CS
+          dotnet run --project Lyravoxen.TimelineTests.csproj -c Release -- --catalogue-recheck
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v25-recheck
+          path: v25-recheck.json
+          if-no-files-found: warn
