@@ -33,6 +33,7 @@ jobs:
           python -m pip check
           python -c "import torch, torchaudio, whisperx; assert torch.__version__=='2.6.0+cpu' and torchaudio.__version__=='2.6.0+cpu' and torch.version.cuda is None; print(torch.__version__, torchaudio.__version__)"
       - name: Prepare verified recording and model
+        id: prepare_model
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -69,9 +70,17 @@ jobs:
           export PATH="$RUNNER_TEMP/v85/bin:$PATH"
           ffmpeg -version
           python -u tools/jabesengine/candidates/v85_phonetic_benchmark.py "$RUNNER_TEMP/v85" evidence/v56-real-acceptance.json "$RUNNER_TEMP/v85/bin/ffmpeg"
+      - name: V86 compare accelerated signal and original-rate phonetic windows
+        if: ${{ always() && steps.prepare_model.outcome == 'success' }}
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: python -u tools/jabesengine/candidates/v86_adaptive_phonetics.py "$RUNNER_TEMP/v85" evidence/v56-real-acceptance.json
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: v85-phonetic-diagnostic
-          path: v85-phonetic.json
+          path: |
+            v85-phonetic.json
+            v86-adaptive.json
           if-no-files-found: warn
