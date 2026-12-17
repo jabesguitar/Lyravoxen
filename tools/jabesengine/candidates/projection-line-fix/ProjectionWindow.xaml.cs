@@ -10,7 +10,11 @@ namespace Lyravoxen;
 
 public partial class ProjectionWindow : Window
 {
-    public ProjectionWindow() => InitializeComponent();
+    public ProjectionWindow()
+    {
+        InitializeComponent();
+        LyricTextFit.Attach(LyricDisplay,()=>PreferredLyricFont(LyricDisplay.Text));
+    }
 
     public string? ShowOnOutputDisplay(string? preferredDeviceName = null, bool activate = true)
     {
@@ -254,19 +258,16 @@ public partial class ProjectionWindow : Window
         }
     }
 
-    private void UpdateTextLayout(string text)
+    private double PreferredLyricFont(string text)
     {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            LyricDisplay.FontSize = BaseFontSize;
-            return;
-        }
-
-        // O tamanho da fonte é ajustado sem alterar propriedades de altura do TextBlock.
-        var visualLines = text.Split('\n').Sum(line => Math.Max(1, (int)Math.Ceiling(line.Length / 38d)));
-        var scale = Math.Min(1d, Math.Sqrt(_maxLines / (double)Math.Max(_maxLines, visualLines)));
-        LyricDisplay.FontSize = Math.Clamp(BaseFontSize * scale, 20, BaseFontSize);
+        if(string.IsNullOrWhiteSpace(text))return BaseFontSize;
+        var visualLines=text.Split('\n').Sum(line=>Math.Max(1,(int)Math.Ceiling(line.Length/38d)));
+        var scale=Math.Min(1d,Math.Sqrt(_maxLines/(double)Math.Max(_maxLines,visualLines)));
+        return Math.Clamp(BaseFontSize*scale,20,BaseFontSize);
     }
+
+    private void UpdateTextLayout(string text) => LyricDisplay.FontSize=PreferredLyricFont(text);
+
     private static string LimitLines(string text, int maxLines)
     {
         maxLines = Math.Clamp(maxLines, 1, 10);
