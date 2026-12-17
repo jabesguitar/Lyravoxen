@@ -2,7 +2,7 @@
 No platform audio extraction, model downloads, or approval of new lyric timings.
 Official YouTube discovery returns metadata only; local authorized media resolves IDs.
 """
-import argparse,copy,hashlib,json,math,os,pathlib,re,subprocess,sys,time,unicodedata
+import argparse,copy,hashlib,json,math,os,pathlib,re,subprocess,sys,time,unicodedata,sqlite3,datetime,urllib.parse,urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import imageio_ffmpeg
@@ -32,6 +32,39 @@ def discover(entries,target):
     # All bounded authorized candidates compete; metadata orders, never excludes covers.
     hint=set(words(metadata(target)))
     return sorted(entries,key=lambda e:(-len(hint&set(words(metadata(e)))),abs(float(e.get("duration",0))-float(target.get("duration",0))),e["id"]))
+def online_metadata(target,root):
+    """Explicit opt-in, official metadata API only; no audio extraction or paid fallback."""
+    key=os.environ.get("LYRAVOXEN_YOUTUBE_API_KEY","").strip()
+    if not key:return [],"api_key_unavailable"
+    track=str(target.get("title","")).strip()
+    if not track or len(track)>200:return [],"title_unavailable"
+    # Per-catalogue persistent budget. Separate from the application's existing quota.
+    db=sqlite3.connect(root/"fastsync-metadata-quota.sqlite3",timeout=5,isolation_level=None)
+    try:
+        db.execute("CREATE TABLE IF NOT EXISTS quota(day TEXT PRIMARY KEY,used INTEGER NOT NULL)")
+        db.execute("BEGIN IMMEDIATE")
+        day=datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+        row=db.execute("SELECT used FROM quota WHERE day=?",(day,)).fetchone()
+        used=row[0] if row else 0
+        if used>=3:db.rollback();return [],"local_daily_limit"
+        db.execute("INSERT INTO quota VALUES(?,?) ON CONFLICT(day) DO UPDATE SET used=excluded.used",(day,used+1))
+        db.commit()
+    finally:db.close()
+    q=" ".join([track,str(target.get("artist","")),str(target.get("composer",""))])[:400]
+    params=urllib.parse.urlencode(dict(part="snippet",type="video",maxResults=10,q=q,relevanceLanguage="pt",regionCode="BR",key=key))
+    try:
+        with urllib.request.urlopen("https://www.googleapis.com/youtube/v3/search?"+params,timeout=12) as resp:
+            raw=resp.read(2_000_001)
+        if len(raw)>2_000_000:return [],"response_limit"
+        doc=json.loads(raw)
+        result=[]
+        for item in doc.get("items",[]):
+            k=item.get("id",{}).get("videoId","");s=item.get("snippet",{})
+            if re.fullmatch(r"[A-Za-z0-9_-]{11}",k):
+                result.append(dict(video_id=k,title=str(s.get("title","")),description=str(s.get("description","")),channel=str(s.get("channelTitle",""))))
+        return result,"metadata_only"
+    except (OSError,ValueError):return [],"metadata_unavailable"
+
 def align_known_text(path,entry,model_dir,lines):
     text=" ".join(c["text"] for c in lines)
     if not model_dir or not pathlib.Path(model_dir).is_dir():raise ValueError("local phonetic model unavailable")
@@ -72,7 +105,19 @@ def run(manifest,emit):
     def send(stage,**d):
         nonlocal seq
         seq+=1;emit(dict(schema="fastsync-integrated-v78",generation=generation,targetId=target["id"],targetSha256=target["sha256"],sequence=seq,stage=stage,elapsedSeconds=time.perf_counter()-start,automaticProjection=False,**d))
-    ordered=discover(entries,target);send("search_completed",candidateIds=[e["id"] for e in ordered],source="authorized_local_catalogue")
+    online,status=online_metadata(target,root) if m.get("online_metadata") is True else ([],"disabled")
+    remote={e["video_id"]:e for e in online}
+    # Map remote results to explicitly authorized local assets by video ID, not guessed title.
+    enriched=[]
+    for e in entries:
+        item=dict(e)
+        remote_item=remote.get(e.get("video_id"))
+        if remote_item:
+            for field in ("title","description","channel"):
+                if not item.get(field):item[field]=remote_item[field]
+        enriched.append(item)
+    ordered=discover(enriched,target)
+    send("search_completed",candidateIds=[e["id"] for e in ordered],source="authorized_local_catalogue",onlineStatus=status,onlineCandidateIds=list(remote),onlineResolvable=sum(e.get("video_id") in remote for e in ordered))
     with ThreadPoolExecutor(max_workers=2) as pool:
         data=list(pool.map(lambda e:decode(root,e),[target]+ordered))
     _,y=data[0];refs={e["id"]:z for e,(_,z) in zip(ordered,data[1:])};paths={e["id"]:p for e,(p,_) in zip(ordered,data[1:])}
@@ -85,6 +130,15 @@ def run(manifest,emit):
     lines=entry["lyrics"];validate_lines(lines)
     # Musical novelty and vocal contour are supporting evidence; do not approve from them.
     send("structural_evidence",referenceId=k,referenceBoundaries=structure(refs[k]),targetBoundaries=structure(y))
+    # Pitch analysis is meaningful only if an isolated vocal/melody asset is provided.
+    # The asset must be authorized and hash-bound; no monophonic pitch claim for a mixture.
+    for role,item in (("reference",entry),("target",target)):
+        if item.get("isolated_melody"):
+            asset=item["isolated_melody"]
+            _,mel=decode(root,asset)
+            if abs(len(mel)-len(refs[k] if role=="reference" else y))>RATE*.02:raise ValueError("melody clock mismatch")
+            contour=pitch(mel)
+            send("melodic_evidence",referenceId=k,role=role,frames=len(contour),voiced=sum(v is not None for v in contour),diagnosticOnly=True)
     # Existing approved reference timestamps are preferred; otherwise invoke existing phonetic worker.
     if entry.get("reference_annotations"):
         ap,ab=file_bytes(root,entry["reference_annotations"])
