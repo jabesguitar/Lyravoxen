@@ -176,26 +176,26 @@ jobs:
           $uiAnchor='    var aiTab = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiWorkspaceTab"));'
           if(!$c.Contains($uiAnchor)){throw 'Native UI smoke anchor missing'}
           $ui=@'
-    // Real native open/close from the operator toolbar, with legacy preference.
-    var localButton=mainWindow.FindFirstDescendant(cf=>cf.ByAutomationId("LocalProjectionToggleButton"));
-    var externalBox=mainWindow.FindFirstDescendant(cf=>cf.ByAutomationId("HolyricsEnabledBox"));
-    if(localButton==null||localButton.IsOffscreen||externalBox==null||externalBox.AsCheckBox().IsChecked!=false)
-        throw new Exception("native toolbar or default preference");
-    localButton.AsButton().Invoke();
-    var nativeDeadline=DateTime.UtcNow.AddSeconds(15);
-    FlaUI.Core.AutomationElements.Window? output=null;
-    while(DateTime.UtcNow<nativeDeadline){
-        output=app.GetAllTopLevelWindows(automation).FirstOrDefault(x=>x.Title=="Lyravoxen — Projeção");
-        if(output!=null)break;
-        Thread.Sleep(250);
-    }
-    if(output==null)throw new Exception("native output did not open");
-    localButton.AsButton().Invoke();
-    nativeDeadline=DateTime.UtcNow.AddSeconds(15);
-    while(DateTime.UtcNow<nativeDeadline&&app.GetAllTopLevelWindows(automation).Any(x=>x.Title=="Lyravoxen — Projeção"))Thread.Sleep(250);
-    if(app.GetAllTopLevelWindows(automation).Any(x=>x.Title=="Lyravoxen — Projeção")||app.HasExited)throw new Exception("native output did not close independently");
-    Console.WriteLine("JABESENGINE_NATIVE_UI {\"verified\":true,\"legacyPreferenceMigrated\":true,\"nativeButtonVisible\":true,\"nativeWindowOpened\":true,\"nativeWindowClosed\":true,\"holyricsEnabled\":false,\"realPlayback\":false}");
-'@
+              // Real native open/close from the operator toolbar, with legacy preference.
+              var localButton=mainWindow.FindFirstDescendant(cf=>cf.ByAutomationId("LocalProjectionToggleButton"));
+              var externalBox=mainWindow.FindFirstDescendant(cf=>cf.ByAutomationId("HolyricsEnabledBox"));
+              if(localButton==null||localButton.IsOffscreen||externalBox==null||externalBox.AsCheckBox().IsChecked!=false)
+                  throw new Exception("native toolbar or default preference");
+              localButton.AsButton().Invoke();
+              var nativeDeadline=DateTime.UtcNow.AddSeconds(15);
+              FlaUI.Core.AutomationElements.Window? output=null;
+              while(DateTime.UtcNow<nativeDeadline){
+                  output=app.GetAllTopLevelWindows(automation).FirstOrDefault(x=>x.Title=="Lyravoxen — Projeção");
+                  if(output!=null)break;
+                  Thread.Sleep(250);
+              }
+              if(output==null)throw new Exception("native output did not open");
+              localButton.AsButton().Invoke();
+              nativeDeadline=DateTime.UtcNow.AddSeconds(15);
+              while(DateTime.UtcNow<nativeDeadline&&app.GetAllTopLevelWindows(automation).Any(x=>x.Title=="Lyravoxen — Projeção"))Thread.Sleep(250);
+              if(app.GetAllTopLevelWindows(automation).Any(x=>x.Title=="Lyravoxen — Projeção")||app.HasExited)throw new Exception("native output did not close independently");
+              Console.WriteLine("JABESENGINE_NATIVE_UI {\"verified\":true,\"legacyPreferenceMigrated\":true,\"nativeButtonVisible\":true,\"nativeWindowOpened\":true,\"nativeWindowClosed\":true,\"holyricsEnabled\":false,\"realPlayback\":false}");
+          '@
           $c=$c.Replace($uiAnchor,$ui+[Environment]::NewLine+$uiAnchor)
           Set-Content $p $c -Encoding utf8
           @'
