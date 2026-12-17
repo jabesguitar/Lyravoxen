@@ -111,5 +111,12 @@
     "requireFullCheckpointHash": true,
     "allowRuntimeQualifiedButNoGainAsResearchOnly": true,
     "productionPromotion": false
+  },
+  "complementarity": {
+    "fastSync": "orchestrator; never remove qualified engines",
+    "onStagnation": "record exact obstacle and next changed hypothesis; communicate to operator",
+    "automaticResearch": "event-triggered, not perpetual",
+    "memory": "resolve project identity, private index, last verified checkpoint, then GitHub; if unavailable declare gaps",
+    "economy": "no new paid service or unnecessary processing; retain useful free tools"
   }
 }

@@ -1,0 +1,43 @@
+name: V75 complementary musical evidence and offline guards
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/candidates/v75_musical_evidence.py','tools/jabesengine/candidates/v75_evidence_benchmark.py','.github/workflows/jabesengine-v75-evidence.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        lane: [guards, melody, structure, real-vocal]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - if: matrix.lane == 'real-vocal'
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          path: source-fixture
+          persist-credentials: false
+      - if: matrix.lane == 'real-vocal'
+        run: python source-fixture/tests/gospel_real_pair.py "$RUNNER_TEMP/v75"
+      - run: python -u tools/jabesengine/candidates/v75_evidence_benchmark.py ${{ matrix.lane }} "$RUNNER_TEMP/v75"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v75-${{ matrix.lane }}
+          path: v75-${{ matrix.lane }}.json
+          if-no-files-found: warn
