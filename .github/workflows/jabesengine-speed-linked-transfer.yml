@@ -1,0 +1,65 @@
+name: JABESENGINE speed-linked acoustic transfer
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-speed-linked-transfer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  speed:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: c1b15ccf7ee734193967678a78361db3908986a8
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==1.26.4 scipy==1.12.0
+      - name: Evaluate discrete speed ratios and independent negative controls
+        shell: bash
+        run: |
+          python - <<'PY'
+          import sys,json
+          import numpy as np
+          from scipy.signal import resample_poly
+          from fractions import Fraction
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from speed_linked_matcher import SpeedLinkedMatcher
+          sr=4410
+          rng=np.random.default_rng(4528)
+          x=rng.normal(0,.13,36*sr)
+          t=np.arange(len(x))/sr
+          x+=.14*np.sin(2*np.pi*(146*t+4.1*t*t))
+          mapped=0;rejected=0;max_ms=0;rates=[]
+          for rate in (.90,.95,1.,1.05,1.10):
+              ratio=Fraction(str(rate))
+              y=resample_poly(x,ratio.numerator,ratio.denominator)
+              target=np.r_[np.zeros(sr*2),y]
+              matcher=SpeedLinkedMatcher(x,target)
+              for a,b in [(2,3),(9,15),(19,30)]:
+                  hit=matcher.match(a,b)
+                  assert hit is not None,(rate,a,b)
+                  assert hit["scale"]==rate,(rate,hit)
+                  err=max(abs(hit["start"]-(a*rate+2)),abs(hit["end"]-(b*rate+2)))*1000
+                  assert err<1,hit
+                  max_ms=max(max_ms,err);mapped+=1
+              rates.append(rate)
+          wrong=SpeedLinkedMatcher(x,rng.normal(0,.13,38*sr))
+          for a,b in [(2,3),(9,15),(19,30)]:
+              assert wrong.match(a,b) is None
+              rejected+=1
+          # Unmodelled speed must not be accepted as one of the supported ratios.
+          target=np.r_[np.zeros(sr*2),resample_poly(x,97,100)]
+          unknown=SpeedLinkedMatcher(x,target)
+          assert unknown.match(9,19) is None
+          rejected+=1
+          print("JABESENGINE_SPEED_LINKED "+json.dumps(dict(verified=True,mapped=mapped,rejected=rejected,maxErrorMs=max_ms,rates=rates,synthetic=True,independentPitchShiftVerified=False,realSongVerified=False,automaticProjection=False)))
+          PY
