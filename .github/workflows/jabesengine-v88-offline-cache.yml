@@ -1,0 +1,23 @@
+name: V88 offline media cache regression
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/candidates/v79_media_resolution.py','tools/jabesengine/candidates/test_v88_offline_cache.py','.github/workflows/jabesengine-v88-offline-cache.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v88-offline-cache
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python tools/jabesengine/candidates/test_v88_offline_cache.py
