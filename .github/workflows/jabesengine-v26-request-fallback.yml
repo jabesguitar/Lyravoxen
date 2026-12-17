@@ -1,0 +1,98 @@
+name: JABESENGINE V26 request fallback with real gospel catalogue
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v26-request-fallback.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jabesengine-v26-request-fallback
+  cancel-in-progress: false
+jobs:
+  fallback:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: e50df59c5a8f348c562f14adcdcf3ba357ab8e53
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Exercise actual fallback with real catalogue responses and controlled failed metadata
+        shell: bash
+        run: |
+          cd tests/Lyravoxen.TimelineTests
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("Program.cs");s=p.read_text();a='if (args.Length == 4 && args[0] == "--basic-pitch-client-smoke")'
+          assert s.count(a)==1
+          p.write_text(s.replace(a,'if (args.Length == 1 && args[0] == "--v26-fallback") { Environment.ExitCode=await RequestFallbackLab.Run(); return; }\n\n'+a))
+          PY
+          cat > RequestFallbackLab.cs <<'CS'
+          using System.Text.Json;
+          using System.Net;
+          using Lyravoxen.Services;
+          internal static class RequestFallbackLab
+          {
+              public static async Task<int> Run()
+              {
+                  // Different generations; actual catalogue queries, not audio tests.
+                  (string Artist,string Track)[] tasks={
+                      ("Shirley Carvalhaes","Nossa Canção"),("Shirley Carvalhaes","Asas do Vento"),
+                      ("Mara Lima","Palavra Verdadeira"),("Álvaro Tito","Não Há Barreiras"),
+                      ("Cassiane","Com Muito Louvor"),("Cassiane","Para Sempre"),
+                      ("Regis Danese","Faz um Milagre em Mim"),("Anderson Freire","Imperfeito"),
+                      ("Anderson Freire","Canção do Céu"),("Gabriela Rocha","Lugar Secreto"),
+                      ("Isadora Pompeo","Bênçãos Que Não Têm Fim"),("Maria Marçal","Então Profetiza")
+                  };
+                  using var http=new HttpClient{Timeout=TimeSpan.FromSeconds(12)};
+                  http.DefaultRequestHeaders.UserAgent.ParseAdd("Lyravoxen-RepertoireLab/26.0");
+                  int queries=0,recovered=0,missing=0,errors=0,guards=0,exactAvailable=0;
+                  var rows=new List<object>();var timer=System.Diagnostics.Stopwatch.StartNew();
+                  foreach(var task in tasks)
+                  {
+                      try{
+                          var id="fixture-request-"+queries;
+                          using var res=await http.GetAsync("https://lrclib.net/api/search?track_name="+Uri.EscapeDataString(task.Track)+"&artist_name="+Uri.EscapeDataString(task.Artist));
+                          queries++;
+                          if((int)res.StatusCode==429||res.StatusCode==HttpStatusCode.Unauthorized||res.StatusCode==HttpStatusCode.Forbidden){errors++;break;}
+                          if(!res.IsSuccessStatusCode){errors++;continue;}
+                          using var d=JsonDocument.Parse(await res.Content.ReadAsStringAsync());
+                          var items=d.RootElement.EnumerateArray().Take(20).ToArray();
+                          var pick=LyricsPreviewService.PickByNames(items,task.Track,task.Artist);
+                          bool exact=(pick.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly)&&pick.ArtistMatches&&
+                              LyricsPreviewService.Normalize(pick.FoundTrack)==LyricsPreviewService.Normalize(task.Track)&&
+                              LyricsPreviewService.Normalize(pick.FoundArtist)==LyricsPreviewService.Normalize(task.Artist)&&!string.IsNullOrWhiteSpace(pick.PlainText);
+                          if(exact)exactAvailable++;
+                          int calls=0;
+                          Task<LyricsPreview> Lookup(string a,string b){calls++;return Task.FromResult(pick);}
+                          var failed=new LyricsPreview{Availability=LyricsAvailability.Error};
+                          var fallback=await LyricsPreviewService.PrepareRequestTextFallbackAsync(id,task.Track,task.Artist,AiPreparationMode.Hybrid,failed,Lookup);
+                          var offline=await LyricsPreviewService.PrepareRequestTextFallbackAsync(id,task.Track,task.Artist,AiPreparationMode.Offline,failed,Lookup);
+                          if(fallback is null)missing++;else recovered++;
+                          bool ok=(fallback is not null)==exact && calls==1 && offline is null && LyricsPreviewService.Cached(id) is null &&
+                              (fallback is null || fallback.Availability==LyricsAvailability.PlainOnly&&fallback.SourceVideoId==""&&fallback.Cues.Count==0&&
+                               fallback.PlainText==pick.PlainText&&!LyricsPreviewService.IsSafeAutomaticMatch(fallback,id));
+                          if(!ok)guards++;
+                          rows.Add(new{task.Artist,task.Track,exact,recovered=fallback is not null,guardPassed=ok});
+                      }catch(Exception e){errors++;rows.Add(new{task.Artist,task.Track,error=e.GetType().Name});}
+                      finally{await Task.Delay(1500);}
+                  }
+                  var summary=new{planned=tasks.Length,queries,exactAvailable,recovered,missing,errors,guards,seconds=timer.Elapsed.TotalSeconds,actualCatalogue=true,metadataFailureSimulated=true,acousticVerified=false};
+                  Console.WriteLine("V26_REQUEST_FALLBACK "+JsonSerializer.Serialize(summary));
+                  File.WriteAllText("../../v26-request-fallback.json",JsonSerializer.Serialize(new{summary,rows}));
+                  return queries==tasks.Length&&recovered>0&&guards==0&&errors==0?0:1;
+              }
+          }
+          CS
+          dotnet run --project Lyravoxen.TimelineTests.csproj -c Release -- --v26-fallback
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v26-request-fallback
+          path: v26-request-fallback.json
+          if-no-files-found: warn
