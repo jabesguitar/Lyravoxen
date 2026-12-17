@@ -22,16 +22,12 @@ public partial class MainWindow
             !_isLocalAudioPlaying&&_lastPlayerState!=1;
         if(!CanStage()){StatusText.Text="Carregue a gravação, pause e encerre a edição pendente.";return;}
         var dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Lyravoxen");
-        var config=Path.Combine(dir,"acoustic-worker.json");
+
         var script=Path.Combine(AppContext.BaseDirectory,"ai","acoustic-worker","blind_phrase_draft.py");
         try
         {
-            if(!File.Exists(config)||new FileInfo(config).Length>65536||!File.Exists(script))
-            {StatusText.Text="Motor acústico local não configurado. Nenhum cadastro foi alterado.";return;}
-            using var settings=JsonDocument.Parse(File.ReadAllText(config));
-            var python=settings.RootElement.GetProperty("pythonExecutable").GetString();
-            if(settings.RootElement.GetProperty("enabled").GetBoolean()!=true||string.IsNullOrWhiteSpace(python)||!Path.IsPathFullyQualified(python)||!File.Exists(python))
-            {StatusText.Text="Runtime acústico local indisponível.";return;}
+            var python=AcousticRuntimeLocator.Resolve(dir,AppContext.BaseDirectory);
+            if(python is null){StatusText.Text="Runtime acústico local indisponível.";return;}
             var picker=new Microsoft.Win32.OpenFileDialog{Title="Selecionar manifesto local de referência e playback",Filter="Manifesto JSON (*.json)|*.json",Multiselect=false};
             if(picker.ShowDialog(this)!=true||!CanStage())return;
             var file=picker.FileName;
