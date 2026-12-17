@@ -19,13 +19,24 @@ public partial class MainWindow
     private bool _engineUpdateAutoRunning;
     private CancellationTokenSource? _engineUpdateAutoCancellation;
     private bool _engineUpdateDownloadBusy;
+    private CancellationTokenSource? _engineUpdateStageCancellation;
+    private DateTimeOffset _engineUpdateStageRetryAfter;
+    private bool EngineUpdateIdle => _aiPreparationMode != AiPreparationMode.Offline &&
+        !_isLoadingVideo && _lastPlayerState != 1 && !_isLocalAudioPlaying;
+    private bool HasAcceptedStageCandidate(AiEngineUpdate item) =>
+        EngineUpdateStagingPolicy.Eligible(item, _engineUpdateReview.GetDecision(item.Id, EngineUpdateIdentity(item)), IsObservedEngineUpdate(item));
     private event Action? EngineUpdatesChanged;
 
     private void InitializeEngineUpdateMonitor()
     {
         _engineUpdateReview = AiEngineUpdateReviewState.Load(EngineUpdateReviewPath);
         PublishEngineUpdateNotice();
-        _engineUpdateTimer.Tick += async (_, _) => await TryAutomaticEngineScanAsync();
+        _engineUpdateTimer.Tick += async (_, _) =>
+        {
+            if (!EngineUpdateIdle) _engineUpdateStageCancellation?.Cancel();
+            await TryAutomaticEngineScanAsync();
+            await TryAutomaticEngineStageAsync();
+        };
         Loaded += (_, _) => _engineUpdateTimer.Start();
         Closing += (_, _) => { _engineUpdateTimer.Stop(); _engineUpdateLifetime.Cancel(); };
     }
@@ -55,6 +66,40 @@ public partial class MainWindow
         catch (OperationCanceledException) { }
         catch (Exception ex) { AppLog.Error("Consulta automática de tecnologias indisponível.", ex); }
         finally { _engineUpdateAutoCancellation = null; _engineUpdateAutoRunning = false; }
+    }
+
+    private async Task TryAutomaticEngineStageAsync()
+    {
+        if (!EngineUpdateIdle)
+        {
+            _engineUpdateStageCancellation?.Cancel();
+            return;
+        }
+        if (_engineUpdateDownloadBusy || _engineUpdateAutoRunning ||
+            _engineUpdateLifetime.IsCancellationRequested ||
+            DateTimeOffset.UtcNow < _engineUpdateStageRetryAfter) return;
+        var selected = _engineUpdateSnapshot.FirstOrDefault(HasAcceptedStageCandidate);
+        if (selected is null || !NetworkInterface.GetIsNetworkAvailable()) return;
+        _engineUpdateDownloadBusy = true;
+        _engineUpdateStageRetryAfter = DateTimeOffset.UtcNow.AddMinutes(30);
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(_engineUpdateLifetime.Token);
+        _engineUpdateStageCancellation = cts;
+        try
+        {
+            PublishEngineUpdateNotice();
+            var staging = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "EngineStaging");
+            await _aiEngineCatalog.DownloadVerifiedAssetAsync(selected, staging, token: cts.Token);
+            if (EngineUpdateIdle && !cts.IsCancellationRequested && HasAcceptedStageCandidate(selected))
+                TryReviewEngineUpdate(selected, "staged");
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { AppLog.Error("Preparação automática de tecnologia indisponível.", ex); }
+        finally
+        {
+            _engineUpdateStageCancellation = null;
+            _engineUpdateDownloadBusy = false;
+            PublishEngineUpdateNotice();
+        }
     }
 
     private async Task ScanEngineUpdatesAsync(bool metadataOnly, IProgress<string>? progress = null,
@@ -125,7 +170,7 @@ public partial class MainWindow
             "Última consulta integral: " + _engineUpdateReview.LastCompleteUtc.ToLocalTime().ToString("g")) +
         (_engineUpdateSnapshot.Count == 0 && _engineUpdateReview.PendingCount > 0
             ? " Use a pesquisa manual para recarregar os detalhes." : "") +
-        " Nenhum motor é instalado ou ativado automaticamente.";
+        " Artefatos de versões aceitas podem ser preparados automaticamente quando o aplicativo estiver ocioso. Nenhum motor é ativado sem qualificação.";
 
     private void PublishEngineUpdateNotice()
     {

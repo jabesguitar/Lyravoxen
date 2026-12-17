@@ -2205,7 +2205,7 @@ public partial class MainWindow
             grid.Children.Add(details);
             var download = new Button { Content = "Baixar e verificar artefato (sem ativar)", Padding = new Thickness(12, 8, 12, 8), Background = accent, HorizontalAlignment = System.Windows.HorizontalAlignment.Left, IsEnabled = false };
             var actions = new WrapPanel { Orientation = Orientation.Horizontal };
-            var accept = new Button { Content = "Aceitar para preparação", Padding = new Thickness(10, 8, 10, 8), IsEnabled = false };
+            var accept = new Button { Content = "Aceitar preparação automática", Padding = new Thickness(10, 8, 10, 8), IsEnabled = false };
             var defer = new Button { Content = "Adiar esta versão", Padding = new Thickness(10, 8, 10, 8), IsEnabled = false };
             System.Windows.Automation.AutomationProperties.SetAutomationId(accept, "EngineUpdateAccept");
             System.Windows.Automation.AutomationProperties.SetAutomationId(defer, "EngineUpdateDefer");
@@ -2219,6 +2219,7 @@ public partial class MainWindow
                 if (previousId is not null)
                     results.SelectedItem = _engineUpdateSnapshot.FirstOrDefault(item => item.Id == previousId);
                 progress.Text = EngineUpdateSummary();
+                RefreshReview();
             }
             void RefreshReview()
             {

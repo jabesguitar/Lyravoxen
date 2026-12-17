@@ -38,6 +38,7 @@ public sealed class AiEngineUpdateCatalogService
         new AiEngineSource("qwen3-aligner-model", "Qwen3-ForcedAligner 0.6B", "Qwen/Qwen3-ForcedAligner-0.6B-hf", "Alinhador forçado de texto-fala com timestamps; validar separadamente antes de usar em áudio cantado", "Model card declara Apache-2.0; validar arquivo e runtime"),
         new AiEngineSource("moss-music-model", "MOSS-Music 8B Instruct", "OpenMOSS-Team/MOSS-Music-8B-Instruct", "Modelo grande de compreensão musical e ASR cantado", "Auditar licença de pesos, tamanho e requisitos de hardware"),
         new AiEngineSource("wav2vec2-ptbr", "wav2vec2 XLSR Português", "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese", "Modelo acústico de alinhamento/português", "Verificar model card, licença e compatibilidade"),
+        new AiEngineSource("music-lyrics-ctc-model", "W2V-BERT Music Lyrics CTC", "mrfakename/w2v-bert-2.0-music-lyrics-ctc", "Reconhecimento de canto em mistura musical; candidato experimental", "MIT declarado; revisar pesos e qualificar português antes de ativação"),
         new AiEngineSource("wan21-comfy-models", "Wan 2.1 ComfyUI models", "Comfy-Org/Wan_2.1_ComfyUI_repackaged", "Pesos oficiais empacotados para workflows nativos do ComfyUI", "Validar licença, tamanho, quantização e hash por arquivo")
     };
 
@@ -56,6 +57,14 @@ public sealed class AiEngineUpdateCatalogService
         new AiEngineSource("comfyui", "ComfyUI", "Comfy-Org/ComfyUI", "Backend modular de geração e edição visual", "Auditar licença do código, custom nodes e modelos"),
         new AiEngineSource("wan", "Wan 2.1", "Wan-Video/Wan2.1", "Geração de vídeo e animação", "Auditar licença e termos de distribuição de cada peso"),
         new AiEngineSource("comfy-workflows", "ComfyUI workflow templates", "Comfy-Org/workflow_templates", "Workflows oficiais versionados para imagem, vídeo e áudio", "Auditar licença de cada workflow e dependências/custom nodes"),
+        new AiEngineSource("ffmpeg", "FFmpeg", "FFmpeg/FFmpeg", "Decodificação, áudio, legendas e filtro Whisper quando compilado", "Revisar LGPL/GPL e configuração do binário; não substituir em uso"),
+        new AiEngineSource("whisper-cpp", "Whisper.cpp", "ggml-org/whisper.cpp", "Transcrição local CPU", "MIT código; conferir pesos e plataforma"),
+        new AiEngineSource("synctoolbox", "Sync Toolbox", "meinardmueller/synctoolbox", "Alinhamento musical multirresolução", "MIT código; revisar dependências e regressões"),
+        new AiEngineSource("librosa", "Librosa", "librosa/librosa", "Melodia, harmonia e andamento", "ISC código; validar dependências"),
+        new AiEngineSource("tesseract", "Tesseract", "tesseract-ocr/tesseract", "OCR local português", "Apache-2.0; conferir dados de idioma"),
+        new AiEngineSource("onnxruntime", "ONNX Runtime", "microsoft/onnxruntime", "Inferência local de modelos acústicos", "MIT código; validar plataforma e modelos"),
+        new AiEngineSource("basic-pitch", "Basic Pitch", "spotify/basic-pitch", "Extração de notas musicais", "Apache-2.0 código; validar modelos e dependências"),
+        new AiEngineSource("ctc-segmentation", "CTC Segmentation", "lumaku/ctc-segmentation", "Alinhamento de letra conhecida; candidato", "Revisar licença e comprovar canto; não instalar automaticamente"),
         new AiEngineSource("tuf", "The Update Framework", "theupdateframework/python-tuf", "Base de segurança para catálogo e atualização de motores", "MIT/Apache-2.0")
     };
 

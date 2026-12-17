@@ -7,6 +7,9 @@ on:
       - 'src/Lyravoxen.Desktop/MainWindow*.cs'
       - 'src/Lyravoxen.Desktop/MainWindow.xaml'
       - 'src/Lyravoxen.Desktop/Services/ProgressiveProjectionBuffer.cs'
+      - 'src/Lyravoxen.Desktop/Services/AiEngineUpdate*.cs'
+      - 'src/Lyravoxen.Desktop/Services/EngineUpdateStagingPolicy.cs'
+      - 'tests/EngineUpdatePolicy.Tests/**'
       - 'tests/ProgressiveProjection.Tests/**'
   workflow_dispatch:
 permissions:
@@ -26,6 +29,8 @@ jobs:
       - uses: actions/setup-dotnet@v6.1.0
         with:
           dotnet-version: 8.0.x
+      - name: Engine update staging policy
+        run: dotnet run --project tests/EngineUpdatePolicy.Tests/EngineUpdatePolicy.Tests.csproj -c Release
       - name: Progressive projection acceptance contract
         run: dotnet run --project tests/ProgressiveProjection.Tests/ProgressiveProjection.Tests.csproj -c Release
   wpf:
