@@ -1,0 +1,69 @@
+name: JABESENGINE finite batch executor qualification
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-finite-batch-executor.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  batch:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {shard: 0, os: ubuntu-24.04}
+          - {shard: 1, os: windows-2025}
+          - {shard: 2, os: ubuntu-24.04}
+          - {shard: 3, os: windows-2025}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ceab68ac02c33fc7b627e8df91f38a3770c85267
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Compile original mapper and generated regression driver
+        shell: bash
+        run: |
+          mkdir -p lab
+          cp src/Lyravoxen.Desktop/Services/PlaybackReferenceMapper.cs lab/
+          cp candidate-tooling/tools/jabesengine/candidates/DiscontinuousOccurrenceTransfer.cs lab/
+          cp candidate-tooling/tools/jabesengine/queue/OccurrenceMatrix.cs lab/Program.cs
+          cat > lab/lab.csproj <<'XML'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+          </Project>
+          XML
+          dotnet build lab/lab.csproj -c Release
+      - name: Execute each registered shard batch until terminal
+        shell: bash
+        run: python candidate-tooling/tools/jabesengine/queue/execute_batches.py --dll lab/bin/Release/net8.0/lab.dll --db batch.sqlite --shard ${{ matrix.shard }}
+      - name: Verify completed batches are not executed again on same worker
+        shell: bash
+        run: |
+          python candidate-tooling/tools/jabesengine/queue/execute_batches.py --dll lab/bin/Release/net8.0/lab.dll --db batch.sqlite --shard ${{ matrix.shard }} > resume.txt
+          if grep -q BATCH_RECEIPT resume.txt; then exit 1; fi
+          cat resume.txt
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: finite-queue-${{ matrix.shard }}
+          path: |
+            batch.sqlite
+            batch.sqlite.json
+            resume.txt
+          if-no-files-found: warn
