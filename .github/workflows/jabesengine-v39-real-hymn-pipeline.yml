@@ -35,6 +35,41 @@ jobs:
           fetch --output "$RUNNER_TEMP/v39/lyrics.html" 'https://hinos-times.com.br/harpa/3-plena-paz/'
           echo "5406df5b809dfae09075b5b7c8763d340bb3ab86421c36b13efcd168df06f26c  $RUNNER_TEMP/v39/vocal.mp3" | sha256sum -c -
           echo "0797e48d40374ef91e62b2508d2ac585f355a2c98b287cb181986e18e7c59160  $RUNNER_TEMP/v39/playback.mp3" | sha256sum -c -
+      - name: Validate actual lyric structure before downloading model weights
+        run: |
+          python - <<'PY'
+          import os,pathlib,json,re,unicodedata
+          from bs4 import BeautifulSoup
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"v39"
+          def tokens(s):return re.findall("[a-z0-9]+",unicodedata.normalize("NFKD",s).encode("ascii","ignore").decode().lower())
+          soup=BeautifulSoup((root/"lyrics.html").read_bytes(),"html.parser")
+          for tag in soup(["script","style","noscript"]):tag.decompose()
+          for br in soup.find_all("br"):br.replace_with("\n")
+          # Inline links and spans belong to the same lyric line, not new lines.
+          candidates=[]
+          for tag in soup.find_all(["p","pre","div"]):
+              if len(tag.get_text())>12000:continue
+              block=[tokens(x) for x in tag.get_text("",strip=False).splitlines()]
+              block=[x for x in block if x]
+              for i,row in enumerate(block):
+                  if row==["plena","paz","e","santo","gozo"]:
+                      stanza=block[i:i+6]
+                      if [len(x) for x in stanza]==[5,6,9,4,3,5]:candidates.append(stanza)
+          # Also handle HTML where verses are separate paragraphs.
+          if not candidates:
+              block=[]
+              for tag in soup.find_all("p"):
+                  block.extend(tokens(x) for x in tag.get_text("",strip=False).splitlines())
+              block=[x for x in block if x]
+              for i,row in enumerate(block):
+                  if row==["plena","paz","e","santo","gozo"]:
+                      stanza=block[i:i+6]
+                      if [len(x) for x in stanza]==[5,6,9,4,3,5]:candidates.append(stanza)
+          unique={tuple(tuple(x) for x in stanza) for stanza in candidates}
+          print("V39_SOURCE_STRUCTURE",json.dumps(dict(candidates=len(unique),expectedWordCounts=[5,6,9,4,3,5])))
+          assert len(unique)==1,"source structure ambiguous or absent"
+          (root/"stanza.json").write_text(json.dumps(list(unique)[0]),encoding="utf-8")
+          PY
       - name: Verify two local model snapshots
         run: |
           python - <<'PY'
@@ -67,13 +102,8 @@ jobs:
           digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
           def tokens(s):
               return re.findall("[a-z0-9]+",unicodedata.normalize("NFKD",s).encode("ascii","ignore").decode().lower())
-          # Retrieve only first stanza from published page. No lyrics logged or uploaded.
-          soup=BeautifulSoup((root/"lyrics.html").read_bytes(),"html.parser")
-          for tag in soup(["script","style","noscript"]):tag.decompose()
-          lines=[x.strip() for x in soup.get_text("\n",strip=True).splitlines() if x.strip()]
-          anchor=next(i for i,x in enumerate(lines) if tokens(x)==["plena","paz","e","santo","gozo"])
-          stanza=[tuple(tokens(x)) for x in lines[anchor:anchor+6]]
-          assert len(stanza)==6 and all(3<=len(x)<=12 for x in stanza) and len(set(stanza))==6
+          stanza=[tuple(x) for x in json.loads((root/"stanza.json").read_text())]
+          assert [len(x) for x in stanza]==[5,6,9,4,3,5]
           for role in ("vocal","playback"):
               subprocess.run([exe,"-nostdin","-v","error","-i",str(root/(role+".mp3")),"-ac","1","-ar","22050","-c:a","pcm_s16le",str(root/(role+".wav"))],check=True)
           raw=subprocess.check_output([exe,"-nostdin","-v","error","-i",str(root/"vocal.mp3"),"-t","100","-f","f32le","-ac","1","-ar","16000","-"])
