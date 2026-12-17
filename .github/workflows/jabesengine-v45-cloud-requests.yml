@@ -1,0 +1,42 @@
+name: V45 actual request form worker and desktop ingestion isolated
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v45-cloud-requests.yml','tests/CloudRequestIntegration.Tests/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v45-cloud-requests
+  cancel-in-progress: false
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+      - name: Generate actual worker from desktop code and exercise local HTTP and persistence
+        run: |
+          export XDG_DATA_HOME="$RUNNER_TEMP/v45-isolated"
+          mkdir -p "$XDG_DATA_HOME"
+          p=tests/CloudRequestIntegration.Tests/CloudRequestIntegration.Tests.csproj
+          dotnet build "$p" -c Release
+          dotnet run --no-build --project "$p" -c Release -- generate "$RUNNER_TEMP/worker.mjs"
+          node tests/CloudRequestIntegration.Tests/server.mjs "$RUNNER_TEMP/worker.mjs" "$RUNNER_TEMP/port" &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do test -s "$RUNNER_TEMP/port" && break; sleep .25; done
+          test -s "$RUNNER_TEMP/port"
+          dotnet run --no-build --project "$p" -c Release -- test "http://127.0.0.1:$(cat "$RUNNER_TEMP/port")"
+      - name: Existing public form and worker regressions
+        run: |
+          node tests/js/worker.test.mjs
+          node tests/js/parsers.test.mjs
