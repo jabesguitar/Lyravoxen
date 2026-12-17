@@ -143,6 +143,17 @@ public partial class MainWindow
                 Videos = new List<LibraryVideo> { current }
             });
         }
+        // Optional FastSync shadow/review path. Never delay or replace the stable lyric preparation.
+        // Only a provisioned, hash-bound local catalogue can activate it.
+        FastSyncReviewClient.TryQueue(videoId, _aiPreparationMode == AiPreparationMode.Offline, message =>
+        {
+            _ = Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (string.Equals(videoId, GetCurrentAiPreparationIdentity(), StringComparison.Ordinal) &&
+                    _aiPreparationStatusText is not null)
+                    _aiPreparationStatusText.Text = message;
+            }));
+        });
         return _aiPreparation.PrepareLyricsAsync(
             videoId, snapshot, priority, _aiPreparationMode, force, cancellationToken);
     }
