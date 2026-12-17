@@ -1,7 +1,8 @@
 """Deterministic capability selection for the JABESENGINE request dispatcher.
 Selection only: does not launch scripts, external services or modify products.
 """
-import re,unicodedata
+import re,unicodedata,json
+from pathlib import Path
 def normalize(text):
     return unicodedata.normalize("NFKD",text).encode("ascii","ignore").decode().lower()
 # V30: research recommendations are separate from executable capabilities.
@@ -11,6 +12,13 @@ TOOL_CATALOG += [["herk-edit-kit","video","defer","https://github.com/nateherkai
 TOOL_CATALOG += [["ffmpeg-whisper","audio","qualify","https://ffmpeg.org/ffmpeg-filters.html","Detect actual whisper filter and local verified model; keep existing ASR"],["ffmpeg-skill","video","qualify","https://github.com/kajisho5/ffmpeg-skill","Inspect commands; local ffmpeg/ffprobe, no unreviewed scripts"],["agent-browser","browser","qualify","https://github.com/vercel-labs/agent-browser","Local browser only; no access bypass, no paid cloud browser"],["everything-claude-code","agents","qualify","https://github.com/affaan-m/everything-claude-code","Use reviewed engineering patterns only, no paid model dependency"],["security-audit","security","qualify","https://github.com/cloudflare/security-audit-skill","Review owned code, bounded defensive scope"],["claude-bughunter","security","defer","https://github.com/elementalsouls/Claude-BugHunter","Defensive review only; no external scanning or paid inference"],["impeccable","design","defer","https://github.com/pbakaus/impeccable","Preserve approved Studio; future project audit only"],["taste-skill","design","defer","https://github.com/Leonxlnx/taste-skill","Future projects only, inspect license/dependencies"],["remotion","video","defer","https://www.remotion.dev/pricing","Free eligibility required; no paid fallback"],["skills-audit","security","qualify","https://github.com/incu6us/skills-audit","Static audit candidate; inspect before use"],["semgrep","security","qualify","https://github.com/semgrep/semgrep","Community local rules, no cloud scans"],["whisper-cpp-local","audio","qualify","https://github.com/ggml-org/whisper.cpp","Local model, reuse installed runtime; singing not established"]]
 # Normalize explicit user labels without inferring ambiguous project identity.
 ALIASES={"wisper ffmpeg":"ffmpeg-whisper","whisper ffmpeg":"ffmpeg-whisper","ffmpeg 8.0":"ffmpeg-whisper","ffmpegskill":"ffmpeg-skill","agentbrowser":"agent-browser","evarything claude code":"everything-claude-code","everything claude code":"everything-claude-code","secury audit":"security-audit","security audit":"security-audit","claude bughunter":"claude-bughunter","inpeccable":"impeccable","taste skill":"taste-skill"}
+TOOL_CATALOG += [["music-lyrics-ctc","audio","qualify","https://huggingface.co/mrfakename/w2v-bert-2.0-music-lyrics-ctc","MIT declared; actual Portuguese singing benchmark required"],["ctc-segmentation","audio","research","https://github.com/lumaku/ctc-segmentation","Align known words; reject unsupported forced matches"],["turbo-lyrics","audio","research","https://github.com/LoggeL/turbo-lyrics","Local CPU alignment patterns; verify code and model licenses"]]
+PRIORITIES=json.loads(Path(__file__).with_name('tool_priorities.json').read_text(encoding='utf-8'))
+def classification(k):
+    for tier,ids in PRIORITIES['operator'].items():
+        if k in ids:return ('operator',tier)
+    if k in PRIORITIES['proactive']['qualification']:return ('proactive','qualification')
+    return ('existing','catalogue')
 def research_candidates(text, sync=False):
     for label,identifier in ALIASES.items():
         if label in text:text += ' '+identifier
@@ -24,7 +32,7 @@ def research_candidates(text, sync=False):
     if re.search(r"\b(navegador|browser|automacao web)\b",text):groups.add("browser")
     if re.search(r"\b(fila|orquestr\w*|automacao noturna|executor|agend\w*)\b",text):groups.add("orchestration")
     return [dict(id=k,group=g,disposition=state,url=url,condition=condition,
-                 execution_authorized=False,installed=False,paid_fallback=False)
+                 execution_authorized=False,installed=False,paid_fallback=False,origin=classification(k)[0],priority=classification(k)[1])
             for k,g,state,url,condition in TOOL_CATALOG
             if re.search(r"(?<![\w-])"+re.escape(k)+r"(?![\w-])",text) or (g in groups and state!="defer")]
 
@@ -92,7 +100,7 @@ if __name__=="__main__":
         assert expected <= {x["id"] for x in c},(prompt,c)
         assert all(not x["execution_authorized"] and not x["installed"] and not x["paid_fallback"] for x in c)
         assert not r["paid_fallback"] and not r["auto_schedule"] and not r["automatic_registration"]
-    assert len({x[0] for x in TOOL_CATALOG})==43
+    assert len({x[0] for x in TOOL_CATALOG})==46
     assert not route("olá","Lyravoxen")["research_candidates"]
     assert not set(x[0] for x in TOOL_CATALOG)&set(route("agentes paralelos","Lyravoxen")["capabilities"])
     for prompt,expected in [("extrair letras do video",{"tesseract","ffmpeg","videocr","paddleocr","subtitleyc"}),("herk-edit-kit openfilm openmontage hyperframes",{"herk-edit-kit","openfilm","openmontage","hyperframes"}),("transcricao vocal",{"parakeet-v3"})]:
@@ -103,4 +111,11 @@ if __name__=="__main__":
         r=route(prompt,"Lyravoxen")
         assert expected <= {x["id"] for x in r["research_candidates"]},(prompt,r)
         assert all(not x["execution_authorized"] and not x["installed"] and not x["paid_fallback"] for x in r["research_candidates"])
-    print("JABESENGINE_INTENT_ROUTER 36/36 PASS; research only, no execution")
+    p=route("Wisper FFmpeg 8.0 Security audit HyperFrames","Lyravoxen")["research_candidates"]
+    idx={x["id"]:x for x in p}
+    assert idx["ffmpeg-whisper"]["priority"]=="high" and idx["hyperframes"]["priority"]=="future" and idx["security-audit"]["priority"]=="complementary"
+    p=route("sincronismo instrumental","Lyravoxen")["research_candidates"]
+    assert all(x["origin"]=="proactive" and x["priority"]=="qualification" for x in p if x["id"] in {"music-lyrics-ctc","ctc-segmentation","turbo-lyrics"})
+    assert all(not x["execution_authorized"] and not x["paid_fallback"] for x in p)
+    assert "anatomy" in PRIORITIES["unresolved"] and all(x[0]!="anatomy" for x in TOOL_CATALOG)
+    print("JABESENGINE_INTENT_ROUTER 39/39 PASS; research only, no execution")

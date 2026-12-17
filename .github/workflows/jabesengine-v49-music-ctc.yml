@@ -1,0 +1,147 @@
+name: V49 music-trained CTC real singing benchmark
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v49-music-ctc.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v49-music-ctc
+  cancel-in-progress: false
+jobs:
+  pipeline:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '4'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install numpy==2.2.6 scipy==1.15.3 transformers==4.57.3 imageio-ffmpeg==0.6.0 beautifulsoup4==4.13.4
+          python tools/jabesengine/candidates/music_ctc_evidence.py
+      - name: Prepare verified published Harpa 3 recordings and lyric source
+        run: |
+          fetch() { local rc=0; curl --fail --location --max-time 45 --max-filesize 20000000 "$@" || rc=$?; if [ "$rc" = 28 ]; then sleep 2; curl --fail --location --max-time 45 --max-filesize 20000000 "$@"; else return "$rc"; fi; }
+          mkdir "$RUNNER_TEMP/v49"
+          fetch --output "$RUNNER_TEMP/v49/vocal.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/003..-Plena-Paz.mp3'
+          fetch --output "$RUNNER_TEMP/v49/playback.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2022/11/3.Plena-Paz-playback.mp3'
+          fetch --output "$RUNNER_TEMP/v49/lyrics.html" 'https://hinos-times.com.br/harpa/3-plena-paz/'
+          echo "5406df5b809dfae09075b5b7c8763d340bb3ab86421c36b13efcd168df06f26c  $RUNNER_TEMP/v49/vocal.mp3" | sha256sum -c -
+          echo "0797e48d40374ef91e62b2508d2ac585f355a2c98b287cb181986e18e7c59160  $RUNNER_TEMP/v49/playback.mp3" | sha256sum -c -
+      - name: Validate actual lyric structure before downloading model weights
+        run: |
+          python - <<'PY'
+          import os,pathlib,json,re,unicodedata
+          from bs4 import BeautifulSoup
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"v49"
+          def tokens(s):return re.findall("[a-z0-9]+",unicodedata.normalize("NFKD",s).encode("ascii","ignore").decode().lower())
+          soup=BeautifulSoup((root/"lyrics.html").read_bytes(),"html.parser")
+          for tag in soup(["script","style","noscript"]):tag.decompose()
+          for br in soup.find_all("br"):br.replace_with("\n")
+          # Inline links and spans belong to the same lyric line, not new lines.
+          candidates=[]
+          for tag in soup.find_all(["p","pre","div"]):
+              if len(tag.get_text())>12000:continue
+              block=[tokens(x) for x in tag.get_text("",strip=False).splitlines()]
+              block=[x for x in block if x]
+              for i,row in enumerate(block):
+                  if row==["plena","paz","e","santo","gozo"]:
+                      stanza=block[i:i+6]
+                      if [len(x) for x in stanza]==[5,6,9,4,3,5]:candidates.append(stanza)
+          # Also handle HTML where verses are separate paragraphs.
+          if not candidates:
+              block=[]
+              for tag in soup.find_all("p"):
+                  block.extend(tokens(x) for x in tag.get_text("",strip=False).splitlines())
+              block=[x for x in block if x]
+              for i,row in enumerate(block):
+                  if row==["plena","paz","e","santo","gozo"]:
+                      stanza=block[i:i+6]
+                      if [len(x) for x in stanza]==[5,6,9,4,3,5]:candidates.append(stanza)
+          unique={tuple(tuple(x) for x in stanza) for stanza in candidates}
+          print("V49_SOURCE_STRUCTURE",json.dumps(dict(candidates=len(unique),expectedWordCounts=[5,6,9,4,3,5])))
+          assert len(unique)==1,"source structure ambiguous or absent"
+          (root/"stanza.json").write_text(json.dumps(list(unique)[0]),encoding="utf-8")
+          PY
+      - name: Fetch pinned music CTC safetensors and verify model hash
+        run: |
+          python - <<'PY'
+          import os,pathlib,hashlib
+          from huggingface_hub import snapshot_download
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"v49"
+          out=pathlib.Path(snapshot_download(repo_id="mrfakename/w2v-bert-2.0-music-lyrics-ctc",revision="1be91455793f86de803ac0707303a0998e423ce1",local_dir=root/"music",allow_patterns=["model.safetensors","config.json","preprocessor_config.json","tokenizer_config.json","special_tokens_map.json","vocab.json"]))
+          with (out/"model.safetensors").open("rb") as f:
+              assert hashlib.file_digest(f,"sha256").hexdigest()=="4293e75411c7fca47d553a0237fefe37694bf004253e9e4fe6fd7c84483d5b9d"
+          PY
+      - name: Measure Portuguese singing without source separation and reject instrumental hallucinations
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: |
+          python - <<'PY'
+          import os,pathlib,sys,json,time,subprocess
+          import torch,numpy as np,imageio_ffmpeg
+          from transformers import Wav2Vec2BertForCTC,Wav2Vec2BertProcessor
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from music_ctc_evidence import words_from_frames,exact_occurrences
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"v49"
+          stanza=json.loads((root/"stanza.json").read_text())
+          torch.set_num_threads(4);torch.set_num_interop_threads(1)
+          t=time.perf_counter()
+          processor=Wav2Vec2BertProcessor.from_pretrained(str(root/"music"),local_files_only=True,trust_remote_code=False)
+          model=Wav2Vec2BertForCTC.from_pretrained(str(root/"music"),local_files_only=True,use_safetensors=True).eval()
+          load=time.perf_counter()-t
+          vocab={v:k for k,v in processor.tokenizer.get_vocab().items()}
+          assert model.config.pad_token_id==0 and "|" in processor.tokenizer.get_vocab()
+          sr=16000
+          def read(name):
+              raw=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(root/(name+".mp3")),"-t","100","-ac","1","-ar",str(sr),"-f","f32le","-"])
+              y=np.frombuffer(raw,dtype="<f4").copy()
+              assert 20*sr<len(y)<=100*sr and np.isfinite(y).all()
+              return y
+          def evaluate(label,audio):
+              t=time.perf_counter();ids=[];probs=[]
+              # Retain the centre of overlapping 24-second windows, 20-second stride.
+              for start in range(0,len(audio),20*sr):
+                  stop=min(start+20*sr,len(audio));lo=max(0,start-2*sr);hi=min(len(audio),stop+2*sr)
+                  if hi-lo<sr//2:break
+                  x=processor(audio[lo:hi],sampling_rate=sr,return_tensors="pt")
+                  with torch.inference_mode():logits=model(**x).logits[0]
+                  assert abs(len(logits)-(hi-lo)/sr*50)<=4
+                  pr,index=logits.softmax(-1).max(-1)
+                  a=round((start-lo)/sr*50);b=round((stop-lo)/sr*50)
+                  ids.extend(index[a:b].cpu().tolist());probs.extend(pr[a:b].cpu().tolist())
+              words=words_from_frames(np.asarray(ids),np.asarray(probs),vocab)
+              result=exact_occurrences(words,stanza)
+              result.update(lane=label,seconds=time.perf_counter()-t)
+              print("V49_MUSIC_CTC",json.dumps(result,allow_nan=False))
+              return result
+          vocal=read("vocal");back=read("playback")
+          rows=[evaluate("vocal",vocal),evaluate("instrumental",back)]
+          if rows[0]["uniqueOrderedPrefix"]>0:
+              rows.append(evaluate("delayed_vocal",np.r_[np.zeros(2*sr,np.float32),vocal]))
+          error=None
+          if len(rows)==3:
+              n=min(len(rows[0]["prefix"]),len(rows[2]["prefix"]))
+              if n:error=max(abs(a["start"]+2-b["start"]) for a,b in zip(rows[0]["prefix"][:n],rows[2]["prefix"][:n]))
+          summary=dict(title="Plena Paz",modelLoadSeconds=load,rows=rows,maxRelativeStartError=error,baselineV48Prefix=0,independentLyricTruth=False,automaticProjection=False,realMusicalAudio=True)
+          pathlib.Path("v49-music-ctc.json").write_text(json.dumps(summary,allow_nan=False))
+          print("V49_SUMMARY",json.dumps(summary,allow_nan=False))
+          assert rows[0]["uniqueOrderedPrefix"]>0 and rows[1]["linesWithExactMatch"]==0 and len(rows)==3 and rows[2]["uniqueOrderedPrefix"]==rows[0]["uniqueOrderedPrefix"] and error is not None and error<=.35
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v49-music-ctc
+          path: v49-music-ctc.json
+          if-no-files-found: warn

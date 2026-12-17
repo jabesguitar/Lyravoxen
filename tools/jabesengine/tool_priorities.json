@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "operator": {
+    "high": [
+      "ffmpeg-whisper",
+      "ffmpeg-skill",
+      "agent-browser",
+      "everything-claude-code"
+    ],
+    "future": [
+      "hyperframes",
+      "impeccable",
+      "taste-skill",
+      "remotion",
+      "anatomy"
+    ],
+    "complementary": [
+      "security-audit",
+      "claude-bughunter"
+    ]
+  },
+  "proactive": {
+    "qualification": [
+      "whisper-cpp-local",
+      "skills-audit",
+      "semgrep",
+      "music-lyrics-ctc",
+      "ctc-segmentation",
+      "turbo-lyrics"
+    ]
+  },
+  "unresolved": {
+    "anatomy": "identity unverified; no execution"
+  },
+  "policy": {
+    "automaticSelection": true,
+    "automaticInstallation": false,
+    "paidFallback": false,
+    "requiresQualifiedRuntime": true
+  }
+}
