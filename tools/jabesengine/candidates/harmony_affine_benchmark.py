@@ -48,14 +48,14 @@ for name,expected,x,scale,offset in cases:
             elif result.get("clock"):
                 clock=result["clock"]
                 errors=[abs(v-(u*scale+offset)) for u,v in zip(clock["source"],clock["mapped"])]
-        row=dict(name=name,expected=expected,identified=correct,accepted=candidate,route=result["route"],winner=result.get("winner"),anchorCount=len(errors),maxKnownAnchorErrorMs=1000*max(errors) if errors else None,seconds=result["seconds"],automaticProjection=result["automaticProjection"])
+        row=dict(name=name,expected=expected,identified=correct,accepted=candidate,route=result["route"],winner=result.get("winner"),anchorCount=len(errors),maxKnownAnchorErrorMs=float(1000*max(errors)) if errors else None,seconds=result["seconds"],automaticProjection=result["automaticProjection"])
     except Exception as e:
         row=dict(name=name,expected=expected,identified=False,accepted=False,error=type(e).__name__,automaticProjection=False)
     rows.append(row)
     print("V54_HARMONY_CASE",json.dumps(row,allow_nan=False),flush=True)
 # Identical chord arrangements cannot establish distinct lyric identity.
 amb=HybridArrangementEngine({"a":refs["a"],"different_lyric_identity":refs["a"].copy()}).compare(refs["a"])
-summary=dict(cases=len(rows)+1,correct=sum(x["identified"] for x in rows)+int(not amb["candidate"]),positives=sum(x["identified"] for x in rows if x["expected"]),positiveCases=sum(x["expected"] is not None for x in rows),falseAccepts=sum(x["accepted"] for x in rows if x["expected"] is None)+int(amb["candidate"]),ambiguousRejected=not amb["candidate"],prepSeconds=prep,anchorToleranceMs=250,anchorPasses=sum(x.get("maxKnownAnchorErrorMs") is not None and x["maxKnownAnchorErrorMs"]<=250 for x in rows),realSongs=0,voice=False,backingVocals=False,leadMelody=False,automaticProjection=False)
+summary=dict(cases=len(rows)+1,correct=sum(x["identified"] for x in rows)+int(not amb["candidate"]),positives=sum(x["identified"] for x in rows if x["expected"]),positiveCases=sum(x["expected"] is not None for x in rows),falseAccepts=sum(x["accepted"] for x in rows if x["expected"] is None)+int(amb["candidate"]),ambiguousRejected=not amb["candidate"],prepSeconds=prep,anchorToleranceMs=250,anchorPasses=int(sum(x.get("maxKnownAnchorErrorMs") is not None and x["maxKnownAnchorErrorMs"]<=250 for x in rows)),realSongs=0,voice=False,backingVocals=False,leadMelody=False,automaticProjection=False)
 pathlib.Path("v54-harmony-only.json").write_text(json.dumps(dict(summary=summary,rows=rows),allow_nan=False))
 print("V54_HARMONY_SUMMARY",json.dumps(summary),flush=True)
 assert summary["correct"]==summary["cases"] and summary["anchorPasses"]==summary["positiveCases"] and summary["falseAccepts"]==0
