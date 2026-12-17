@@ -121,6 +121,7 @@ public partial class MainWindow : Window
         InitializeMediaConnectivityMonitor();
         Closing += async (_, _) =>
         {
+            ClearFastSyncPrefix(clearOwnedProjection: false);
             PersistCurrentPlaybackPosition(GetPlaybackSeconds(), force: true);
             _offlineCleanupTimer.Stop();
             StopMediaConnectivityMonitor();
@@ -1475,6 +1476,7 @@ public partial class MainWindow : Window
                     !string.IsNullOrWhiteSpace(item.LocalPath) && File.Exists(item.LocalPath) &&
                     (!item.OfflineExpiresAt.HasValue || item.OfflineExpiresAt.Value > DateTime.Now));
             var archivedLyrics = _permanentLyrics?.Find(videoId, url);
+            ClearFastSyncPrefix(clearOwnedProjection: true);
             _currentVideo = preparedVideo ?? archivedLyrics ?? (offlineBackupVideo is not null
                 ? new LibraryVideo
                 {
@@ -4527,6 +4529,7 @@ public partial class MainWindow : Window
             OfflinePlaybackBar.Visibility = Visibility.Visible;
             OfflinePlaybackTitle.Text = string.IsNullOrWhiteSpace(video.TrackName) ? video.Title : video.TrackName;
 
+            ClearFastSyncPrefix(clearOwnedProjection: true);
             _currentVideo = video;
             if (keepSameSongDraft) _lyricsTimelineDraftOwner = video;
             SetPendingLocalPlaybackStart(targetSeconds);
@@ -4655,6 +4658,7 @@ public partial class MainWindow : Window
         var seconds = LocalAudioPlayer.Position.TotalSeconds;
         _lastKnownPlaybackSeconds = seconds;
         PersistCurrentPlaybackPosition(seconds);
+        if (TryPublishFastSyncPrefix(seconds)) return;
         if (_cues.Count == 0 || _manualProjectionMode || _automaticLyricsActive || _manualDraftProjectionActive) return;
         var cueIndex = FindActiveCue(seconds);
         if (cueIndex < 0)
@@ -4686,6 +4690,7 @@ public partial class MainWindow : Window
     private void EndPlayback(string status)
     {
         if (_playbackEnded) return;
+        ClearFastSyncPrefix(clearOwnedProjection: false);
         PersistCurrentPlaybackPosition(0, force: true);
         _playbackEnded = true;
         ResetMediaFailoverState();

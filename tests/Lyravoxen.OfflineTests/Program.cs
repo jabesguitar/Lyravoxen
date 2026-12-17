@@ -9,6 +9,20 @@ using Lyravoxen.Offline;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
+if (args.Length == 0)
+{
+    var first = new FastSyncProjectionPrefix.Interval(new LyricCue { Seconds = 3, Text = "A", SectionId = "s", SourceLineIndex = 0 }, 5);
+    var second = new FastSyncProjectionPrefix.Interval(new LyricCue { Seconds = 6, Text = "B", SectionId = "s", SourceLineIndex = 1 }, 8);
+    var pending = new FastSyncProjectionPrefix.Interval(new LyricCue { Seconds = 9, Text = "C", SectionId = "s", SourceLineIndex = 2, NeedsReview = true }, 10);
+    var approved = FastSyncProjectionPrefix.Create(new[] { first, second }, 12, true);
+    if (approved is null || approved.TextAt(1.99, 1) != "" || approved.TextAt(2, 1) != "A" ||
+        approved.TextAt(5, 1) != "B" || approved.TextAt(8, 1) != "" || approved.TextAt(2, 2) != "A" + Environment.NewLine + "B" ||
+        approved.TextAt(2, 1) != "A" || FastSyncProjectionPrefix.Create(new[] { first }, 12, false) is not null ||
+        FastSyncProjectionPrefix.Create(new[] { first, second, pending }, 12, true) is not null)
+        throw new InvalidOperationException("FastSync approved prefix clock guard failed.");
+    Console.WriteLine("FASTSYNC_APPROVED_PREFIX_CLOCK PASS — synthetic approval, 1s lead, seek, bounds, review rejection");
+}
+
 if (args.Length == 1 && args[0] == "--local-chat-inference-smoke")
 {
     var dataRoot = Environment.GetEnvironmentVariable("LYRAVOXEN_TEST_DATA_ROOT");

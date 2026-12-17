@@ -6,6 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/FastSyncProjectionPrefix.cs" Link="FastSyncProjectionPrefix.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/LyricCue.cs" Link="LyricCue.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/CueTimeline.cs" Link="CueTimeline.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/YouTubePlayerPage.cs" Link="YouTubePlayerPage.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/HardwareCapabilityService.cs" Link="HardwareCapabilityService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WhisperRuntimeSelectionPolicy.cs" Link="WhisperRuntimeSelectionPolicy.cs" />
