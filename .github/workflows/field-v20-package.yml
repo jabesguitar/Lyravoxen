@@ -197,7 +197,7 @@ jobs:
                             CaptureIncident((Wpf.FrameworkElement)Content,Path.Combine(dir,"layout-bible.png"));
                             Console.WriteLine("V20 progressive WPF: two outputs at 25% and 50%, full persistence and three visible card columns.");
             
-            '@
+          '@
             [IO.File]::WriteAllText((Join-Path $PWD $hook),$oldHook.Replace($hookAnchor,$v20+[Environment]::NewLine+$hookAnchor))
             [IO.File]::WriteAllText((Join-Path $PWD $main),$source.Replace($anchor,$anchor+[Environment]::NewLine+'        InitializeLivePreviewIncidentLab();'))
             dotnet build "$src/Lyravoxen.Desktop.csproj" -c Release -r win-x64 -o artifacts/incident-diagnostic
