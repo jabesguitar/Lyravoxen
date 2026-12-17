@@ -63,6 +63,49 @@ public partial class MainWindow
         _requestTextFallbacks[videoId] = (hint.Key, DateTime.UtcNow, text);
     }
 
+    // Retain only the unambiguous text lookup identity when a request moves
+    // into Próxima Música. This is session-local; never carries timing authority.
+    private readonly Dictionary<string, (string Track, string Artist, string Key, DateTime At)> _nextRequestTextHints = new(StringComparer.Ordinal);
+
+    private void RememberNextRequestTextHint(string videoId)
+    {
+        if (RequestTextHint(videoId) is not { } hint) return;
+        if (_nextRequestTextHints.TryGetValue(videoId, out var previous) &&
+            previous.Key != hint.Key)
+        {
+            // A conflicting identity cannot be used as a fallback in this session.
+            _nextRequestTextHints[videoId] = ("", "", "", DateTime.UtcNow);
+            return;
+        }
+        if (_nextRequestTextHints.Count >= 64 && !_nextRequestTextHints.ContainsKey(videoId))
+            _nextRequestTextHints.Remove(_nextRequestTextHints.OrderBy(x => x.Value.At).First().Key);
+        _nextRequestTextHints[videoId] = (hint.Track, hint.Artist, hint.Key, DateTime.UtcNow);
+    }
+
+    private async Task<LyricsPreview> SupplementNextRequestTextAsync(string videoId, int token, LyricsPreview primary)
+    {
+        if (_aiPreparationMode == AiPreparationMode.Offline ||
+            primary.Availability is not (LyricsAvailability.Error or LyricsAvailability.NotFound) ||
+            _nextTyped is not null || RecordingLyricsHoldStore.Shared.IsHeld(videoId) ||
+            !_nextRequestTextHints.TryGetValue(videoId, out var hint) || hint.Key.Length == 0 ||
+            DateTime.UtcNow - hint.At > TimeSpan.FromHours(2)) return primary;
+        var mode = _aiPreparationMode;
+        LyricsPreview? text;
+        if (_requestTextFallbacks.TryGetValue(videoId, out var cached) &&
+            cached.Key == hint.Key && DateTime.UtcNow - cached.At < TimeSpan.FromMinutes(2) &&
+            cached.Text is not null)
+            text = cached.Text;
+        else
+            text = await LyricsPreviewService.PrepareRequestTextFallbackAsync(videoId, hint.Track, hint.Artist, mode, primary);
+        if (token != _nextLyricsToken || YouTubeLink.TryGetVideoId(_nextVideoUrl) != videoId ||
+            _aiPreparationMode != mode || _nextTyped is not null ||
+            RecordingLyricsHoldStore.Shared.IsHeld(videoId) ||
+            !_nextRequestTextHints.TryGetValue(videoId, out var current) || current.Key != hint.Key)
+            return primary;
+        return text is { Availability: LyricsAvailability.PlainOnly, CueCount: 0, SourceVideoId.Length: 0 } &&
+            text.Cues.Count == 0 && !LyricsPreviewService.IsSafeAutomaticMatch(text, videoId) ? text : primary;
+    }
+
     private void InitializeNextLyrics() => Loaded += (_, _) =>
     {
         RefreshNextLyricsPreview();
@@ -123,6 +166,7 @@ public partial class MainWindow
             var preview = typed is { Track.Length: > 0 }
                 ? await LyricsPreviewService.SearchByNamesAsync(typed.Value.Track, typed.Value.Artist, _library, _aiPreparationMode)
                 : await PrepareAiLyricsAsync(videoId, AiPreparationPriority.NextTrack, force);
+            preview = await SupplementNextRequestTextAsync(videoId, token, preview);
             if (token != _nextLyricsToken ||
                 !string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), videoId, StringComparison.Ordinal)) return null;
             if (RecordingLyricsHoldStore.Shared.IsHeld(videoId))

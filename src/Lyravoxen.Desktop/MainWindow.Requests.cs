@@ -1666,12 +1666,14 @@ private string ComputeRequestsRenderFingerprint()
 
         if (HasPreparedNext || _queue.Count > 0 || NextSelectionBusy)
         {
+            RememberNextRequestTextHint(videoId);
             var queued = EnqueueNextOnline(videoId, request.Name);
             StatusText.Text = queued.Message;
             if (queued.Ok) RemoveRequest(request);
             return;
         }
 
+        RememberNextRequestTextHint(videoId);
         var (prepared, message) = EnqueueNextOnline(videoId, request.Name);
         if (!prepared)
         {
