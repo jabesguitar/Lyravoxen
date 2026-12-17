@@ -1,0 +1,56 @@
+name: V69 alternative neural checkpoints and residual four targeted lots
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/candidates/v69_neural_complement.py','.github/workflows/jabesengine-v69-neural-complement.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  matrix:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [0,1,2,3]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+      TORCH_FORCE_WEIGHTS_ONLY_LOAD: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          path: source-fixture
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - run: python -m pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python source-fixture/tests/gospel_real_pair.py "$RUNNER_TEMP/v65"
+      - name: Verify exact V65 evidence for missing cases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -e
+          ids=(17147609137 17147472545 17147609137 17147472545)
+          hashes=(811c75f138fca70d7437e655a232da6b485425fda09af9d0d1e18937f74952c4 91d4e2573251874402046c2d4c07ea8bfe44287e9c7fab021fe486c3cd7a1b05 811c75f138fca70d7437e655a232da6b485425fda09af9d0d1e18937f74952c4 91d4e2573251874402046c2d4c07ea8bfe44287e9c7fab021fe486c3cd7a1b05)
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/jabesguitar/Lyravoxen/actions/artifacts/${ids[$SHARD]}/zip" -o prior.zip
+          echo "${hashes[$SHARD]}  prior.zip" | sha256sum -c -
+          unzip -q prior.zip -d prior
+          mv prior/v65-$((2+SHARD%2)).json prior/result.json
+      - run: python -u tools/jabesengine/candidates/v69_neural_complement.py "$RUNNER_TEMP/v65" ${{ matrix.shard }} prior/result.json
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v69-shard-${{ matrix.shard }}
+          path: v69-${{ matrix.shard }}.json
+          if-no-files-found: warn
