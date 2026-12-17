@@ -1,0 +1,46 @@
+name: Field layout regression candidate
+on:
+  push:
+    branches: [fix/field-layout-2026-12-17]
+    paths:
+      - '.github/workflows/field-layout-candidate.yml'
+      - 'src/Lyravoxen.Desktop/MainWindow.xaml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wpf:
+    runs-on: windows-2025
+    timeout-minutes: 18
+    env:
+      LYRAVOXEN_VARIANT: Principal
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Verify field layout contract and unchanged event handlers
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          [xml]$x = Get-Content src/Lyravoxen.Desktop/MainWindow.xaml -Raw
+          $ns = New-Object System.Xml.XmlNamespaceManager($x.NameTable)
+          $ns.AddNamespace('w','http://schemas.microsoft.com/winfx/2006/xaml/presentation')
+          $ns.AddNamespace('x','http://schemas.microsoft.com/winfx/2006/xaml')
+          $list = $x.SelectSingleNode("//w:ListBox[@x:Name='LyricsLineCardsList']", $ns)
+          if (!$list -or $list.SelectSingleNode("w:ListBox.ItemsPanel/w:ItemsPanelTemplate/w:UniformGrid[@Columns='3']", $ns) -eq $null) { throw 'Three-column contract missing' }
+          if ($list.SelectionChanged -ne 'LyricsLineCardsList_SelectionChanged' -or $list.PreviewMouseLeftButtonDown -ne 'LyricsLineCardsList_PreviewMouseLeftButtonDown') { throw 'Existing card event contract changed' }
+          $preview = $x.SelectSingleNode("//w:Rectangle[@x:Name='BibleOutputPreview']", $ns)
+          if (!$preview -or $preview.Width -ne '224' -or $preview.Height -ne '126') { throw 'Bible preview dimensions missing' }
+          Write-Host 'FIELD_LAYOUT_SOURCE_CONTRACT_PASS'
+      - name: Generate existing icon and splash
+        shell: pwsh
+        run: |
+          ./tools/New-AppIcon.ps1
+          ./tools/New-Splash.ps1
+      - name: Compile actual WPF desktop source
+        run: dotnet build src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj -c Release -r win-x64
+      - name: Timeline regression suite
+        run: dotnet run --project tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj -c Release
