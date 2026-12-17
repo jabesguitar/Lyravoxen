@@ -1,6 +1,6 @@
 {
   "schema": "fastsync-source-inventory-v1",
-  "sourceCommit": "108efb29092b079e9459fb00a5e28a78f2149a66",
+  "sourceCommit": "c235ca686add558fdc619a00fd31aec82239b20c",
   "entrypoint": "tools/jabesengine/candidates/v78_fastsync_integrated.py",
   "files": [
     {
@@ -65,7 +65,7 @@
     },
     {
       "path": "tools/jabesengine/candidates/v78_fastsync_integrated.py",
-      "gitBlobSha1": "5a03892988586eb1ed15c00d1e29abbcd2282e35"
+      "gitBlobSha1": "e6b318e832b96ca66a6db9807fde6c6380ed5719"
     },
     {
       "path": "tools/jabesengine/candidates/v79_media_resolution.py",

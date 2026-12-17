@@ -29,7 +29,7 @@ internal static class FastSyncReceiptReader
         if (!Directory.Exists(directory)) return Array.Empty<Proposal>();
         string hash;
         using (var audio = File.OpenRead(localAudioPath)) hash = Convert.ToHexString(SHA256.HashData(audio)).ToLowerInvariant();
-        var files = Directory.EnumerateFiles(directory, "*.review.json").Select(p => new FileInfo(p))
+        var files = Directory.EnumerateFiles(directory, "*.review.json").Concat(Directory.EnumerateFiles(directory, "*.partial.json")).Select(p => new FileInfo(p))
             .OrderByDescending(f => f.LastWriteTimeUtc).Take(8);
         foreach (var file in files)
         {
@@ -39,9 +39,11 @@ internal static class FastSyncReceiptReader
                 using var doc = JsonDocument.Parse(File.ReadAllText(file.FullName));
                 var e = doc.RootElement;
                 var generation = e.GetProperty("generation").GetString() ?? "";
-                if (!Regex.IsMatch(generation, "^[0-9a-f]{32}$") || file.Name != generation + ".review.json" ||
+                var partial = file.Name == generation + ".partial.json";
+                if (!Regex.IsMatch(generation, "^[0-9a-f]{32}$") || (!partial && file.Name != generation + ".review.json") ||
+                    (partial && !FastSyncReviewClient.IsActiveGeneration(videoId, generation)) ||
                     e.GetProperty("schema").GetString() != "fastsync-integrated-v78" ||
-                    e.GetProperty("stage").GetString() != "audit_finished" ||
+                    e.GetProperty("stage").GetString() != (partial ? "audit_progress" : "audit_finished") ||
                     e.GetProperty("bindingVersion").GetInt32() != 1 ||
                     e.GetProperty("targetId").GetString() != videoId || e.GetProperty("targetSha256").GetString() != hash ||
                     e.GetProperty("automaticProjection").ValueKind != JsonValueKind.False ||
@@ -52,9 +54,11 @@ internal static class FastSyncReceiptReader
                 var referenceDuration = e.GetProperty("referenceDuration").GetDouble();
                 if (!double.IsFinite(duration) || Math.Abs(duration - measuredDuration) > .25 ||
                     !double.IsFinite(referenceDuration) || referenceDuration <= 0 || referenceDuration > 330) continue;
+                var processed = e.GetProperty("processed").GetInt32();
+                if (processed < 1 || processed > cards.Count || (!partial && processed != cards.Count)) continue;
                 var rows = e.GetProperty("rows");
                 if (rows.ValueKind != JsonValueKind.Array || rows.GetArrayLength() != cards.Count ||
-                    e.GetProperty("total").GetInt32() != cards.Count || e.GetProperty("processed").GetInt32() != cards.Count) continue;
+                    e.GetProperty("total").GetInt32() != cards.Count) continue;
                 var result = new List<Proposal>(); var index = 0; var end = 0d; var refEnd = 0d; var invalid = false;
                 foreach (var row in rows.EnumerateArray())
                 {
@@ -68,13 +72,14 @@ internal static class FastSyncReceiptReader
                     if (row.TryGetProperty("start", out var start))
                     {
                         var u = start.GetDouble(); var v = row.GetProperty("end").GetDouble();
-                        if (!double.IsFinite(u) || !double.IsFinite(v) || u < end - .001 || u < 0 || v <= u || v > duration)
+                        if (index >= processed || !double.IsFinite(u) || !double.IsFinite(v) || u < end - .001 || u < 0 || v <= u || v > duration)
                         { invalid = true; break; }
                         result.Add(new Proposal(index, u, v)); end = v;
                     }
                     index++;
                 }
                 if (invalid || index != cards.Count || result.Count != e.GetProperty("proposed").GetInt32()) continue;
+                if (partial && !FastSyncReviewClient.IsActiveGeneration(videoId, generation)) continue;
                 return result;
             }
             catch (Exception ex) when (ex is IOException or JsonException or InvalidOperationException or KeyNotFoundException or FormatException)

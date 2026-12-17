@@ -14,6 +14,9 @@ internal static class FastSyncReviewClient
 {
     private static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "FastSync");
     private static readonly ConcurrentDictionary<string, byte> Active = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, string> Generations = new(StringComparer.Ordinal);
+    internal static bool IsActiveGeneration(string id, string generation) =>
+        Generations.TryGetValue(id, out var value) && string.Equals(value, generation, StringComparison.Ordinal);
     private static readonly SemaphoreSlim Worker = new(1, 1);
     private static readonly object Admission = new();
 
@@ -131,6 +134,10 @@ internal static class FastSyncReviewClient
         }
         var transient = Path.Combine(Path.GetDirectoryName(manifestPath)!, ".fastsync-" + generation + ".json");
         await File.WriteAllTextAsync(transient, manifest.ToJsonString()).ConfigureAwait(false);
+        var directory = Path.Combine(Root, "ReviewReceipts", videoId);
+        Directory.CreateDirectory(directory);
+        var partial = Path.Combine(directory, generation + ".partial.json");
+        Generations[videoId] = generation;
         try
         {
             var info = new ProcessStartInfo
@@ -153,7 +160,7 @@ internal static class FastSyncReviewClient
             using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(8));
             var ct = timeout.Token;
             var stderr = process.StandardError.BaseStream.CopyToAsync(Stream.Null, ct);
-            string? final = null; var seq = 0; var terminal = false;
+            string? final = null; var seq = 0; var terminal = false; var lastProcessed = 0;
             try
             {
                 while (await process.StandardOutput.ReadLineAsync(ct).ConfigureAwait(false) is { } line)
@@ -176,33 +183,46 @@ internal static class FastSyncReviewClient
                         if (p < 0 || p > n || n > 256) throw new InvalidDataException("FastSync progress");
                         report($"FastSync: {p}/{n} ocorrências examinadas; candidatos para revisão.");
                     }
-                    else if (stage == "audit_finished")
+                    else if (stage is "audit_finished" or "audit_progress")
                     {
                         if (e.GetProperty("requiresReview").ValueKind != JsonValueKind.True ||
                             e.GetProperty("independentLyrics").ValueKind != JsonValueKind.False ||
                             !IsHash(e.GetProperty("referenceSha256").GetString())) throw new InvalidDataException("FastSync review contract");
+                        if (e.GetProperty("bindingVersion").GetInt32() != 1 || !IsHash(e.GetProperty("referenceAnnotationSha256").GetString())) throw new InvalidDataException("FastSync binding");
+                        var processedCount = e.GetProperty("processed").GetInt32();
+                        var targetDuration = e.GetProperty("targetDuration").GetDouble();
+                        var referenceDuration = e.GetProperty("referenceDuration").GetDouble();
+                        if (!double.IsFinite(targetDuration) || targetDuration <= 0 || targetDuration > 330 || !double.IsFinite(referenceDuration) || referenceDuration <= 0 || referenceDuration > 330 || processedCount < lastProcessed || processedCount < 1 || processedCount > e.GetProperty("total").GetInt32() || (stage == "audit_finished" && processedCount != e.GetProperty("total").GetInt32())) throw new InvalidDataException("FastSync audit clock");
                         var rows = e.GetProperty("rows");
                         if (rows.ValueKind != JsonValueKind.Array || rows.GetArrayLength() < 1 || rows.GetArrayLength() > 256 ||
                             rows.GetArrayLength() != e.GetProperty("total").GetInt32()) throw new InvalidDataException("FastSync inventory");
                         var ids = new HashSet<string>(StringComparer.Ordinal);
-                        var referenceEnd = 0d; var targetEnd = 0d; var proposed = 0;
+                        var referenceEnd = 0d; var targetEnd = 0d; var proposed = 0; var rowIndex = 0;
                         foreach (var row in rows.EnumerateArray())
                         {
                             var id = row.GetProperty("line_id").GetString() ?? "";
                             var a = row.GetProperty("reference_start").GetDouble(); var b = row.GetProperty("reference_end").GetDouble();
-                            if (id.Length == 0 || !ids.Add(id) || !double.IsFinite(a) || !double.IsFinite(b) || a < referenceEnd || b <= a || b > 330 ||
+                            if (id.Length == 0 || !ids.Add(id) || !double.IsFinite(a) || !double.IsFinite(b) || a < referenceEnd || b <= a || b > referenceDuration || !IsHash(row.GetProperty("text_sha256").GetString()) ||
                                 row.GetProperty("needs_review").ValueKind != JsonValueKind.True) throw new InvalidDataException("FastSync occurrence");
                             referenceEnd = b;
                             if (row.TryGetProperty("start", out var uNode))
                             {
                                 var u = uNode.GetDouble(); var v = row.GetProperty("end").GetDouble();
-                                if (!double.IsFinite(u) || !double.IsFinite(v) || u < 0 || v <= u || v > 330 || u < targetEnd - .001)
+                                if (rowIndex >= processedCount || !double.IsFinite(u) || !double.IsFinite(v) || u < 0 || v <= u || v > targetDuration || u < targetEnd - .001)
                                     throw new InvalidDataException("FastSync target clock");
                                 targetEnd = v; proposed++;
                             }
+                            rowIndex++;
                         }
                         if (proposed != e.GetProperty("proposed").GetInt32()) throw new InvalidDataException("FastSync coverage");
-                        final = line; terminal = true;
+                        lastProcessed = processedCount;
+                        if (stage == "audit_progress")
+                        {
+                            await File.WriteAllTextAsync(partial + ".tmp", line, ct).ConfigureAwait(false);
+                            File.Move(partial + ".tmp", partial, overwrite: true);
+                            report($"FastSync: {proposed} propostas disponíveis para revisão; auditoria continua.");
+                        }
+                        else { final = line; terminal = true; }
                     }
                     else if (stage == "needs_review") { terminal = true; report("FastSync: referência incerta; preparação original preservada."); }
                 }
@@ -210,8 +230,6 @@ internal static class FastSyncReviewClient
                 await stderr.ConfigureAwait(false);
                 if (process.ExitCode != 0 || !terminal) throw new InvalidDataException("FastSync incomplete worker");
                 if (final is null) return;
-                var directory = Path.Combine(Root, "ReviewReceipts", videoId);
-                Directory.CreateDirectory(directory);
                 // Content is deliberately not imported into the production cache.
                 var output = Path.Combine(directory, generation + ".review.json");
                 await File.WriteAllTextAsync(output + ".tmp", final, ct).ConfigureAwait(false);
@@ -223,6 +241,12 @@ internal static class FastSyncReviewClient
                 if (!process.HasExited) { try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } }
             }
         }
-        finally { if (File.Exists(transient)) File.Delete(transient); }
+        finally
+        {
+            Generations.TryRemove(videoId, out _);
+            if (File.Exists(partial)) File.Delete(partial);
+            if (File.Exists(partial + ".tmp")) File.Delete(partial + ".tmp");
+            if (File.Exists(transient)) File.Delete(transient);
+        }
     }
 }

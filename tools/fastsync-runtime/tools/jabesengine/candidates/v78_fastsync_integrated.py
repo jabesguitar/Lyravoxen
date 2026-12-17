@@ -178,6 +178,16 @@ def run(manifest,emit):
     annotation_hash=hashlib.sha256(json.dumps(cards,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
     send("reference_timing_candidate",referenceId=k,source=source,count=len(cards),referenceAnnotationSha256=annotation_hash)
 
+    # The consumer can inspect a complete, identity-bound inventory during the audit.
+    # Unprocessed rows have no times; the snapshot remains review-only.
+    snapshots=[dict(line_id=c["id"],text_sha256=text_hashes[c["id"]],reference_start=float(c["start"]),reference_end=float(c["end"]),status="unprocessed",needs_review=True) for c in cards]
+    binding=dict(bindingVersion=1,referenceId=k,referenceSha256=entry["sha256"],referenceAnnotationSha256=annotation_hash,referenceDuration=len(refs[k])/RATE,targetDuration=len(y)/RATE,total=len(cards),independentLyrics=False,requiresReview=True)
+    def preview(rows,processed):
+        prefix=0
+        for q in rows:
+            if "start" not in q:break
+            prefix+=1
+        send("audit_progress",**binding,processed=processed,proposed=sum("start" in q for q in rows),contiguousReviewPrefix=prefix,rows=copy.deepcopy(rows))
     # The existing selection is cached in FastSync; stream evaluates each occurrence.
     final=None
     for e in stream(engine,y,generation,{k:cards},metadata(target)):
@@ -186,7 +196,12 @@ def run(manifest,emit):
         else:
             if "row" in e:
                 q=e["row"];q["text_sha256"]=text_hashes[q["line_id"]]
-            send("transfer_progress",**e)
+                processed=e["processed"]
+                if not 1<=processed<=len(snapshots) or snapshots[processed-1]["line_id"]!=q["line_id"]:raise ValueError("progress inventory")
+                snapshots[processed-1]=copy.deepcopy(q)
+                send("transfer_progress",**e)
+                if "start" in q:preview(snapshots,processed)
+            else:send("transfer_progress",**e)
     if final is None:send("needs_review",reason="transfer_missing");return
     rows=final["rows"]
     # Early proposals already emitted. Auxiliary musical analysis cannot delay their delivery.
