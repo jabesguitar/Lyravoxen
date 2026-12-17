@@ -431,12 +431,12 @@
        <StackPanel><TextBlock Text="♫" Foreground="{DynamicResource Accent}" FontSize="120" FontWeight="Black" HorizontalAlignment="Center"/><TextBlock Text="CADASTRO DE LETRAS" Foreground="{DynamicResource Accent}" FontSize="48" FontWeight="Black" HorizontalAlignment="Center"/></StackPanel>
       </Viewbox>
             <ListBox x:Name="LyricsLineCardsList" Background="Transparent" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" SelectionMode="Single" SelectionChanged="LyricsLineCardsList_SelectionChanged" PreviewMouseLeftButtonDown="LyricsLineCardsList_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="LyricsLineCardsList_PreviewMouseLeftButtonUp" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Padding="5" Focusable="True" IsTabStop="True" ToolTip="Um clique seleciona e projeta. Use F6/F7 ou as setas para percorrer os blocos." KeyboardNavigation.DirectionalNavigation="Contained">
-       <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemWidth="272" ItemHeight="170"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+       <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ListBox.ItemsPanel>
        <ListBox.ItemContainerStyle>
         <Style TargetType="{x:Type ListBoxItem}">
          <Setter Property="Padding" Value="0"/>
          <Setter Property="Margin" Value="5"/>
-         <Setter Property="MinHeight" Value="148"/>
+         <Setter Property="MinHeight" Value="148"/><Setter Property="Height" Value="160"/>
          <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
          <Setter Property="VerticalContentAlignment" Value="Stretch"/>
          <Setter Property="BorderThickness" Value="1"/>
@@ -810,7 +810,7 @@
      <Grid Grid.Row="2" Margin="1,2,1,0">
       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Expander Header="TELÃO PRÓPRIO" IsExpanded="True" Foreground="{DynamicResource Accent}" Margin="0,0,5,0" ToolTip="Recolha para liberar espaço">
-       <Rectangle x:Name="BibleOutputPreview" Width="144" Height="81" Fill="Black" Stroke="{DynamicResource Brush_245B88}" StrokeThickness="1"/>
+       <Rectangle x:Name="BibleOutputPreview" Width="224" Height="126" Fill="Black" Stroke="{DynamicResource Brush_245B88}" StrokeThickness="1"/>
       </Expander>
       <StackPanel Grid.Column="1" VerticalAlignment="Center">
        <TextBlock x:Name="BibleOutputStatus" Text="Sem retorno da saída própria" Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap"/>
