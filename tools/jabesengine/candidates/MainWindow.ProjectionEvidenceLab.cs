@@ -83,6 +83,7 @@ public partial class MainWindow
         await Sample("07-backward-seek",2,0);
         if(!_cues.Select(c=>c.Seconds).SequenceEqual(starts))throw new InvalidOperationException("canonical times changed");
         int lineSizeChecks=0;
+        var glyphChecks=new List<object>();
         for(int n=1;n<=10;n++){
             _cues.Clear();
             string text=string.Join(Environment.NewLine,Enumerable.Range(1,n).Select(i=>"Frase de teste "+i));
@@ -94,23 +95,52 @@ public partial class MainWindow
             _lastAutomaticCue=FindActiveCue(2);PublishCueBlock(_lastAutomaticCue);
             await Dispatcher.InvokeAsync(()=>{UpdateLayout();_projection.UpdateLayout();},System.Windows.Threading.DispatcherPriority.Render);
             if(ProjectionPreviewText.Text!=text||display.Text!=text)throw new InvalidOperationException("line preservation "+n);
+            await Task.Delay(180);
+            UpdateLayout();_projection.UpdateLayout();
             Capture((Wpf.FrameworkElement)Content,Path.Combine(dir,$"lines-{n:00}-operator.png"));
-            Capture((Wpf.FrameworkElement)_projection.Content,Path.Combine(dir,$"lines-{n:00}-projection.png"));
+            var rendered=Capture((Wpf.FrameworkElement)_projection.Content,Path.Combine(dir,$"lines-{n:00}-projection.png"));
+            var preview=Render((Wpf.FrameworkElement)ProjectionPreviewText.Parent);
+            int previewBands=BrightBands(preview),outputBands=BrightBands(rendered);
+            if(previewBands!=n||outputBands!=n)throw new InvalidOperationException($"glyph clipping {n}: preview {previewBands}, projection {outputBands}");
+            glyphChecks.Add(new{n,previewBands,outputBands,previewFont=ProjectionPreviewText.FontSize,projectionFont=display.FontSize});
             lineSizeChecks++;
         }
-        var report=new{verified=true,lineSizeChecks,syntheticClock=true,realPlayback=false,actualWpfRendering=true,physicalDualDisplayVerified=false,
+        var report=new{verified=true,lineSizeChecks,glyphChecks,syntheticClock=true,realPlayback=false,actualWpfRendering=true,physicalDualDisplayVerified=false,
             actualDisplayCount=System.Windows.Forms.Screen.AllScreens.Length,frames=samples.Count+lineSizeChecks,menuNoRecordSafe=true,
             samples,productionIntegrated=false};
         File.WriteAllText(Path.Combine(dir,"projection-evidence.json"),JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));
         _projection.Close();
     }
-    private static void Capture(Wpf.FrameworkElement view,string path)
+    private static RenderTargetBitmap Render(Wpf.FrameworkElement view)
     {
         var width=(int)Math.Ceiling(view.ActualWidth);var height=(int)Math.Ceiling(view.ActualHeight);
         if(width<=0||height<=0||width>4096||height>4096)throw new InvalidOperationException("invalid render bounds");
         var bitmap=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);
-        bitmap.Render(view);
+        bitmap.Render(view);return bitmap;
+    }
+    private static RenderTargetBitmap Capture(Wpf.FrameworkElement view,string path)
+    {
+        var bitmap=Render(view);
         var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using var output=File.Create(path);encoder.Save(output);
+        using var output=File.Create(path);encoder.Save(output);return bitmap;
+    }
+    private static int BrightBands(RenderTargetBitmap bmp)
+    {
+        int stride=bmp.PixelWidth*4;
+        var bytes=new byte[stride*bmp.PixelHeight];bmp.CopyPixels(bytes,stride,0);
+        int bands=0,first=-1,last=-1;
+        for(int y=0;y<bmp.PixelHeight;y++){
+            int bright=0;
+            for(int x=0;x<bmp.PixelWidth;x++){
+                int i=y*stride+x*4;
+                if(bytes[i]>200&&bytes[i+1]>200&&bytes[i+2]>200&&bytes[i+3]>128)bright++;
+            }
+            if(bright<4)continue;
+            if(first<0){first=last=y;continue;}
+            if(y-last>3){if(last-first>=2)bands++;first=y;}
+            last=y;
+        }
+        if(first>=0&&last-first>=2)bands++;
+        return bands;
     }
 }
