@@ -3784,6 +3784,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             }
             ObserveYouTubeLab("time", seconds, state);
             if (state != 1 || _manualProjectionMode || _automaticLyricsActive) return;
+            if (TryRenderProgressiveProjection(seconds)) return;
             UpdateHolyricsWordSlide(seconds);
             if (_cues.Count == 0) return;
             var cueIndex = FindActiveCue(seconds);
@@ -5661,7 +5662,9 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         var seconds = LocalAudioPlayer.Position.TotalSeconds;
         _lastKnownPlaybackSeconds = seconds;
         PersistCurrentPlaybackPosition(seconds);
-        if (_cues.Count == 0 || _manualProjectionMode || _automaticLyricsActive || _manualDraftProjectionActive) return;
+        if (_manualProjectionMode || _automaticLyricsActive || _manualDraftProjectionActive) return;
+        if (TryRenderProgressiveProjection(seconds)) return;
+        if (_cues.Count == 0) return;
         var cueIndex = FindActiveCue(seconds);
         if (cueIndex < 0)
         {
