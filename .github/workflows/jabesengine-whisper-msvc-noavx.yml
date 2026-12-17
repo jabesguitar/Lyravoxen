@@ -1,0 +1,47 @@
+name: JABESENGINE V18 MSVC portable CPU verification
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-whisper-msvc-noavx.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  noavx:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: ggml-org/whisper.cpp
+          ref: c331e9ca30b539cb5104150cabd654b6d6cd011c
+          persist-credentials: false
+      - name: Build and qualify CPU portable CLI without AVX family
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          cmake -S . -B build -A x64 -DGGML_NATIVE=OFF -DGGML_AVX=OFF -DGGML_AVX2=OFF -DGGML_AVX512=OFF -DGGML_BMI2=OFF -DGGML_SSE42=OFF -DGGML_OPENMP=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_EXAMPLES=ON -DBUILD_SHARED_LIBS=OFF
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          cmake --build build --config Release --target whisper-cli --parallel 2
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          $exe=(Get-ChildItem build -Recurse -Filter whisper-cli.exe | Select-Object -First 1).FullName
+          if(!$exe){throw 'cli missing'}
+          $cache=Get-Content build/CMakeCache.txt -Raw
+          foreach($flag in @('NATIVE','AVX','AVX2','AVX512','BMI2','SSE42')){
+            if($cache -notmatch "GGML_$($flag):BOOL=OFF"){throw "CPU flag not disabled: $flag"}
+          }
+          # On MSVC FMA and F16C are implied by AVX2/AVX512, not independent CMake options.
+          $projects=(Get-ChildItem build -Recurse -Filter *.vcxproj | ForEach-Object {Get-Content $_.FullName -Raw}) -join "`n"
+          if($projects -match "(?i)/arch:AVX|<EnableEnhancedInstructionSet>AdvancedVectorExtensions|\bGGML_(FMA|F16C|AVX2|AVX512)\b"){throw "Unexpected SIMD build option"}
+          & $exe --help
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          New-Item -ItemType Directory -Force noavx-package | Out-Null
+          Copy-Item $exe noavx-package/
+          Copy-Item LICENSE noavx-package/
+          @{verified=$true;avx=$false;avx2=$false;modelLoaded=$false;physicalNoAvxCpuVerified=$false;songAccuracyVerified=$false} | ConvertTo-Json | Set-Content noavx-package/qualification.json
+          "JABESENGINE_WHISPER_CPU_BUILD " + (Get-Content noavx-package/qualification.json -Raw)
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: JABESENGINE-whisper-cpu-candidate
+          path: noavx-package/
+          retention-days: 7
