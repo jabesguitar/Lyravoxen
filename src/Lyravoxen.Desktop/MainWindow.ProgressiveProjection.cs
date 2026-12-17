@@ -10,6 +10,7 @@ public partial class MainWindow
     private AiSyncIncrementalSessionContract.SourceBinding? _progressiveBinding;
     private IReadOnlyList<LyricCue> _progressiveExpected = Array.Empty<LyricCue>();
     private int _progressiveToken;
+    private double _progressiveDuration;
     private bool _progressivePersistAttempted;
 
     // Called only by a trusted producer after composition and canonical execution
@@ -24,6 +25,7 @@ public partial class MainWindow
         CancelProgressiveProjection();
         if (_currentVideo is not { } video || session.Binding is not { } binding ||
             !AiSyncIncrementalSessionContract.ValidateBoundSession(session).IsValid ||
+            !double.IsFinite(duration) || duration <= 0 || Math.Abs(duration - ProgressiveClockDuration()) > 0.05 ||
             session.PlaybackId != GetCurrentAiPreparationIdentity() ||
             binding.TrackIdentity != SyncProfileStore.BuildCompositionKey(MusicTrackBox.Text, MusicArtistBox.Text, video.Composer) ||
             binding.LyricRevisionId != SyncProfileStore.ComputeLyricsRevision(video.FullLyrics) ||
@@ -39,6 +41,7 @@ public partial class MainWindow
         _progressiveOwner = video;
         _progressiveBinding = binding;
         _progressiveToken = _linkCheckToken;
+        _progressiveDuration = duration;
         // The expected texts and occurrence identities are copied, never replaced by a worker batch.
         _progressiveExpected = canonicalExecution.Select(CloneLyricCue).ToArray();
         _progressivePersistAttempted = false;
@@ -46,9 +49,14 @@ public partial class MainWindow
         return true;
     }
 
+    private double ProgressiveClockDuration() => _isLocalAudioPlaying
+        ? (LocalAudioPlayer.NaturalDuration.HasTimeSpan ? LocalAudioPlayer.NaturalDuration.TimeSpan.TotalSeconds : -1)
+        : (double.IsFinite(_playerDurationSeconds) ? _playerDurationSeconds : -1);
+
     private bool ProgressiveOwnerCurrent() =>
         _progressiveProjection is not null && _progressiveOwner is { } video &&
         ReferenceEquals(video, _currentVideo) && _progressiveToken == _linkCheckToken &&
+        Math.Abs(_progressiveDuration - ProgressiveClockDuration()) <= 0.05 &&
         _progressiveBinding is { } binding &&
         binding.TrackIdentity == SyncProfileStore.BuildCompositionKey(MusicTrackBox.Text, MusicArtistBox.Text, video.Composer) &&
         binding.LyricRevisionId == SyncProfileStore.ComputeLyricsRevision(video.FullLyrics) &&
@@ -64,6 +72,7 @@ public partial class MainWindow
         _progressiveBinding = null;
         _progressiveExpected = Array.Empty<LyricCue>();
         _progressivePersistAttempted = false;
+        if (GeminiIndicatorLabel is not null) GeminiIndicatorLabel.Text = "IA";
     }
 
     private bool TryAcceptProgressiveBatch(ProgressiveProjectionBuffer.Batch batch,
@@ -116,6 +125,8 @@ public partial class MainWindow
         if (_progressiveProjection is null) return false;
         if (!ProgressiveOwnerCurrent())
         {
+            if (ReferenceEquals(_progressiveOwner, _currentVideo) && CurrentRecordingLyricsHeld)
+                PublishProjectionOnly("");
             CancelProgressiveProjection();
             return false;
         }
