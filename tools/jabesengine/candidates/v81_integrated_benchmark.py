@@ -62,11 +62,18 @@ for q,c in zip(final["rows"],entries[int(winner[-1])-1]["lyrics"]):
     assert q["line_id"]==c["id"] and q["text_sha256"]==card_text_sha(c["text"]) and q["needs_review"] is True
 first=next((e for e in events if e.get("stage")=="transfer_progress" and e.get("row",{}).get("start") is not None),None)
 assert first is not None and first["sequence"]<final["sequence"]
+snapshots=[e for e in events if e["stage"]=="audit_progress"]
+assert snapshots and snapshots[0]["sequence"]<final["sequence"]
+for e in snapshots:
+    assert e["bindingVersion"]==1 and e["referenceId"]==winner and e["total"]==len(spans) and e["requiresReview"] is True
+    assert len(e["rows"])==len(spans) and e["proposed"]==sum("start" in q for q in e["rows"])
+    assert all(q["needs_review"] is True and q["text_sha256"]==card_text_sha(c["text"]) for q,c in zip(e["rows"],entries[int(winner[-1])-1]["lyrics"]))
+    assert all("start" not in q for q in e["rows"][e["processed"]:])
 errors=[]
 if expected_offset is not None:
     for q in final["rows"]:
         if "start" in q:errors.append(max(abs(q["start"]-q["reference_start"]-expected_offset),abs(q["end"]-q["reference_end"]-expected_offset)))
     assert len(errors)==len(spans) and max(errors)<=.25,errors
-result=dict(lane=lane,winner=winner,candidates=3,proposed=final["proposed"],total=final["total"],firstCandidateSeconds=first["elapsedSeconds"],auditSeconds=final["elapsedSeconds"],maxRelativeMs=max(errors,default=0)*1000 if errors else None,fixtureIntervals=True,phoneticInferenceExecuted=False,automaticProjection=False)
+result=dict(lane=lane,winner=winner,candidates=3,proposed=final["proposed"],total=final["total"],firstCandidateSeconds=first["elapsedSeconds"],auditSeconds=final["elapsedSeconds"],maxRelativeMs=max(errors,default=0)*1000 if errors else None,progressiveSnapshots=len(snapshots),firstSnapshotSeconds=snapshots[0]["elapsedSeconds"],fixtureIntervals=True,phoneticInferenceExecuted=False,automaticProjection=False)
 pathlib.Path("v81-"+lane+".json").write_text(json.dumps(dict(summary=result,events=events),allow_nan=False),encoding="utf-8")
 print("V81_INTEGRATED",json.dumps(result),flush=True)

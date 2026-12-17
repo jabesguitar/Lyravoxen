@@ -2,7 +2,7 @@ name: V81 integrated FastSync catalogue to receipt
 on:
   push:
     branches: [lab/kaggle-bootstrap-v1]
-    paths: ['tools/jabesengine/candidates/v81_integrated_benchmark.py','.github/workflows/jabesengine-v81-integrated.yml']
+    paths: ['tools/jabesengine/candidates/v81_integrated_benchmark.py','tools/jabesengine/candidates/v78_fastsync_integrated.py','.github/workflows/jabesengine-v81-integrated.yml']
   workflow_dispatch:
 permissions:
   contents: read
