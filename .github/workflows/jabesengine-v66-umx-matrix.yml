@@ -1,0 +1,57 @@
+name: V66 Open-Unmix complementary neural recovery four lots
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/candidates/v66_umx_matrix.py','.github/workflows/jabesengine-v66-umx-matrix.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  matrix:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [0,1,2,3]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+      TORCH_FORCE_WEIGHTS_ONLY_LOAD: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          path: source-fixture
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - run: python -m pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python source-fixture/tests/gospel_real_pair.py "$RUNNER_TEMP/v65"
+      - run: python -m pip install openunmix==1.3.0
+      - name: Verify immutable previous result and official UMX-HQ checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -e
+          ids=(17145919690 17145109948 17147609137 17147472545)
+          hashes=(e23bb955dc57b288901eb79bf122b5628a5212df3643fe86f02193e8819351c2 f2fe4a14b2a2521146f90f828a4b880c6d4c56b0c0919b8a1c3265f85e2fdccb 811c75f138fca70d7437e655a232da6b485425fda09af9d0d1e18937f74952c4 91d4e2573251874402046c2d4c07ea8bfe44287e9c7fab021fe486c3cd7a1b05)
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/jabesguitar/Lyravoxen/actions/artifacts/${ids[$SHARD]}/zip" -o prior.zip
+          echo "${hashes[$SHARD]}  prior.zip" | sha256sum -c -
+          unzip -q prior.zip -d prior
+          curl --fail --location --connect-timeout 15 --max-time 120 --max-filesize 150000000 https://zenodo.org/records/3370489/files/vocals-b62c91ce.pth -o vocals.pth
+      - run: python -u tools/jabesengine/candidates/v66_umx_matrix.py "$RUNNER_TEMP/v65" ${{ matrix.shard }} "prior/v65-${{ matrix.shard }}.json" vocals.pth
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v66-shard-${{ matrix.shard }}
+          path: v66-${{ matrix.shard }}.json
+          if-no-files-found: warn
