@@ -2,7 +2,7 @@ name: JABESENGINE automatic capability routing
 on:
   push:
     branches: [lab/kaggle-bootstrap-v1]
-    paths: ['.github/workflows/jabesengine-capability-router.yml']
+    paths: ['.github/workflows/jabesengine-capability-router.yml', 'tools/jabesengine/capability_router.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          ref: fc22df6c6c161fc85aca038d09d2a71be137805e
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@v7.1.0
         with:

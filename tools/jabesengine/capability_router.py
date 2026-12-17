@@ -4,6 +4,22 @@ Selection only: does not launch scripts, external services or modify products.
 import re,unicodedata
 def normalize(text):
     return unicodedata.normalize("NFKD",text).encode("ascii","ignore").decode().lower()
+# V30: research recommendations are separate from executable capabilities.
+# Never treat a catalogue entry, subscription, or installed binary as authorization.
+TOOL_CATALOG = [["voicestudio","audio","qualify","https://github.com/debpalash/VoiceStudio","Local features only; inspect license and dependencies; no cloud"],["appflowy","management","defer","https://github.com/AppFlowy-IO/AppFlowy","Duplicates current knowledge workspace"],["openproject","management","defer","https://www.openproject.org/community-edition/","Community self-host only; duplicates issue tracking"],["chatwoot","support","defer","https://www.chatwoot.com/open-source","Community only; Captain excluded"],["cap","desktop","qualify","https://github.com/CapSoftware/Cap","Local evidence only; no upload by default"],["arke","files","defer","https://github.com/Koimsurai/Arke","Assumed Windows explorer; identity ambiguous"],["hindsight","memory","qualify","https://github.com/HindsightAI/hindsight","Local model only; private storage; no external API"],["t3code","agents","qualify","https://t3.codes/","Orchestrator, not inference entitlement"],["freehand","agents","qualify","https://github.com/microsoft/FreeHand","Local or existing authorized entitlement only"],["strata","memory","qualify","https://github.com/kytheros/strata","Assumed MCP memory implementation; local SQLite only"],["magnitude","browser","qualify","https://github.com/magnitudedev/browser-agent","Local verified vision model; browser only"],["sculta","3d","defer","https://github.com/wrong-nebula/sculta","3D modelling unrelated"],["argus","orchestration","qualify","https://github.com/rla-labs/argus","Assumed Argus Agent; self-host and zero-cost model only"],["dsh-go","agents","defer","https://github.com/ccch1mneyyy/dsh-Go","Mobile remote client; no independent compute"],["orca","agents","qualify","https://github.com/stablyai/orca","Existing authorized workers only; no new paid plans"],["audio-separator","audio","qualify","https://github.com/nomadkaraoke/python-audio-separator","Verify individual model licenses, hashes and memory"],["sofa","audio","research","https://github.com/qiuqiao/SOFA","Portuguese singing model not verified"],["tifa","audio","research","https://github.com/openvpi/TIFA","Default pretrained language support excludes Portuguese"],["mvocaltoolkit","audio","research","https://github.com/Megageorgio/mVocalToolkit","Verify model languages and licenses separately"],["pywinauto","desktop","qualify","https://github.com/pywinauto/pywinauto","Windows UI fallback to existing FlaUI"],["dagu","orchestration","qualify","https://github.com/dagucloud/dagu","Local community runner, no paid console"]]
+def research_candidates(text, sync=False):
+    groups=set()
+    if sync or re.search(r"\b(transcri\w*|fonetica|voz|audio)\b",text):groups.add("audio")
+    if re.search(r"\b(wpf|executavel|windows|teste\w* (?:visual|pratico|no aplicativo)|captura de tela)\b",text):groups.add("desktop")
+    if re.search(r"\b(memoria|contextualiz\w*|continuidade|checkpoint)\b",text):groups.add("memory")
+    if re.search(r"\b(agente\w*|harness|paralel\w*)\b",text):groups.add("agents")
+    if re.search(r"\b(navegador|browser|automacao web)\b",text):groups.add("browser")
+    if re.search(r"\b(fila|orquestr\w*|automacao noturna|executor|agend\w*)\b",text):groups.add("orchestration")
+    return [dict(id=k,group=g,disposition=state,url=url,condition=condition,
+                 execution_authorized=False,installed=False,paid_fallback=False)
+            for k,g,state,url,condition in TOOL_CATALOG
+            if re.search(r"(?<![\w-])"+re.escape(k)+r"(?![\w-])",text) or (g in groups and state!="defer")]
+
 def route(request,project="",functional_accepted=False):
     s=normalize(request);p=normalize(project)
     # Explicit exclusions override lexical matches.
@@ -24,7 +40,7 @@ def route(request,project="",functional_accepted=False):
     is_design=design and action and not excluded
     blocked=is_design and "lyravoxen" in p and not functional_accepted
     if is_design and not blocked:capabilities.extend(["hallmark","impeccable","frontend-design"])
-    return {"capabilities":list(dict.fromkeys(capabilities)),"execution_policy":"local_or_verified_free_only","paid_fallback":False,"automatic_registration":False,"auto_schedule":False,"design_deferred":blocked,"execution_requires_runtime":True,"paid_services":False}
+    return {"research_candidates":research_candidates(s,sync),"capabilities":list(dict.fromkeys(capabilities)),"execution_policy":"local_or_verified_free_only","paid_fallback":False,"automatic_registration":False,"auto_schedule":False,"design_deferred":blocked,"execution_requires_runtime":True,"paid_services":False}
 if __name__=="__main__":
     cases=[
       ("Crie um site para minha igreja","novo",False,True),
@@ -51,4 +67,24 @@ if __name__=="__main__":
         r=route(prompt,"novo",False)
         assert expected in r["capabilities"],(prompt,r)
         assert not r["paid_fallback"] and not r["automatic_registration"] and not r["auto_schedule"]
-    print("JABESENGINE_INTENT_ROUTER 17/17 PASS")
+    checks=[
+      ("sincronismo instrumental",{"voicestudio","audio-separator","sofa","tifa","mvocaltoolkit"}),
+      ("teste pratico no aplicativo Windows",{"cap","pywinauto"}),
+      ("memoria e continuidade",{"hindsight","strata"}),
+      ("agentes paralelos",{"t3code","freehand","orca"}),
+      ("automacao web no navegador",{"magnitude"}),
+      ("fila de executor",{"argus","dagu"}),
+      ("arke sculta dsh-go",{"arke","sculta","dsh-go"}),
+      ("appflowy openproject chatwoot",{"appflowy","openproject","chatwoot"}),
+      ("sincronismo sem alterar o layout",{"voicestudio"}),
+    ]
+    for prompt,expected in checks:
+        r=route(prompt,"Lyravoxen")
+        c=r["research_candidates"]
+        assert expected <= {x["id"] for x in c},(prompt,c)
+        assert all(not x["execution_authorized"] and not x["installed"] and not x["paid_fallback"] for x in c)
+        assert not r["paid_fallback"] and not r["auto_schedule"] and not r["automatic_registration"]
+    assert len({x[0] for x in TOOL_CATALOG})==21
+    assert not route("olá","Lyravoxen")["research_candidates"]
+    assert not set(x[0] for x in TOOL_CATALOG)&set(route("agentes paralelos","Lyravoxen")["capabilities"])
+    print("JABESENGINE_INTENT_ROUTER 29/29 PASS; research only, no execution")
