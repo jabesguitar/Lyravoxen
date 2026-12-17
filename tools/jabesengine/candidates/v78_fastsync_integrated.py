@@ -2,7 +2,7 @@
 No platform audio extraction, model downloads, or approval of new lyric timings.
 Official YouTube discovery returns metadata only; local authorized media resolves IDs.
 """
-import argparse,copy,hashlib,json,math,os,pathlib,re,subprocess,sys,time,unicodedata,sqlite3,datetime,urllib.parse,urllib.request
+import argparse,copy,hashlib,json,math,os,pathlib,re,subprocess,sys,time,unicodedata,sqlite3,datetime,urllib.parse,urllib.request,importlib.util,importlib.metadata
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import imageio_ffmpeg
@@ -208,7 +208,17 @@ def run(manifest,emit):
     send("audit_finished",bindingVersion=1,referenceId=k,referenceSha256=entry["sha256"],referenceAnnotationSha256=annotation_hash,referenceDuration=len(refs[k])/RATE,targetDuration=len(y)/RATE,total=len(rows),processed=len(rows),proposed=sum("start" in q for q in rows),contiguousReviewPrefix=prefix,rows=rows,independentLyrics=False,requiresReview=True)
     # No change to playback or approved profile. Consumer must validate the candidates.
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument("manifest");args=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument("manifest",nargs="?");ap.add_argument("--preflight",action="store_true");args=ap.parse_args()
+    if args.preflight:
+        modules={}
+        for name in ("numpy","scipy","imageio_ffmpeg","librosa","essentia","synctoolbox","torch","torchaudio","whisperx"):
+            try:
+                installed=importlib.util.find_spec(name) is not None
+                modules[name]={"present":installed,"version":importlib.metadata.version(name) if installed else None}
+            except (ImportError,ValueError,importlib.metadata.PackageNotFoundError):modules[name]={"present":False,"version":None}
+        print(json.dumps(dict(schema="fastsync-preflight-v1",modules=modules,baseReady=all(modules[k]["present"] for k in ("numpy","scipy","imageio_ffmpeg")),coverDependenciesPresent=all(modules[k]["present"] for k in ("librosa","essentia","synctoolbox")),neuralDependenciesPresent=all(modules[k]["present"] for k in ("torch","torchaudio")),phoneticDependencyPresent=modules["whisperx"]["present"],modelsVerified=False,automaticProjection=False)))
+        return
+    if not args.manifest:ap.error("manifest required")
     p=pathlib.Path(args.manifest).resolve(strict=True)
     if p.stat().st_size>2_000_000:raise ValueError("manifest size")
     run(p,lambda e:print(json.dumps(e,allow_nan=False,ensure_ascii=False),flush=True))

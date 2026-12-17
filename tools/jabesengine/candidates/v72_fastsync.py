@@ -3,7 +3,6 @@ No platform fetching, playback manipulation or automatic lyric promotion."""
 import copy,hashlib,time,re
 import numpy as np
 from shared_backing_matcher import prepare,SharedBackingMatcher
-from harmony_affine_fallback import HarmonyFallback
 from v61_short_recovery import recover_short
 RATE=22050
 def digest(y):
@@ -44,8 +43,13 @@ class FastSync:
             result=dict(candidate=True,winner=winners[0],route="shared_full_track",anchors=results[winners[0]]["anchors"])
         else:
             # Existing qualified cover/harmony route remains available; no metadata-based exclusion.
-            if self.fallback is None:self.fallback=HarmonyFallback(self.refs)
-            result=self.fallback.compare(y)
+            try:
+                from harmony_affine_fallback import HarmonyFallback
+                if self.fallback is None:self.fallback=HarmonyFallback(self.refs)
+                result=self.fallback.compare(y)
+            except (ImportError,OSError):
+                # Optional cover stack absent: do not weaken identity gates.
+                result=dict(candidate=False,route="cover_runtime_unavailable")
         result.update(probeCounts={k:v["matches"] for k,v in results.items()},candidateOrder=ordered,automaticProjection=False,cacheHit=False,seconds=time.perf_counter()-t)
         self.cache[key]=copy.deepcopy(result)
         return result

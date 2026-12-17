@@ -1,0 +1,4 @@
+# V79 base dependencies, versions previously used in V72. Lab only; not full transitive lock.
+numpy==2.2.6
+scipy==1.15.3
+imageio-ffmpeg==0.6.0
