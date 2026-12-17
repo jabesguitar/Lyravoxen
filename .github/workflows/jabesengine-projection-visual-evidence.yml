@@ -1,0 +1,121 @@
+name: JABESENGINE actual WPF projection visual evidence
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-projection-visual-evidence.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-offline:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    name: full-app (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033468868
+          path: artifacts/original-app
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033178036
+          path: artifacts/original-kit
+      - name: Verify original published package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          . ./tools/windows-lab/NativeLabManifest.ps1
+          $identity=Test-NativeLabManifest artifacts/original-app artifacts/original-kit/app-manifest.json dbaf3c720b12401095ee6baee5300f50f59551df
+          if(!$identity.manifestVerified -or $identity.sourceRunId -ne '49870025509'){throw 'Wrong published package'}
+          $identity | ConvertTo-Json -Compress | Set-Content original-identity.json
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 7ac5786292e9d21289cc54a218d52cf7da1aa7b6
+          path: candidate-tooling
+          persist-credentials: false
+      - name: Compile full application with local acoustic review entry
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $src='src/Lyravoxen.Desktop'
+          $base='candidate-tooling/tools/jabesengine/candidates'
+          foreach($file in @('BlindPhraseReviewBridge.cs','AcousticEditorStage.cs','AcousticReviewJournal.cs','AcousticPreparationWorker.cs','AcousticReferenceIntervals.cs','AcousticPairManifest.cs')){
+            Copy-Item "$base/$file" "$src/Services/"
+          }
+          Copy-Item "$base/MainWindow.AcousticReview.cs" "$src/"
+          Copy-Item "$base/MainWindow.AcousticReference.cs" "$src/"
+          Copy-Item "$base/MainWindow.ProjectionEvidenceLab.cs" "$src/"
+          $main="$src/MainWindow.xaml.cs"
+          $mc=Get-Content $main -Raw
+          $ma="        InitializeLyricsEditor();"
+          if(!$mc.Contains($ma)){throw "Lab constructor anchor missing"}
+          [IO.File]::WriteAllText((Join-Path $PWD $main),$mc.Replace($ma,$ma+[Environment]::NewLine+"        InitializeProjectionEvidenceLab();"))
+          $xaml="$src/MainWindow.xaml"
+          $c=Get-Content $xaml -Raw
+          $anchor='<MenuItem Header="Revisar correções de tempo" Click="ReviewSavedTimelineRepair_Click"/>'
+          if(!$c.Contains($anchor)){throw 'Menu anchor missing'}
+          $c=$c.Replace($anchor,$anchor+'<MenuItem Header="Preparar revisão acústica local" Click="PrepareAcousticReview_Click"/><MenuItem Header="Preparar por referência vocal" Click="PrepareAcousticReference_Click"/>')
+          [IO.File]::WriteAllText((Join-Path $PWD $xaml),$c)
+          $changed=@(git diff --name-only)
+          if($changed.Count -ne 2 -or $changed -notcontains $xaml -or $changed -notcontains $main){throw 'Unexpected tracked product change'}
+          ./tools/New-AppIcon.ps1
+          ./tools/New-Splash.ps1
+          dotnet build "$src/Lyravoxen.Desktop.csproj" -c Release -r win-x64 -o artifacts/candidate-assembly
+          if($LASTEXITCODE -ne 0){throw 'Full candidate build failed'}
+          Copy-Item artifacts/original-app artifacts/candidate-app -Recurse
+          Copy-Item artifacts/candidate-assembly/Lyravoxen.dll artifacts/candidate-app/Lyravoxen.dll -Force
+          $old=(Get-FileHash artifacts/original-app/Lyravoxen.dll).Hash
+          $new=(Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash
+          if($old -eq $new){throw 'Candidate DLL unchanged'}
+          @{original=$old;candidate=$new;productPublished=$false;playerChanged=$false;diagnosticOnly=$true} | ConvertTo-Json | Set-Content candidate-identity.json
+      - name: Capture actual application preview and projection visuals
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $out=Join-Path $PWD 'visual-evidence'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $env:LYRAVOXEN_PROJECTION_EVIDENCE_DIR=$out
+          $exe=(Resolve-Path 'artifacts/candidate-app/Lyravoxen.exe').Path
+          $proc=Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -PassThru
+          try {
+            if(!$proc.WaitForExit(90000)){throw 'Visual diagnostic timeout'}
+            if(Test-Path "$out/failure.txt"){Get-Content "$out/failure.txt";throw 'Visual diagnostic failed'}
+            if($proc.ExitCode -ne 0){throw "App exit $($proc.ExitCode)"}
+            $report=Get-Content "$out/projection-evidence.json" -Raw | ConvertFrom-Json
+            $png=@(Get-ChildItem $out -Filter '*.png')
+            if(!$report.verified -or $report.frames -ne 7 -or $png.Count -ne 14){throw 'Visual evidence incomplete'}
+            Add-Type -AssemblyName System.Drawing
+            foreach($file in $png){
+              $img=[System.Drawing.Image]::FromFile($file.FullName)
+              try{if($img.Width -lt 320 -or $img.Height -lt 240 -or $file.Length -lt 1000){throw "Invalid frame $($file.Name)"}}
+              finally{$img.Dispose()}
+            }
+            "JABESENGINE_PROJECTION_VISUAL " + ($report | ConvertTo-Json -Compress -Depth 8)
+            $png | ForEach-Object { [pscustomobject]@{file=$_.Name;bytes=$_.Length;sha256=(Get-FileHash $_.FullName).Hash} } | ConvertTo-Json | Set-Content "$out/frame-hashes.json"
+          } finally {if(!$proc.HasExited){Stop-Process -Id $proc.Id -Force}}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: actual-wpf-visual-evidence-${{ matrix.os }}
+          path: |
+            visual-evidence/
+            candidate-identity.json
+          if-no-files-found: warn
