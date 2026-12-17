@@ -1,0 +1,32 @@
+name: V67 Demucs on eleven remaining Harpa intervals
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/candidates/v67_harpa_neural.py','.github/workflows/jabesengine-v67-harpa-neural.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  harpa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+      TORCH_FORCE_WEIGHTS_ONLY_LOAD: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - run: python -m pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -u tools/jabesengine/candidates/v67_harpa_neural.py "$RUNNER_TEMP/v67"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v67-harpa-evidence
+          path: v67-harpa.json
+          if-no-files-found: warn
