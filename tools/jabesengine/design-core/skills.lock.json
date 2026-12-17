@@ -30,6 +30,50 @@
       "path": "skills/frontend-design",
       "license": "Apache-2.0",
       "role": "distinctive frontend direction"
+    },
+    {
+      "id": "ui-ux-pro-max",
+      "repository": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "revision": "b8120d26abb98dd435d8fdc47f780e44475b357b",
+      "path": ".claude/skills/ui-ux-pro-max",
+      "license": "MIT",
+      "role": "visual audit and future UI",
+      "priority": "future",
+      "qualification": "pending",
+      "automaticUpdateDiscovery": true
+    },
+    {
+      "id": "archify",
+      "repository": "tt-a1i/archify",
+      "revision": "694919b8b402137380e97b4f65f0f9ae244cf622",
+      "path": "archify",
+      "license": "Apache-2.0",
+      "role": "read-only architecture diagnosis",
+      "priority": "high",
+      "qualification": "pending",
+      "automaticUpdateDiscovery": true
+    },
+    {
+      "id": "diagram-design",
+      "repository": "cathrynlavery/diagram-design",
+      "revision": "f2013f5efdaedc65706aaf4fecedce7687c1223e",
+      "path": "skills/diagram-design",
+      "license": "MIT",
+      "role": "technical diagrams",
+      "priority": "complementary",
+      "qualification": "pending",
+      "automaticUpdateDiscovery": true
+    },
+    {
+      "id": "understand-anything",
+      "repository": "KnowifyLab/Understand-Anything",
+      "revision": "466f3e9bbb6355dc66330541c0924bce1665265a",
+      "path": "understand-anything-plugin/skills/understand",
+      "license": "MIT",
+      "role": "read-only codebase knowledge and integration diagnosis",
+      "priority": "high",
+      "qualification": "pending",
+      "automaticUpdateDiscovery": true
     }
   ],
   "optional_connected_design_tools": [
@@ -40,6 +84,9 @@
     "visual_design",
     "web_frontend",
     "interface_redesign",
-    "visual_audit"
+    "visual_audit",
+    "architecture_diagnosis",
+    "codebase_understanding",
+    "technical_diagram"
   ]
 }

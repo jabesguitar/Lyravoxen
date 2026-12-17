@@ -6,18 +6,22 @@
       "ffmpeg-skill",
       "agent-browser",
       "everything-claude-code",
-      "qwen4"
+      "qwen4",
+      "archify",
+      "understand-anything"
     ],
     "future": [
       "hyperframes",
       "impeccable",
       "taste-skill",
       "remotion",
-      "anatomy"
+      "anatomy",
+      "ui-ux-pro-max"
     ],
     "complementary": [
       "security-audit",
-      "claude-bughunter"
+      "claude-bughunter",
+      "diagram-design"
     ]
   },
   "proactive": {

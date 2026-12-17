@@ -15,6 +15,8 @@ ALIASES={"wisper ffmpeg":"ffmpeg-whisper","whisper ffmpeg":"ffmpeg-whisper","ffm
 TOOL_CATALOG += [["music-lyrics-ctc","audio","qualify","https://huggingface.co/mrfakename/w2v-bert-2.0-music-lyrics-ctc","MIT declared; actual Portuguese singing benchmark required"],["ctc-segmentation","audio","research","https://github.com/lumaku/ctc-segmentation","Align known words; reject unsupported forced matches"],["turbo-lyrics","audio","research","https://github.com/LoggeL/turbo-lyrics","Local CPU alignment patterns; verify code and model licenses"]]
 TOOL_CATALOG += [["sylla-600m","audio","research","https://huggingface.co/radiant-lyrics/sylla-600m-v1","GPL-3.0 isolated evaluation only; 600M and Lockstep aligner; Portuguese unverified"],["mms-forced-aligner","audio","qualify","https://huggingface.co/MahmoudAshraf/mms-300m-1130-forced-aligner","CC-BY-NC-4.0; noncommercial lab only, Portuguese singing unverified; no automatic distribution"],["parangonar","audio","qualify","https://github.com/sildater/parangonar","Review offline alignment and repeat-aware methods, distinguish score and audio domains"],["matchmaker-score-following","audio","qualify","https://github.com/pymatchmaker/matchmaker","Local score following; test symbolic reference, repeats/skips; not lyric certification"]]
 TOOL_CATALOG += [["qwen4","agents","qualify","https://github.com/QwenLM/Qwen4","Operator suggestion; local verified runtime or confirmed free service only"],["qwen3-8-omni","audio","research","https://qwen.ai/blog?id=qwen3.8-omni-flash","Music understanding; verify free access and audio capabilities before use"],["qwen-audio-3-1","audio","research","https://docs.qwencloud.com/changelog/models","Verify free entitlement and musical performance before use"]]
+TOOL_CATALOG += [["ui-ux-pro-max","design","qualify","https://github.com/nextlevelbuilder/ui-ux-pro-max-skill","visual audit and future UI; pinned data only, no paid services or unreviewed execution"],["archify","design","qualify","https://github.com/tt-a1i/archify","read-only architecture diagnosis; pinned data only, no paid services or unreviewed execution"],["diagram-design","design","qualify","https://github.com/cathrynlavery/diagram-design","technical diagrams; pinned data only, no paid services or unreviewed execution"],["understand-anything","design","qualify","https://github.com/KnowifyLab/Understand-Anything","read-only codebase knowledge and integration diagnosis; pinned data only, no paid services or unreviewed execution"]]
+ALIASES.update({"ui ux pro max":"ui-ux-pro-max","diagram design":"diagram-design","understand anything":"understand-anything","understard anything":"understand-anything"})
 PRIORITIES=json.loads(Path(__file__).with_name('tool_priorities.json').read_text(encoding='utf-8'))
 def classification(k):
     for tier,ids in PRIORITIES['operator'].items():
@@ -25,6 +27,7 @@ def research_candidates(text, sync=False):
     for label,identifier in ALIASES.items():
         if label in text:text += ' '+identifier
     groups=set()
+    if re.search(r"\b(arquitetura|dependencias|diagrama\w*|mapa do codigo|compreender o codigo)\b",text):groups.add("architecture")
     if re.search(r"\b(seguranca|security|auditoria|vulnerabilidade\w*|bughunter)\b",text):groups.add("security")
     if re.search(r"\b(video\w*|legenda\w*|ocr|quadros|youtube)\b",text):groups.add("video")
     if sync or re.search(r"\b(transcri\w*|fonetica|voz|audio)\b",text):groups.add("audio")
@@ -36,7 +39,7 @@ def research_candidates(text, sync=False):
     return [dict(id=k,group=g,disposition=state,url=url,condition=condition,
                  execution_authorized=False,installed=False,paid_fallback=False,origin=classification(k)[0],priority=classification(k)[1])
             for k,g,state,url,condition in TOOL_CATALOG
-            if re.search(r"(?<![\w-])"+re.escape(k)+r"(?![\w-])",text) or (g in groups and state!="defer")]
+            if re.search(r"(?<![\w-])"+re.escape(k)+r"(?![\w-])",text) or (g in groups and state!="defer") or ("architecture" in groups and k in {"archify","understand-anything","diagram-design"})]
 
 def route(request,project="",functional_accepted=False):
     s=normalize(request);p=normalize(project)
@@ -58,7 +61,10 @@ def route(request,project="",functional_accepted=False):
     is_design=design and action and not excluded
     blocked=is_design and "lyravoxen" in p and not functional_accepted
     if is_design and not blocked:capabilities.extend(["hallmark","impeccable","frontend-design"])
-    return {"research_candidates":research_candidates(s,sync),"capabilities":list(dict.fromkeys(capabilities)),"execution_policy":"local_or_verified_free_only","paid_fallback":False,"automatic_registration":False,"auto_schedule":False,"design_deferred":blocked,"execution_requires_runtime":True,"paid_services":False}
+    selected=research_candidates(s,sync)
+    if is_design and not blocked:
+        selected += [x for x in research_candidates("ui-ux-pro-max") if x["id"] not in {y["id"] for y in selected}]
+    return {"research_candidates":selected,"capabilities":list(dict.fromkeys(capabilities)),"execution_policy":"local_or_verified_free_only","paid_fallback":False,"automatic_registration":False,"auto_schedule":False,"design_deferred":blocked,"execution_requires_runtime":True,"paid_services":False}
 if __name__=="__main__":
     cases=[
       ("Crie um site para minha igreja","novo",False,True),
@@ -102,7 +108,7 @@ if __name__=="__main__":
         assert expected <= {x["id"] for x in c},(prompt,c)
         assert all(not x["execution_authorized"] and not x["installed"] and not x["paid_fallback"] for x in c)
         assert not r["paid_fallback"] and not r["auto_schedule"] and not r["automatic_registration"]
-    assert len({x[0] for x in TOOL_CATALOG})==53
+    assert len({x[0] for x in TOOL_CATALOG})==57
     assert not route("olá","Lyravoxen")["research_candidates"]
     assert not set(x[0] for x in TOOL_CATALOG)&set(route("agentes paralelos","Lyravoxen")["capabilities"])
     for prompt,expected in [("extrair letras do video",{"tesseract","ffmpeg","videocr","paddleocr","subtitleyc"}),("herk-edit-kit openfilm openmontage hyperframes",{"herk-edit-kit","openfilm","openmontage","hyperframes"}),("transcricao vocal",{"parakeet-v3"})]:
@@ -123,4 +129,8 @@ if __name__=="__main__":
     new=route("sincronismo instrumental","Lyravoxen")["research_candidates"]
     assert {"sylla-600m","mms-forced-aligner","parangonar","matchmaker-score-following"} <= {x["id"] for x in new if x["origin"]=="proactive" and x["priority"]=="qualification" and not x["execution_authorized"]}
     assert classification("qwen4")==("operator","high") and classification("qwen3-8-omni")==("proactive","qualification")
-    print("JABESENGINE_INTENT_ROUTER 41/41 PASS; research only, no execution")
+    assert {"archify","understand-anything","diagram-design"} <= {x["id"] for x in route("diagnosticar arquitetura","Lyravoxen")["research_candidates"]}
+    assert "ui-ux-pro-max" in {x["id"] for x in route("crie um site com design","novo")["research_candidates"]}
+    assert "ui-ux-pro-max" not in {x["id"] for x in route("redesenhe o layout","Lyravoxen")["research_candidates"]}
+    assert all(not x["execution_authorized"] for x in route("Ui UX pro Max archify Diagram Design understard anything","Lyravoxen")["research_candidates"])
+    print("JABESENGINE_INTENT_ROUTER 45/45 PASS; research only, no execution")
