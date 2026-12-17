@@ -27,7 +27,7 @@ jobs:
           def get(url):
               req=urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
               with urllib.request.urlopen(req,timeout=15) as f:return json.load(f)
-          rows=[]
+          rows=[]; issues=[]
           for s in cfg['skills']:
               if s.get('qualification')!='pending':continue
               url='https://api.github.com/repos/'+s['repository']+'/contents/'+s['path']+'/SKILL.md?ref='+s['revision']
@@ -35,16 +35,20 @@ jobs:
               raw=base64.b64decode(d['content'])
               assert 20<len(raw)<500000
               license=get('https://api.github.com/repos/'+s['repository']+'/license?ref='+s['revision'])
-              assert license['license']['spdx_id']==s['license']
+              observed=license['license']['spdx_id']
+              print('V55_LICENSE',s['id'],s['license'],observed,flush=True)
+              if observed!=s['license']:issues.append(dict(id=s['id'],expected=s['license'],observed=observed))
               (dest/(s['id']+'.SKILL.md')).write_bytes(raw)
               (dest/(s['id']+'.LICENSE')).write_bytes(base64.b64decode(license['content']))
               rows.append(dict(id=s['id'],sha256=hashlib.sha256(raw).hexdigest(),license=s['license'],revision=s['revision'],executed=False,installed=False))
           assert len(rows)==4
-          report=dict(references=rows,qualifiedRuntime=0,productModified=False,paidFallback=False)
+          report=dict(references=rows,licenseIssues=issues,qualifiedRuntime=0,productModified=False,paidFallback=False)
           (dest/'report.json').write_text(json.dumps(report,indent=2))
           print('V55_DESIGN_REFERENCE '+json.dumps(report))
+          assert not issues,'Pinned license mismatch requires review'
           PY
       - uses: actions/upload-artifact@v7.0.2
+        if: always()
         with:
           name: v55-design-reference-evidence
           path: design-reference-evidence/
