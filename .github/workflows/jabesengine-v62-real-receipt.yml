@@ -1,0 +1,77 @@
+name: V62 real acoustic receipt to Windows review model
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v62-real-receipt.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  bridge:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dabf777d20d79ce02a277e4976f20943f37af8ac
+          path: equipe
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Download exact previously qualified real worker artifact
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          curl.exe --fail --location --silent --show-error -H "Authorization: Bearer $env:GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/jabesguitar/Lyravoxen/actions/artifacts/17143384830/zip" -o receipt.zip
+          if($LASTEXITCODE -ne 0){throw 'artifact unavailable'}
+          $hash=(Get-FileHash receipt.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if($hash -ne 'ea3b8b9af9a67fcb143fa20a20062d4a62f3cfbe63d0808df51e11297c49be27'){throw 'artifact digest mismatch'}
+          Expand-Archive receipt.zip -DestinationPath evidence
+      - name: Import all real worker receipts in isolated Windows model
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Path lab | Out-Null
+          Copy-Item tools/jabesengine/candidates/OccurrenceReviewAdapter.cs lab/
+          Copy-Item equipe/src/Lyravoxen.Desktop/Models/LyricCue.cs lab/
+          @'
+          <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>
+          '@ | Set-Content lab/lab.csproj
+          @'
+          using System.Text.Json;
+          using Lyravoxen.Models;
+          using static Lyravoxen.Services.OccurrenceReviewAdapter;
+          using var doc=JsonDocument.Parse(File.ReadAllText("evidence/v59-occurrence-worker.json"));
+          int pairs=0,proposals=0,neg=0,original=0,delay=0;
+          foreach(var r in doc.RootElement.EnumerateArray()){
+              string S(string n)=>r.GetProperty(n).GetString()!;
+              string id=S("pair_id");
+              // Reconstruct the V59 test fixture independently from its documented interval pattern.
+              // Hashes are artifact metadata here, not a product trust signature.
+              var cards=new List<Card>();double t=0;int i=0;
+              foreach(var row in r.GetProperty("rows").EnumerateArray()){
+                  double w=new[]{5d,8d,11d}[i%3];
+                  cards.Add(new Card("occ-"+i,"fixture",i+1,0,"fixture-"+i,t,t+w));
+                  t+=w;i++;
+              }
+              var b=new Binding(id,S("reference_id"),S("target_id"),S("target_sha256"),S("reference_annotation_sha256"),300);
+              var a=Read(r.GetRawText(),b,cards,Array.Empty<LyricCue>());
+              if(!a.Accepted||a.CanApplyAutomatically||a.Drafts.Any(c=>!c.NeedsReview||c.IsManual)||a.Drafts.Count+a.Missing!=cards.Count)throw new Exception(id+":"+a.Reason);
+              pairs++;proposals+=a.Drafts.Count;
+              if(id.EndsWith("-negative"))neg+=a.Drafts.Count;
+              else if(id.EndsWith("-original"))original+=a.Drafts.Count;
+              else if(id.EndsWith("-delay"))delay+=a.Drafts.Count;
+          }
+          var report=new{pairs,proposals,original,delay,negative=neg,realAcousticReceipt=true,fixtureIntervals=true,automaticProjection=false,productInstalled=false};
+          Console.WriteLine("V62_REAL_BRIDGE "+JsonSerializer.Serialize(report));
+          if(pairs!=9||original!=43||delay<43||neg!=0)throw new Exception("receipt totals");
+          '@ | Set-Content lab/Program.cs
+          dotnet run --project lab/lab.csproj -c Release
+          if($LASTEXITCODE -ne 0){throw 'real receipt bridge failed'}

@@ -89,6 +89,19 @@
         ]
       }
     ],
-    "noAutomaticPromotion": true
+    "noAutomaticPromotion": true,
+    "stagnation": {
+      "trigger": "one qualified zero-gain method or infrastructure blocker",
+      "actions": [
+        "classify failure as input, runtime, algorithm or evidence",
+        "search literature, repositories, available authorized zero-cost agents and instructional material",
+        "record source and changed hypothesis",
+        "test only changed hypothesis against frozen prior evidence",
+        "advance independent integration lane",
+        "reject no-gain methods"
+      ],
+      "externalConsultation": "actual verified response only; no private code/audio to unverified endpoints, no paid credits",
+      "evidenceRequired": "run, measured delta, negative controls and remaining gaps"
+    }
   }
 }
