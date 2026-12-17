@@ -1,0 +1,33 @@
+name: V53 harmony-only instrumental stress and ambiguity qualification
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/candidates/harmony_only_benchmark.py','.github/workflows/jabesengine-v53-harmony-only.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v53-harmony-only
+  cancel-in-progress: false
+jobs:
+  harmony:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 librosa==0.11.0 essentia==2.1b6.dev1389 synctoolbox==1.4.2
+      - run: python -u tools/jabesengine/candidates/harmony_only_benchmark.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v53-harmony-only
+          path: v53-harmony-only.json
+          if-no-files-found: warn
