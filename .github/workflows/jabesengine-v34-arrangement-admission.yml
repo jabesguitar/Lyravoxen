@@ -1,0 +1,76 @@
+name: V34 real early arrangement routing
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v34-arrangement-admission.yml','tools/jabesengine/candidates/recording_pair_router.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v34-arrangement-admission
+  cancel-in-progress: false
+jobs:
+  route:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - run: python tests/gospel_ptbr_pair.py "$RUNNER_TEMP/balada"
+      - name: Verify route selection on two different actual Portuguese recording pairs
+        run: |
+          python - <<'PY'
+          import os,sys,pathlib,hashlib,subprocess,json,wave,concurrent.futures
+          import numpy as np
+          import imageio_ffmpeg
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from shared_backing_matcher import prepare
+          from recording_pair_router import classify
+          root=pathlib.Path(os.environ["RUNNER_TEMP"]);todo=root/"todo";todo.mkdir()
+          base="https://raw.githubusercontent.com/ChurchApps/WorshipCommonsContent/40a93ab6bfc8c6f2e7d5a2a3930804454cad0539/songs/pt/todo-meu-ser-Vc3XWFvZ8Oc/sources/"
+          for role,src,size,sha in [("vocal","master/song.mp3",6316134,"a2bb49ff5bd7cf81da37517135dce22077f334f66ec2d03070706582a5fe6649"),("backing","extra/TodoMeuSer_acc.mp3",6298933,"c1245ee51b8fb9d733b56cbd2a04edc555e38a93c313c2e481ba09ac9b78f0ae")]:
+              p=todo/(role+".mp3")
+              subprocess.run(["curl","--fail","--location","--max-time","60","--max-filesize","12000000","--output",str(p),base+src],check=True)
+              data=p.read_bytes();assert len(data)==size and hashlib.sha256(data).hexdigest()==sha
+              subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(p),"-ac","1","-ar","22050","-c:a","pcm_s16le",str(p.with_suffix(".wav"))],check=True)
+          def read(p):
+              with wave.open(str(p),"rb") as f:
+                  assert f.getnchannels()==1 and f.getsampwidth()==2
+                  return prepare(np.frombuffer(f.readframes(f.getnframes()),dtype="<i2"),f.getframerate())
+          v=read(todo/"vocal.wav");b=read(todo/"backing.wav")
+          bv=read(root/"balada/vocal.wav");bb=read(root/"balada/instrumental.wav")
+          cases=[("todo",v,b),("todo_delay",v,np.r_[np.zeros(8820),b]),("balada",bv,bb),("cross",v,bb),("reverse",v,b[::-1].copy()),("silence",v,np.zeros_like(b)),("known_delay",v,np.r_[np.zeros(8820),v])]
+          def run(case):
+              name,a,b=case
+              result=classify(a,b)
+              result["lane"]=name
+              print("V34_ROUTE",json.dumps({k:v for k,v in result.items() if k!="anchors"}))
+              return result
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:results=list(pool.map(run,cases))
+          by={r["lane"]:r for r in results}
+          assert all(not r["automatic_projection"] for r in results)
+          report=dict(realCompositions=2,probeCount=sum(len(r["anchors"]) for r in results),routes=results,automaticProjection=False)
+          pathlib.Path("v34-route.json").write_text(json.dumps(report,allow_nan=False))
+          positive=("todo","todo_delay","known_delay")
+          negative=("balada","cross","reverse","silence")
+          assert all(by[k]["route"]=="shared_backing_candidate" for k in positive)
+          assert all(by[k]["route"]=="arrangement_alignment_required" for k in negative)
+          assert abs(by["todo_delay"]["offsetCandidateSeconds"]-by["todo"]["offsetCandidateSeconds"]-2)<=.025
+          assert abs(by["known_delay"]["offsetCandidateSeconds"]-2)<=.025
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v34-arrangement-route
+          path: v34-route.json
+          if-no-files-found: warn
