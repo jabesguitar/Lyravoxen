@@ -1,0 +1,136 @@
+name: JABESENGINE WPF local acoustic entry qualification
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-full-app-acoustic-entry.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-offline:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    name: full-app (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033468868
+          path: artifacts/original-app
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033178036
+          path: artifacts/original-kit
+      - name: Verify original published package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          . ./tools/windows-lab/NativeLabManifest.ps1
+          $identity=Test-NativeLabManifest artifacts/original-app artifacts/original-kit/app-manifest.json dbaf3c720b12401095ee6baee5300f50f59551df
+          if(!$identity.manifestVerified -or $identity.sourceRunId -ne '49870025509'){throw 'Wrong published package'}
+          $identity | ConvertTo-Json -Compress | Set-Content original-identity.json
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: cd77e9ffde93048c2ea1cf328a43f655bffe82ad
+          path: candidate-tooling
+          persist-credentials: false
+      - name: Compile full application with local acoustic review entry
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $src='src/Lyravoxen.Desktop'
+          $base='candidate-tooling/tools/jabesengine/candidates'
+          foreach($file in @('BlindPhraseReviewBridge.cs','AcousticEditorStage.cs','AcousticReviewJournal.cs','AcousticPreparationWorker.cs')){
+            Copy-Item "$base/$file" "$src/Services/"
+          }
+          Copy-Item "$base/MainWindow.AcousticReview.cs" "$src/"
+          $xaml="$src/MainWindow.xaml"
+          $c=Get-Content $xaml -Raw
+          $anchor='<MenuItem Header="Revisar correções de tempo" Click="ReviewSavedTimelineRepair_Click"/>'
+          if(!$c.Contains($anchor)){throw 'Menu anchor missing'}
+          $c=$c.Replace($anchor,$anchor+'<MenuItem Header="Preparar revisão acústica local" Click="PrepareAcousticReview_Click"/>')
+          [IO.File]::WriteAllText((Join-Path $PWD $xaml),$c)
+          $changed=@(git diff --name-only)
+          if($changed.Count -ne 1 -or $changed[0] -ne $xaml){throw 'Unexpected tracked product change'}
+          ./tools/New-AppIcon.ps1
+          ./tools/New-Splash.ps1
+          dotnet build "$src/Lyravoxen.Desktop.csproj" -c Release -r win-x64 -o artifacts/candidate-assembly
+          if($LASTEXITCODE -ne 0){throw 'Full candidate build failed'}
+          Copy-Item artifacts/original-app artifacts/candidate-app -Recurse
+          Copy-Item artifacts/candidate-assembly/Lyravoxen.dll artifacts/candidate-app/Lyravoxen.dll -Force
+          $old=(Get-FileHash artifacts/original-app/Lyravoxen.dll).Hash
+          $new=(Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash
+          if($old -eq $new){throw 'Candidate DLL unchanged'}
+          @{original=$old;candidate=$new;productPublished=$false;playerChanged=$false;diagnosticOnly=$true} | ConvertTo-Json | Set-Content candidate-identity.json
+      - name: Stage exact local worker scripts and check real candidate app
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $base='candidate-tooling/tools/jabesengine/candidates'
+          $dest='artifacts/candidate-app/ai/acoustic-worker'
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          foreach($file in @('blind_phrase_draft.py','private_pair_batch.py','shared_backing_matcher.py')){
+            Copy-Item "$base/$file" $dest/
+          }
+          $path='tests/Lyravoxen.DesktopUiSmokeTests/Program.cs'
+          $c=Get-Content $path -Raw
+          $anchor='PublishedProjectionContract.Verify(Path.GetDirectoryName(executable)!);'
+          if(!$c.Contains($anchor)){throw 'Harness anchor missing'}
+          [IO.File]::WriteAllText((Join-Path $PWD $path),$c.Replace($anchor,$anchor+[Environment]::NewLine+'    AcousticEntryBinary.Verify(Path.GetDirectoryName(executable)!);'))
+          @'
+          using System.Reflection;
+          using System.Text.Json;
+          internal static class AcousticEntryBinary
+          {
+              internal static void Verify(string dir)
+              {
+                  var assembly=Assembly.LoadFrom(Path.Combine(dir,"Lyravoxen.dll"));
+                  var window=assembly.GetType("Lyravoxen.MainWindow",true)!;
+                  var checks=new Dictionary<string,bool>{
+                    ["entry_handler"]=window.GetMethod("PrepareAcousticReview_Click",BindingFlags.Instance|BindingFlags.NonPublic)!=null,
+                    ["worker"]=assembly.GetType("Lyravoxen.Services.AcousticPreparationWorker")!=null,
+                    ["editor"]=assembly.GetType("Lyravoxen.Services.AcousticEditorStage")!=null,
+                    ["journal"]=assembly.GetType("Lyravoxen.Services.AcousticReviewJournal")!=null,
+                    ["packaged_worker"]=new[]{"blind_phrase_draft.py","private_pair_batch.py","shared_backing_matcher.py"}.All(n=>File.Exists(Path.Combine(dir,"ai","acoustic-worker",n)))};
+                  var report=JsonSerializer.Serialize(new{checks,verified=checks.Values.All(x=>x),candidateEntry=true,fullCandidateAssembly=true,productionIntegrated=false,realPlayback=false,handlerInvoked=false});
+                  File.WriteAllText("candidate-binary-report.json",report);
+                  Console.WriteLine("JABESENGINE_ACOUSTIC_ENTRY "+report);
+                  if(!checks.Values.All(x=>x))throw new Exception("candidate binary checks");
+              }
+          }
+          '@ | Set-Content tests/Lyravoxen.DesktopUiSmokeTests/AcousticEntryBinary.cs
+          dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- artifacts/candidate-app/Lyravoxen.exe
+          if($LASTEXITCODE -ne 0){throw 'Full candidate app validation failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: acoustic-entry-evidence-${{ matrix.os }}
+          path: |
+            original-identity.json
+            candidate-identity.json
+            candidate-binary-report.json
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7.0.2
+        if: success() && matrix.os == 'windows-2025'
+        with:
+          name: Lyravoxen-Acoustic-Review-Lab
+          path: artifacts/candidate-app/
+          retention-days: 7
+          if-no-files-found: error
