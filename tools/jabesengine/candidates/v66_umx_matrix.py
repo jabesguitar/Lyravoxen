@@ -29,7 +29,20 @@ p=pathlib.Path(sys.argv[4]);digest=hashlib.sha256(p.read_bytes()).hexdigest()
 assert digest.startswith("b62c91ce")
 model=openunmix.umxhq(targets=["vocals"],residual=True,niter=0,device="cpu",pretrained=False).eval()
 state=torch.load(p,map_location="cpu",weights_only=True)
-model.target_models["vocals"].load_state_dict(state,strict=True)
+# Official legacy checkpoint contains only these obsolete non-learned buffers.
+# Validate them, then require every trainable weight and remaining buffer strictly.
+expected=set(model.target_models["vocals"].state_dict())
+extra=set(state)-expected
+allowed={"sample_rate","stft.window","transform.0.window"}
+assert extra<=allowed,sorted(extra-allowed)
+if "sample_rate" in extra:
+    assert state["sample_rate"].numel()==1 and float(state["sample_rate"].item())==44100.
+for key in extra-{"sample_rate"}:
+    w=state[key]
+    assert w.numel()==4096 and torch.isfinite(w).all()
+    assert torch.allclose(w.reshape(-1),torch.hann_window(4096,dtype=w.dtype),atol=1e-5,rtol=1e-5)
+model.target_models["vocals"].load_state_dict({k:v for k,v in state.items() if k not in extra},strict=True)
+print("V66_CHECKPOINT_COMPAT",json.dumps(dict(removedLegacyBuffers=sorted(extra),strictLearnedWeights=True)),flush=True)
 def separate(x):
     y=signal.resample_poly(x,2,1).astype(np.float32)
     width=441000;stride=352800;overlap=width-stride
