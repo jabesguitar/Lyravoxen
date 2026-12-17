@@ -1,0 +1,33 @@
+name: Field V25 catalogue identity and timeline regression
+on:
+  push:
+    branches: [fix/field-layout-2026-12-17]
+    paths:
+      - '.github/workflows/field-v25-catalogue-identity.yml'
+      - 'src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs'
+      - 'tests/Lyravoxen.TimelineTests/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: field-v25-catalogue-identity
+  cancel-in-progress: false
+jobs:
+  regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Existing full timeline suite and new catalogue identity guards
+        run: dotnet run --project tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj -c Release
+      - name: Progressive projection contract remains intact
+        run: dotnet run --project tests/ProgressiveProjection.Tests/ProgressiveProjection.Tests.csproj -c Release

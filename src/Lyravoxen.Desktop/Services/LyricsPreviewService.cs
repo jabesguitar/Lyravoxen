@@ -504,7 +504,7 @@ internal static class LyricsPreviewService
 
             var syncedText = Str("syncedLyrics");
             var plainText = Str("plainLyrics");
-            var cues = string.IsNullOrWhiteSpace(syncedText) ? new List<LyricCue>() : ParseLrc(syncedText);
+            var cues = ParseCatalogueLrc(item, syncedText);
             var isSynced = cues.Count >= 2;
             var cleanText = isSynced
                 ? string.Join("\n", LrcTextLines(syncedText)).Trim()
@@ -530,10 +530,14 @@ internal static class LyricsPreviewService
         }
 
         return candidates
-            .OrderByDescending(item => item.Preview.Availability == LyricsAvailability.Synced)
+            .OrderByDescending(item => item.Preview.ArtistMatches)
             .ThenByDescending(item => item.Score)
+            .ThenByDescending(item => item.Preview.Availability == LyricsAvailability.Synced)
             .Select(item => item.Preview)
-            .GroupBy(item => Normalize(item.FoundTrack) + "|" + Normalize(item.FoundArtist) + "|" + Normalize(item.PlainText), StringComparer.Ordinal)
+            .GroupBy(item => (
+                Track: Normalize(item.FoundTrack), Artist: Normalize(item.FoundArtist),
+                Text: Normalize(item.PlainText), Timing: string.Join(";", item.Cues.Select(cue => cue.Seconds.ToString("R", CultureInfo.InvariantCulture)))),
+                EqualityComparer<(string Track, string Artist, string Text, string Timing)>.Default)
             .Select(group => group.First())
             .Take(12)
             .ToList();
@@ -676,16 +680,19 @@ internal static class LyricsPreviewService
 
             var syncedText = Str("syncedLyrics");
             var plain = Str("plainLyrics");
-            var cues = string.IsNullOrWhiteSpace(syncedText) ? new List<LyricCue>() : ParseLrc(syncedText);
+            var cues = ParseCatalogueLrc(item, syncedText);
             var isSynced = cues.Count >= 2;
-            var text = isSynced ? syncedText : (!string.IsNullOrWhiteSpace(plain) ? plain : "");
+            var text = isSynced ? syncedText : (!string.IsNullOrWhiteSpace(plain)
+                ? plain : string.Join("\n", LrcTextLines(syncedText)));
             if (string.IsNullOrWhiteSpace(text)) continue;
             candidates.Add((trackScore * 2 + artistScore * 2, isSynced, artistScore >= 2 || typedArtist.Length == 0, foundTrack, foundArtist, text, cues));
         }
 
         if (candidates.Count == 0)
             return new LyricsPreview { Availability = LyricsAvailability.NotFound, CatalogResults = list.Count };
-        var pick = candidates.OrderByDescending(candidate => candidate.Synced).ThenByDescending(candidate => candidate.Score).First();
+        // Identity before timing: do not substitute a timed homonym for the requested artist.
+        var pick = candidates.OrderByDescending(candidate => candidate.ArtistOk)
+            .ThenByDescending(candidate => candidate.Score).ThenByDescending(candidate => candidate.Synced).First();
         var lines = pick.Synced ? LrcTextLines(pick.Text) : pick.Text.Replace("\r", "").Split('\n');
         return new LyricsPreview
         {
@@ -694,6 +701,7 @@ internal static class LyricsPreviewService
             FoundArtist = pick.Artist,
             ArtistMatches = pick.ArtistOk,
             Preview = FirstLines(lines),
+            CueCount = pick.Synced ? pick.Cues.Count : 0,
             Cues = pick.Synced ? pick.Cues : new List<LyricCue>(),
             PlainText = string.Join("\n", lines).Trim(),
             CatalogResults = list.Count
@@ -728,6 +736,32 @@ internal static class LyricsPreviewService
     }
 
     /// <summary>Converte uma letra .lrc ("[01:23.45] texto") em frases com tempo.</summary>
+    // Catalogue data is an external candidate, never recording identity. Preserve
+    // its words for preparation if the timeline is malformed or ambiguous.
+    private static List<LyricCue> ParseCatalogueLrc(JsonElement item, string? lrc)
+    {
+        if (string.IsNullOrWhiteSpace(lrc)) return new();
+        foreach (Match tag in Regex.Matches(lrc, @"\[(\d{1,3}):(\d{1,2}(?:[.,]\d{1,3})?)\]"))
+            if (!double.TryParse(tag.Groups[2].Value.Replace(',', '.'), NumberStyles.Float,
+                    CultureInfo.InvariantCulture, out var seconds) || seconds >= 60)
+                return new();
+        // The general legacy importer does not apply offset metadata. Do not
+        // present those unadjusted catalogue times as a usable timeline.
+        foreach (Match tag in Regex.Matches(lrc, @"\[offset\s*:\s*([^\]]+)\]", RegexOptions.IgnoreCase))
+            if (!long.TryParse(tag.Groups[1].Value.Trim(), NumberStyles.Integer,
+                    CultureInfo.InvariantCulture, out var offset) || offset != 0)
+                return new();
+        var cues = ParseLrc(lrc);
+        if (cues.Count < 2 || cues.Zip(cues.Skip(1)).Any(pair => pair.First.Seconds >= pair.Second.Seconds))
+            return new();
+        if (item.TryGetProperty("duration", out var duration) && duration.ValueKind != JsonValueKind.Null &&
+            (duration.ValueKind != JsonValueKind.Number || !duration.TryGetDouble(out var secondsTotal) ||
+             !double.IsFinite(secondsTotal) || secondsTotal <= 0 ||
+             cues.Any(cue => cue.Seconds > secondsTotal + .5)))
+            return new();
+        return cues;
+    }
+
     public static List<LyricCue> ParseLrc(string? lrc)
     {
         var cues = new List<LyricCue>();
@@ -899,9 +933,10 @@ internal static class LyricsPreviewService
                             ContainsPhrase(normalizedArtist, normalizedAuthor) && normalizedAuthor.Length >= 3);
             var syncedText = Str("syncedLyrics");
             var plain = Str("plainLyrics");
-            var cues = string.IsNullOrWhiteSpace(syncedText) ? new List<LyricCue>() : ParseLrc(syncedText);
+            var cues = ParseCatalogueLrc(item, syncedText);
             var isSynced = cues.Count >= 2;
-            var text = isSynced ? syncedText : (!string.IsNullOrWhiteSpace(plain) ? plain : "");
+            var text = isSynced ? syncedText : (!string.IsNullOrWhiteSpace(plain)
+                ? plain : string.Join("\n", LrcTextLines(syncedText)));
             if (string.IsNullOrWhiteSpace(text)) continue;
             var score = (exact ? 4 : 0) + (artistOk ? 3 : 0) + Math.Min(normalizedTrack.Length, 40) / 100d;
             best.Add((score, isSynced, artistOk, foundTrack, foundArtist, text, cues));
@@ -920,6 +955,7 @@ internal static class LyricsPreviewService
             FoundArtist = pick.Artist,
             ArtistMatches = pick.ArtistOk,
             Preview = FirstLines(lines),
+            CueCount = pick.Synced ? pick.Cues.Count : 0,
             Cues = pick.Synced ? pick.Cues : new List<LyricCue>(),
             PlainText = string.Join("\n", pick.Synced ? LrcTextLines(pick.Text) : pick.Text.Replace("\r", "").Split('\n')).Trim()
         };

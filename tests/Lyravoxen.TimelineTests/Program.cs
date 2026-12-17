@@ -1361,6 +1361,51 @@ Check(requestCandidates[0].Availability == LyricsAvailability.Synced && requestC
 Check(requestCandidates.Any(item => item.Availability == LyricsAvailability.PlainOnly && item.CueCount == 0),
     "Pedidos: candidatos somente texto nunca são rotulados como sincronizados");
 
+// V25 catalogue identity and malformed timing: actual source code, synthetic
+// adversarial records; no timing is promoted to a different recording.
+{
+    var catalogIdentity = System.Text.Json.JsonDocument.Parse("""
+    [
+      {"trackName":"Canção Exata","artistName":"Cantor Correto","plainLyrics":"Texto correto\nSegunda linha"},
+      {"trackName":"Canção Exata","artistName":"Outro Cantor","syncedLyrics":"[00:03.00] outra\n[00:05.00] letra","duration":60}
+    ]
+    """).RootElement.EnumerateArray().Select(e=>e.Clone()).ToArray();
+    var preferred = LyricsPreviewService.PickByNames(catalogIdentity, "Canção Exata", "Cantor Correto");
+    Check(preferred.FoundArtist=="Cantor Correto" && preferred.Availability==LyricsAvailability.PlainOnly,
+        "V25 names: exact composition and artist beat timed homonym");
+    Check(LyricsPreviewService.CandidatesByNames(catalogIdentity, "Canção Exata", "Cantor Correto")[0].FoundArtist=="Cantor Correto",
+        "V25 requests: correct artist comes first");
+    var variants = System.Text.Json.JsonDocument.Parse("""
+    [
+      {"trackName":"Canção Exata","artistName":"Cantor Correto","syncedLyrics":"[00:03.00] primeira\n[00:05.00] segunda","duration":60},
+      {"trackName":"Canção Exata","artistName":"Cantor Correto","syncedLyrics":"[00:08.00] primeira\n[00:10.00] segunda","duration":60},
+      {"trackName":"Canção Exata","artistName":"Cantor Correto","syncedLyrics":"[00:03.00] primeira\n[00:05.00] segunda","duration":60}
+    ]
+    """).RootElement.EnumerateArray().Select(e=>e.Clone()).ToArray();
+    var candidatesV25=LyricsPreviewService.CandidatesByNames(variants,"Canção Exata","Cantor Correto");
+    Check(candidatesV25.Count==2 && candidatesV25.All(c=>c.CueCount==2) &&
+        candidatesV25.Select(c=>c.Cues[0].Seconds).Distinct().Count()==2,
+        "V25 requests: same words different clocks preserved, exact duplicates collapsed");
+    var v25Timed=LyricsPreviewService.PickByNames(variants,"Canção Exata","Cantor Correto");
+    Check(v25Timed.CueCount==2 && !LyricsPreviewService.IsSafeAutomaticMatch(v25Timed,"different-video"),
+        "V25 names: cue count reported, unknown source identity never projects");
+    foreach(var invalidLrc in new[]{ "[00:03] primeira\n[00:03] segunda", "[00:03] primeira\n[01:10] segunda",
+        "[00:60] primeira\n[01:01] segunda", "[offset:500]\n[00:03] primeira\n[00:05] segunda" })
+    {
+        using var invalidDoc=System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(new[]{
+            new {trackName="Canção Exata",artistName="Cantor Correto",syncedLyrics=invalidLrc,duration=60}
+        }));
+        var invalidItems=invalidDoc.RootElement.EnumerateArray().ToArray();
+        var invalid=LyricsPreviewService.PickByNames(invalidItems,"Canção Exata","Cantor Correto");
+        Check(invalid.Availability==LyricsAvailability.PlainOnly && invalid.CueCount==0 && invalid.Cues.Count==0 &&
+            invalid.PlainText.Contains("primeira") && invalid.PlainText.Contains("segunda"),
+            "V25 invalid external clock: preserve words without offering unverified times");
+        var invalidChoice=LyricsPreviewService.CandidatesByNames(invalidItems,"Canção Exata","Cantor Correto").Single();
+        Check(invalidChoice.Availability==LyricsAvailability.PlainOnly && invalidChoice.Cues.Count==0,
+            "V25 requests: invalid clock does not enter timed candidates");
+    }
+}
+
 var requestStanzas = TapSyncPlanner.SplitStanzas("Primeira linha\nSegunda linha\n\nTerceira linha\nQuarta linha");
 var requestStanzaCues = TapSyncPlanner.BuildCues(
     requestStanzas.Select(stanza => (IReadOnlyList<string>)stanza).ToList(),
