@@ -99,6 +99,67 @@ def card_text_sha(text):
 def validate_lines(lines):
     if not 1<=len(lines)<=256 or len({c["id"] for c in lines})!=len(lines):raise ValueError("canonical occurrences")
     if any(not isinstance(c["id"],str) or not c["id"] or not isinstance(c["text"],str) or not words(c["text"]) for c in lines):raise ValueError("canonical text")
+def canonical_json(value):
+    return json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode("utf-8")
+def hash_value(value):
+    return hashlib.sha256(canonical_json(value)).hexdigest()
+def review_cache_key(root,m,target,entries,unavailable):
+    # Cache only complete candidate audits of local, annotation-bound references.
+    # Do not reuse when network discovery, missing rivals, or model inference may change the outcome.
+    if m.get("enable_review_cache") is False or m.get("online_metadata") is True or m.get("allow_direct_media") is True or m.get("local_neural_checkpoints") or unavailable:
+        return None
+    if any(not e.get("reference_annotations") for e in entries):return None
+    try:
+        for e in entries:
+            _,ab=file_bytes(root,e["reference_annotations"])
+            if hashlib.sha256(ab).hexdigest()!=e["annotations_sha256"]:return None
+            if e.get("isolated_melody"):return None
+        if target.get("isolated_melody"):return None
+        names=("v78_fastsync_integrated.py","v78_complement.py","v79_media_resolution.py","v72_fastsync.py","v73_fastsync_stream.py","v75_musical_evidence.py","v61_short_recovery.py","v62_percussion_recovery.py","v59_occurrence_core.py","shared_backing_matcher.py","long_card_match.py","harmony_affine_fallback.py","hybrid_arrangement_engine.py","cover_alignment_engine.py","recording_pair_router.py")
+        code={name:hashlib.sha256((pathlib.Path(__file__).parent/name).read_bytes()).hexdigest() for name in names}
+        versions={}
+        for name in ("numpy","scipy","imageio-ffmpeg","librosa","essentia","synctoolbox"):
+            try:versions[name]=importlib.metadata.version(name)
+            except importlib.metadata.PackageNotFoundError:versions[name]=None
+        return hash_value(dict(schema=1,target=target,references=entries,code=code,versions=versions,python=sys.version))
+    except (OSError,KeyError,TypeError,ValueError):return None
+def cached_result(root,key,target,entries):
+    if not key:return None
+    p=root/"review-cache"/(key+".json")
+    try:
+        if not p.is_file() or p.stat().st_size>2_000_000:return None
+        d=json.loads(p.read_bytes());v=d["result"]
+        if d["key"]!=key or d["receipt_sha256"]!=hash_value(v):return None
+        if v["bindingVersion"]!=1 or v["requiresReview"] is not True or v["independentLyrics"] is not False or v["proposed"]!=v["total"] or v["processed"]!=v["total"] or v["contiguousReviewPrefix"]!=v["total"]:return None
+        entry=next(e for e in entries if e["id"]==v["referenceId"])
+        if v["referenceSha256"]!=entry["sha256"]:return None
+        lines=entry["lyrics"];rows=v["rows"];validate_lines(lines)
+        if not 1<=len(rows)==len(lines)==v["total"]<=256:return None
+        prev=0.;ref_end=0.
+        for row,line in zip(rows,lines):
+            a,b,u,w=(float(row[k]) for k in ("reference_start","reference_end","start","end"))
+            if row["line_id"]!=line["id"] or row["text_sha256"]!=card_text_sha(line["text"]) or row["needs_review"] is not True or not math.isfinite(a+b+u+w) or not ref_end<=a<b<=v["referenceDuration"] or not 0<=u<w<=v["targetDuration"] or u<prev-.001:return None
+            prev=w;ref_end=b
+        # Reverify bytes on the cache-hit path. No decoded clock is inferred from metadata.
+        for e in [target]+entries:
+            _,raw=file_bytes(root,e["path"])
+            if hashlib.sha256(raw).hexdigest()!=e["sha256"]:return None
+        return v
+    except (OSError,KeyError,StopIteration,TypeError,ValueError):return None
+def save_review_cache(root,key,result):
+    if not key or result["proposed"]!=result["total"]:return
+    try:
+        directory=root/"review-cache";directory.mkdir(exist_ok=True)
+        if not directory.resolve().is_relative_to(root):return
+        with tempfile.NamedTemporaryFile(dir=directory,prefix="receipt-",suffix=".tmp",delete=False) as f:
+            name=pathlib.Path(f.name);f.write(canonical_json(dict(key=key,receipt_sha256=hash_value(result),result=result)))
+        try:os.replace(name,directory/(key+".json"))
+        finally:name.unlink(missing_ok=True)
+        # Bounded disk use, leave existing candidate receipts outside this cache untouched.
+        files=sorted(directory.glob("*.json"),key=lambda p:p.stat().st_mtime,reverse=True)
+        for p in files[128:]:p.unlink(missing_ok=True)
+    except (OSError,ValueError,TypeError):pass
+
 def run(manifest,emit):
     root=manifest.parent.resolve();m=json.loads(manifest.read_text())
     if m.get("authorized_local_inputs") is not True:raise ValueError("manifest authorization")
@@ -127,6 +188,12 @@ def run(manifest,emit):
     target,ordered,unavailable=resolve_candidates(root,target,ordered,hosts,m.get("allow_direct_media") is True)
     send("media_resolution",resolved=len(ordered),unavailable=unavailable)
     if len(ordered)<2:send("needs_review",reason="insufficient_authorized_audio");return
+    key=review_cache_key(root,m,target,ordered,unavailable) if catalogue_count==len(ordered) else None
+    hit=cached_result(root,key,target,ordered)
+    if hit is not None:
+        send("cache_hit",referenceId=hit["referenceId"],proposed=hit["proposed"],total=hit["total"],reviewOnly=True)
+        send("audit_finished",**hit)
+        return
     with ThreadPoolExecutor(max_workers=2) as pool:
         data=list(pool.map(lambda e:decode(root,e),[target]+ordered))
     _,y=data[0];refs={e["id"]:z for e,(_,z) in zip(ordered,data[1:])};paths={e["id"]:p for e,(p,_) in zip(ordered,data[1:])}
@@ -251,7 +318,9 @@ def run(manifest,emit):
         if "start" not in q:break
         prefix+=1
     for q in rows:q["text_sha256"]=text_hashes[q["line_id"]]
-    send("audit_finished",bindingVersion=1,referenceId=k,referenceSha256=entry["sha256"],referenceAnnotationSha256=annotation_hash,referenceDuration=len(refs[k])/RATE,targetDuration=len(y)/RATE,total=len(rows),processed=len(rows),proposed=sum("start" in q for q in rows),contiguousReviewPrefix=prefix,rows=rows,independentLyrics=False,requiresReview=True)
+    result=dict(bindingVersion=1,referenceId=k,referenceSha256=entry["sha256"],referenceAnnotationSha256=annotation_hash,referenceDuration=len(refs[k])/RATE,targetDuration=len(y)/RATE,total=len(rows),processed=len(rows),proposed=sum("start" in q for q in rows),contiguousReviewPrefix=prefix,rows=rows,independentLyrics=False,requiresReview=True)
+    save_review_cache(root,key,result)
+    send("audit_finished",**result)
     # No change to playback or approved profile. Consumer must validate the candidates.
 def main():
     ap=argparse.ArgumentParser();ap.add_argument("manifest",nargs="?");ap.add_argument("--preflight",action="store_true");args=ap.parse_args()

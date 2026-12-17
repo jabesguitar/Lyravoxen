@@ -7448,3 +7448,7 @@ Pedido: concluir a coordenação de busca de versão cantada, leitura rápida, e
 
 ## V82 — FastSync reuse runtime
 V80 6/6; V81 catálogo→recibo 2/2 (fixtures, não fonética ou projeção). Lab 4abf7be/108efb2: worker fonético em Python próprio, manifesto offline, hash completo dos modelos e worker, FFmpeg existente. Equipe reutiliza setup WhisperX verificado sem alterar ambiente. Ainda não equivale modelo instalado no PC ou projeção aprovada; manter prioridade FastSync, 5/9. Não substituir player nem perfis existentes. JABESMEMORY V81 2661245956530. Issue #159 7818504883.
+
+
+## FastSync V83/V84 — snapshots, prefixo conferido e cache
+V82 build 50142565514 6/6 aprovado. Lab c235ca6 run 50151578148 2/2; V84 b04ef6d run 50152754952 2/2 com cache de revisão completo, 0.014733s no real Harpa3 após 6.75984s auditoria. Equipe 6183b2c recebe snapshots enquanto auditoria; a6164e2 adiciona prévia de prefixo explicitamente conferido, arquivo local exato e relógio 1s antes, sem modificar player ou perfil salvo. Não confundir prévia opt-in com projeção automática universal. Clock sintético aprovado run 50152453599, build ainda em execução ao registrar. Pacote atualizado para b04ef6d, cache local somente quando todas as referências e anotações estão disponíveis, sem rede/modelos novos, inventário e versões iguais, cobertura completa; não promove. Pendências: validar instalação/runtime completo, modelos complementares, fonética, catálogo real, projeção real automática e Principal. Prioridade FastSync, 5/9, sem custo.
