@@ -1,0 +1,176 @@
+name: JABESENGINE Kaggle dual GPU acoustic anchor qualification
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-kaggle-gpu-anchor.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kaggle-private-audio-lab
+  cancel-in-progress: false
+  queue: max
+jobs:
+  account-preflight:
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        accelerator: [gpu]
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'kaggle==2.2.5' 'six==1.17.0'
+      - name: Qualify the acoustic alignment gate on two GPUs
+        env:
+          JABES_ACCELERATOR: ${{ matrix.accelerator }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          python -u - <<'PY'
+          import contextlib, io, json, os, re, sys
+          raw=os.environ.get("KAGGLE_API_TOKEN","").strip()
+          m=re.fullmatch(r"(?:export\s+)?KAGGLE_API_TOKEN\s*=\s*(.*)",raw)
+          token=m.group(1).strip() if m else raw
+          if len(token)>=2 and token[0]==token[-1] and token[0] in ("'",'"'):
+              token=token[1:-1]
+          if not re.fullmatch(r"KGAT_[0-9a-fA-F]{32}",token):
+              sys.exit("TOKEN_FORMAT_INVALID")
+          os.environ["KAGGLE_API_TOKEN"]=token
+          from kaggle.api.kaggle_api_extended import KaggleApi
+          api=KaggleApi()
+          with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+              api.authenticate()
+          print("KAGGLE_AUTH_INITIALIZED")
+          report={}
+          def safe_probe(name,fn):
+              try:
+                  with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                      value=fn()
+                  report[name]="ok"
+                  return value
+              except Exception as e:
+                  http=getattr(getattr(e,"response",None),"status_code",None)
+                  report[name]={"error_type":type(e).__name__,"http_status":http if isinstance(http,int) else None}
+                  return None
+          listing=safe_probe("authenticated_notebook_listing",lambda: api.kernels_list(mine=True))
+          if listing is not None:
+              print("KAGGLE_AUTHENTICATED_LIST_OK: account read access confirmed")
+              # Only inspect the exact prior project notebook, never unrelated private notebooks.
+              print("NOTEBOOK_COUNT_FIRST_PAGE",len(listing))
+              matches=[item for item in listing if item is not None and
+                  (str(getattr(item,"ref","")).split("/")[-1]=="lyravoxen-audio-lab-49843042264" or
+                   str(getattr(item,"title","")).lower()=="lyravoxen audio lab 49843042264")]
+              print("PROJECT_NOTEBOOK_MATCHES",len(matches))
+              if len(matches)==1:
+                  ref=str(getattr(matches[0],"ref",""))
+                  if re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_-]+",ref):
+                      result=safe_probe("existing_project_notebook_status",lambda: api.kernels_status(ref))
+                      if result is not None:
+                          status=getattr(result,"status",None)
+                          name=str(getattr(status,"name",status)).lower()
+                          known=next((x for x in ("complete","completed","running","queued","error","failed","cancelled","canceled") if name.endswith(x)),"unknown")
+                          print("PROJECT_NOTEBOOK_STATUS",known)
+                      else:
+                          print("PROJECT_NOTEBOOK_STATUS_UNCONFIRMED")
+              else:
+                  print("NO_EXACT_PROJECT_NOTEBOOK: no duplicate submitted")
+          quota=safe_probe("accelerator_quota",lambda: api.quota_view())
+          if quota is not None:
+              def summarize(obj):
+                  if obj is None:return None
+                  used=getattr(obj,"time_used",None)
+                  total=getattr(obj,"total_time_allowed",None)
+                  if hasattr(used,"total_seconds") and hasattr(total,"total_seconds"):
+                      u=used.total_seconds()/3600
+                      t=total.total_seconds()/3600
+                      return {"used_hours":round(u,2),"total_hours":round(t,2),"remaining_hours":round(max(0,t-u),2)}
+                  return {"status":"unknown_fields"}
+              report["gpu_quota"]=summarize(getattr(quota,"gpu_quota",None))
+              report["tpu_quota"]=summarize(getattr(quota,"tpu_quota",None))
+          print("KAGGLE_ACCOUNT_PREFLIGHT",json.dumps(report,sort_keys=True))
+          if report.get("authenticated_notebook_listing")!="ok":
+              sys.exit("ACCOUNT_READ_NOT_CONFIRMED")
+          # Isolate the prior online-audio account rejection with one private offline CPU experiment.
+          # If the account again refuses, stop: do not try additional submission variants.
+          import pathlib,tempfile,time,subprocess
+          kind=os.environ["JABES_ACCELERATOR"]
+          assert kind in ("gpu","tpu")
+          quota_info=report.get(kind+"_quota") or {}
+          if quota_info.get("remaining_hours",0)<1:sys.exit("ACCELERATOR_QUOTA_NOT_CONFIRMED")
+          slug="jabesengine-dual-gpu-anchor-v1"
+          owner=api.get_config_value("username")
+          if not isinstance(owner,str) or not re.fullmatch(r"[A-Za-z0-9_-]+",owner):
+              sys.exit("OWNER_UNCONFIRMED")
+          ref=owner+"/"+slug
+          root=pathlib.Path(tempfile.mkdtemp(prefix="lyravoxen-offline-"))
+          out=root/"out"
+          out.mkdir()
+          code="import json,pathlib,time,concurrent.futures,types,sys,os\nimport numpy as np,torch\nassert torch.cuda.is_available() and torch.cuda.device_count()>=2\ntorch.set_num_threads(2)\ncpu=types.ModuleType(\"shared_backing_matcher\")\nexec(\"\\\"\\\"\\\"Experimental shared-accompaniment anchor finder for authorized local recordings.\\nNot a cover/tempo matcher. No lyrics generated, no network or automatic projection.\\nTraining and verification use disjoint audio windows; only a unique match is returned.\\n\\\"\\\"\\\"\\nimport numpy as np\\nfrom scipy import signal\\nfrom scipy.fft import rfft, irfft, next_fast_len\\n\\ndef prepare(x, rate):\\n    if rate != 22050: raise ValueError(\\\"expected 22050 Hz PCM\\\")\\n    if len(x) > rate*600: raise ValueError(\\\"bounded 10 minute recording\\\")\\n    x = signal.resample_poly(np.asarray(x,dtype=np.float64),1,5)\\n    # Remove slowly varying DC and emphasize shared acoustic detail.\\n    return signal.sosfilt(signal.butter(2,100,fs=4410,btype=\\\"highpass\\\",output=\\\"sos\\\"),x)\\n\\nclass SharedBackingMatcher:\\n    rate=4410\\n    def __init__(self, target):\\n        self.target=np.asarray(target,dtype=np.float64)\\n        self.n=3*self.rate\\n        if not self.n<=len(target)<=600*self.rate or not np.isfinite(self.target).all():\\n            raise ValueError(\\\"invalid target\\\")\\n        self.size=next_fast_len(len(target)+self.n-1)\\n        self.spectrum=rfft(self.target,self.size)\\n        p=np.r_[0.,np.cumsum(self.target**2)]\\n        self.norm=np.sqrt(np.maximum(0,p[self.n:]-p[:-self.n]))\\n    def scores(self, query):\\n        q=np.asarray(query,dtype=np.float64)\\n        if len(q)!=self.n or not np.isfinite(q).all() or np.linalg.norm(q)<1e-8:\\n            return None\\n        raw=irfft(self.spectrum*rfft(q[::-1],self.size),self.size)[self.n-1:len(self.target)]\\n        den=self.norm*np.linalg.norm(q)\\n        return np.divide(raw,den,out=np.zeros_like(raw),where=den>1e-8)\\n    def match(self, reference, start_seconds):\\n        a=round(start_seconds*self.rate); n=self.n\\n        # A 3 second discovery window and a distinct 3 second verification window.\\n        q=reference[a:a+n]; held=reference[a+n:a+2*n]\\n        if len(q)!=n or len(held)!=n:return None\\n        score=self.scores(q)\\n        if score is None:return None\\n        index=int(np.argmax(score)); best=float(score[index])\\n        if index+2*n>len(self.target):return None\\n        exclusion=self.rate//2\\n        rival=max(float(np.max(score[:max(0,index-exclusion)],initial=-1)),\\n                  float(np.max(score[index+exclusion:],initial=-1)))\\n        segment=self.target[index+n:index+2*n]\\n        norm=np.linalg.norm(held)*np.linalg.norm(segment)\\n        verify=float(np.dot(held,segment)/norm) if norm>1e-8 else 0.\\n        # Frozen gates, never derived from expected offset.\\n        if best<.32 or best-rival<.08 or verify<.32:return None\\n        return {\\\"referenceStart\\\":a/self.rate,\\\"referenceEnd\\\":(a+2*n)/self.rate,\\n                \\\"playbackStart\\\":index/self.rate,\\\"playbackEnd\\\":(index+2*n)/self.rate,\\n                \\\"discovery\\\":best,\\\"margin\\\":best-rival,\\\"heldout\\\":verify}\\n\",cpu.__dict__)\ngpu=types.ModuleType(\"gpu_shared_backing_matcher\")\nexec(\"\\\"\\\"\\\"GPU implementation of the previously qualified shared-backing correlation gate.\\nSame recording only. No network, audio extraction from services or projection authority.\\n\\\"\\\"\\\"\\nimport numpy as np\\nimport torch\\n\\nclass GpuSharedBackingMatcher:\\n    rate=4410\\n    def __init__(self,target,device):\\n        self.device=torch.device(device)\\n        t=np.asarray(target,dtype=np.float64)\\n        self.n=3*self.rate\\n        if t.ndim!=1 or not self.n<=len(t)<=600*self.rate or not np.isfinite(t).all():\\n            raise ValueError(\\\"invalid target\\\")\\n        self.length=len(t)\\n        self.size=1<<(len(t)+self.n-2).bit_length()\\n        self.t=torch.as_tensor(t,device=self.device,dtype=torch.float64)\\n        self.spectrum=torch.fft.rfft(self.t,n=self.size)\\n        p=torch.cat((torch.zeros(1,dtype=torch.float64,device=self.device),torch.cumsum(self.t.square(),dim=0)))\\n        self.norm=torch.sqrt(torch.clamp(p[self.n:]-p[:-self.n],min=0))\\n    def match(self,reference,start_seconds):\\n        a=round(start_seconds*self.rate);n=self.n\\n        q=np.asarray(reference[a:a+n],dtype=np.float64)\\n        held=np.asarray(reference[a+n:a+2*n],dtype=np.float64)\\n        if len(q)!=n or len(held)!=n or not np.isfinite(q).all() or not np.isfinite(held).all():return None\\n        q=torch.as_tensor(q,device=self.device);held=torch.as_tensor(held,device=self.device)\\n        qnorm=torch.linalg.vector_norm(q)\\n        if qnorm.item()<1e-8:return None\\n        raw=torch.fft.irfft(self.spectrum*torch.fft.rfft(q.flip(0),n=self.size),n=self.size)[n-1:self.length]\\n        den=self.norm*qnorm\\n        scores=torch.where(den>1e-8,raw/den,torch.zeros_like(raw))\\n        index=int(torch.argmax(scores).item());best=float(scores[index].item())\\n        if index+2*n>self.length:return None\\n        exclusion=self.rate//2\\n        rivals=[-1.]\\n        if index-exclusion>0:rivals.append(float(scores[:index-exclusion].max().item()))\\n        if index+exclusion<len(scores):rivals.append(float(scores[index+exclusion:].max().item()))\\n        rival=max(rivals)\\n        segment=self.t[index+n:index+2*n]\\n        norm=torch.linalg.vector_norm(held)*torch.linalg.vector_norm(segment)\\n        verify=float((torch.dot(held,segment)/norm).item()) if norm.item()>1e-8 else 0.\\n        if best<.32 or best-rival<.08 or verify<.32:return None\\n        return dict(referenceStart=a/self.rate,referenceEnd=(a+2*n)/self.rate,\\n            playbackStart=index/self.rate,playbackEnd=(index+2*n)/self.rate,\\n            discovery=best,margin=best-rival,heldout=verify)\\n\",gpu.__dict__)\nrate=4410\n# Distinct deterministic controlled audio-like fixtures, not actual songs.\n# Each worker owns a target and runs multiple phrase windows.\ndef fixture(i):\n    rng=np.random.default_rng(20261216+i)\n    t=np.arange(rate*24)/rate\n    x=np.zeros_like(t)\n    for j in range(24):\n        s=j*rate;e=s+rate;u=t[s:e]\n        freqs=rng.uniform(130,1100,4)\n        x[s:e]=sum(np.sin(2*np.pi*f*u+float(rng.uniform(0,6.28))) for f in freqs)*np.hanning(rate)\n    x+=.08*rng.normal(size=len(x))\n    delay=(i%3+1)*rate\n    y=np.r_[np.zeros(delay),x]\n    if i%4==1:y=y*.5\n    if i%4==2:y=y+.1*rng.normal(size=len(y))\n    if i%4==3:y=np.r_[np.zeros(delay),x[::-1]]\n    return x,y,delay/rate,i%4!=3\nfixtures=[fixture(i) for i in range(8)]\nstarts=[1.,7.,13.]\ndef lane(indices,device=None):\n    results=[]\n    for i in indices:\n        x,y,offset,positive=fixtures[i]\n        matcher=cpu.SharedBackingMatcher(y) if device is None else gpu.GpuSharedBackingMatcher(y,device)\n        for s in starts:\n            hit=matcher.match(x,s)\n            results.append((i,s,None if hit is None else hit[\"playbackStart\"],offset,positive))\n    return results\ndef both():\n    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:\n        jobs=[pool.submit(lane,range(i,8,2),f\"cuda:{i}\") for i in range(2)]\n        return sorted([row for j in jobs for row in j.result()])\ndef baseline():return sorted(lane(range(8)))\nref=baseline();out=both()\nassert len(ref)==len(out)==24\nassert all(a[0:2]==b[0:2] and ((a[2] is None and b[2] is None) or (a[2] is not None and b[2] is not None and abs(a[2]-b[2])<=1/rate)) for a,b in zip(ref,out))\npositive=sum(r[2] is not None and abs(r[2]-r[1]-r[3])<=.001 for r in out if r[4])\nnegative=sum(r[2] is None for r in out if not r[4])\nassert positive==18 and negative==6\ntimes={\"cpu\":[],\"gpu_dual\":[]}\nfor k,fn in [(\"cpu\",baseline),(\"gpu_dual\",both)]:\n    for _ in range(3):\n        t=time.perf_counter();result=fn();times[k].append(time.perf_counter()-t)\n        assert result==out\nmedian={k:float(np.median(v)) for k,v in times.items()}\nreport=dict(schema=\"jabesengine-dual-gpu-anchor-v1\",accelerator=\"gpu\",compute_proven=True,finite=True,devices=[torch.cuda.get_device_name(i) for i in range(2)],positive=positive,negative=negative,windows=len(out),numerical_gate_agreement=True,median_seconds=median,speedup=median[\"cpu\"]/median[\"gpu_dual\"],includes_transfer_and_matcher_initialization=True,synthetic=True,real_lyrics_sync=False,automatic_projection=False)\npathlib.Path(\"/kaggle/working/jabesengine_accelerator.json\").write_text(json.dumps(report))\nprint(\"DUAL_GPU_ANCHOR_QUALIFICATION_COMPLETE\",flush=True)\n"
+          code="import os\nos.environ['JABES_ACCELERATOR']="+repr(kind)+"\n"+code
+          compile(code,"probe.py","exec")
+          (root/"probe.ipynb").write_text(json.dumps({"cells":[{"cell_type":"code","execution_count":None,"metadata":{},"outputs":[],"source":code}],"metadata":{"kernelspec":{"name":"python3","language":"python","display_name":"Python 3"}},"nbformat":4,"nbformat_minor":4}))
+          (root/"kernel-metadata.json").write_text(json.dumps({"id":ref,"title":"jabesengine dual gpu anchor v1","code_file":"probe.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":kind=="gpu","enable_tpu":kind=="tpu","enable_internet":False,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}))
+          # Operator completed phone verification; bounded retry after changed prerequisite.
+          # Use authenticated complete short listing and exact slug, not CLI text matching.
+          if listing is None:sys.exit("LIST_UNAVAILABLE: no submission")
+          # Paginate only to detect the exact notebook slug and prevent duplicates.
+          # Do not print names or access unrelated notebook content.
+          all_items=list(listing)
+          seen={str(getattr(x,"ref","")) for x in all_items}
+          if len(listing)>=20:
+              for page in range(2,11):
+                  chunk=safe_probe("listing_page_"+str(page),lambda:api.kernels_list(mine=True,page=page,page_size=20))
+                  if chunk is None:sys.exit("LIST_PAGE_FAILED: no submission")
+                  refs={str(getattr(x,"ref","")) for x in chunk}
+                  if refs & seen:sys.exit("LIST_PAGINATION_REPEATED: no submission")
+                  all_items.extend(chunk);seen.update(refs)
+                  if len(chunk)<20:break
+              else:sys.exit("LIST_LIMIT: no submission")
+          listing=all_items
+          print("PROJECT_LIST_COMPLETE",len(listing))
+          existing=[item for item in listing if item is not None and str(getattr(item,"ref","")).split("/")[-1]==slug]
+          if existing:
+              ref=str(getattr(existing[0],"ref",""))
+              print("OFFLINE_PROBE_EXISTS")
+          else:
+              try:
+                  with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                      reply=api.kernels_push(str(root),timeout="300")
+              except Exception as exc:
+                  http=getattr(getattr(exc,"response",None),"status_code",None)
+                  print("OFFLINE_PUSH_EXCEPTION",type(exc).__name__,http if isinstance(http,int) else "unknown")
+                  sys.exit(1)
+              if reply is None:sys.exit("OFFLINE_PUSH_NO_RESPONSE")
+              error=str(getattr(reply,"error","") or "")
+              if error:
+                  allowed=set("your account is not eligible to create run notebook notebooks via the api please verify verification phone number email identity first complete completed onboarding profile registration required before using use can cannot must has have been disabled new age restriction restricted activation activate accept accepted terms of service policy consent web website browser interface editor start save version successfully open visit log sign in login internet access gpu cpu tpu quota maximum limit reached enabled permission denied authorization failed error request invalid too many requests try later unavailable currently blocked for creation from through at with on an a this it allowed available only manually settings review support contact pending status".split())
+                  print("OFFLINE_PUSH_REJECTED_SAFE"," ".join(w if w in allowed else "[redacted]" for w in re.findall(r"[a-z]+",error.lower())[:60]))
+                  sys.exit("ACCOUNT_OR_POLICY_BLOCK: stop further submissions")
+              version=getattr(reply,"versionNumber",None) or getattr(reply,"version_number",None)
+              if not version:sys.exit("OFFLINE_PUSH_NO_VERSION")
+              print("OFFLINE_PROBE_SUBMITTED",int(version))
+          deadline=time.monotonic()+900
+          while time.monotonic()<deadline:
+              with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                  status=api.kernels_status(ref)
+              raw=str(getattr(getattr(status,"status",None),"name",getattr(status,"status",None))).lower()
+              state=next((v for v in ("complete","completed","running","queued","error","failed","cancelled","canceled") if raw.endswith(v)),"unknown")
+              print("OFFLINE_PROBE_STATUS",state)
+              if state in ("complete","completed"):
+                  with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                      api.kernels_output(ref,str(out),file_pattern=r"(^|/)jabesengine_accelerator\.json$")
+                  paths=list(out.rglob("jabesengine_accelerator.json"))
+                  if len(paths)!=1:sys.exit("OFFLINE_REPORT_MISSING")
+                  doc=json.loads(paths[0].read_text())
+                  assert doc["schema"]=="jabesengine-dual-gpu-anchor-v1" and doc["accelerator"]==kind and doc["compute_proven"] is True and doc["finite"] is True
+                  print("JABESENGINE_DUAL_GPU_ANCHOR",json.dumps(doc,sort_keys=True))
+                  break
+              if state in ("error","failed","cancelled","canceled"):sys.exit("OFFLINE_REMOTE_FAILED")
+              time.sleep(15)
+          else:sys.exit("OFFLINE_PROBE_PENDING: accepted, result not yet verified")
+          PY
