@@ -1,0 +1,74 @@
+name: V46 actual native playback clock and Studio projection mirror
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v46-local-player.yml','tests/local-player-lab/V46LocalPlaybackLab.cs']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v46-local-player
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 019c64d8f10c1050dcaac8b70a980158ea48bfa4
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: lab/kaggle-bootstrap-v1
+          path: lab-source
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Obtain previously tested publisher-offered instrumental for local playback only
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=Join-Path $env:RUNNER_TEMP 'v46-local'
+          New-Item -ItemType Directory $root | Out-Null
+          curl.exe --fail --location --max-time 45 --max-filesize 20000000 --output "$root/instrumental.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2022/11/107.Firme-nas-Promessas-playback.mp3'
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          Write-Host "V46_INPUT_SHA $((Get-FileHash "$root/instrumental.mp3" -Algorithm SHA256).Hash)"
+      - name: Compile actual candidate with isolated diagnostic entry, no player modifications
+        shell: pwsh
+        env:
+          LYRAVOXEN_VARIANT: Principal
+        run: |
+          $ErrorActionPreference='Stop'
+          Copy-Item lab-source/tests/local-player-lab/V46LocalPlaybackLab.cs src/Lyravoxen.Desktop/
+          $p='src/Lyravoxen.Desktop/MainWindow.xaml.cs'
+          $s=Get-Content $p -Raw
+          $old="        Loaded += async (_, _) =>"+[Environment]::NewLine+"        {"
+          $s=$s.Replace("`r`n","`n")
+          $old=$old.Replace("`r`n","`n")
+          if(!$s.Contains($old)){throw 'Startup diagnostic anchor missing'}
+          $s=$s.Replace($old,$old+"`n"+'            if (Environment.GetEnvironmentVariable("LYRAVOXEN_V46_LOCAL_LAB") is { Length: > 0 } labRoot) { await RunV46LocalPlaybackLabAsync(labRoot); return; }')
+          Set-Content $p $s -Encoding utf8
+          ./tools/New-AppIcon.ps1
+          ./tools/New-Splash.ps1
+          dotnet publish src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj -c Release -r win-x64 --self-contained true -o app
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - name: Exercise real MediaElement and existing projection path
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if(Test-Path (Join-Path $env:LOCALAPPDATA 'Lyravoxen')){throw 'Existing data'}
+          $env:LYRAVOXEN_V46_LOCAL_LAB=Join-Path $env:RUNNER_TEMP 'v46-local'
+          $p=Start-Process -FilePath (Resolve-Path app/Lyravoxen.exe) -PassThru
+          if(!$p.WaitForExit(90000)){$p.Kill();throw 'Local playback lab timed out'}
+          $report=Get-Content "$env:LYRAVOXEN_V46_LOCAL_LAB/v46-local.json" -Raw
+          Write-Host "V46_LOCAL_PLAYER $report"
+          Copy-Item "$env:LYRAVOXEN_V46_LOCAL_LAB/v46-local.json" v46-local.json
+          if($p.ExitCode -ne 0){exit $p.ExitCode}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v46-local-player
+          path: v46-local.json
+          if-no-files-found: warn
