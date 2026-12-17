@@ -33,15 +33,10 @@ public partial class MainWindow
         _acousticReviewRunning=true;
         try{
             var dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Lyravoxen");
-            var config=Path.Combine(dir,"acoustic-worker.json");
+
             var script=Path.Combine(AppContext.BaseDirectory,"ai","acoustic-worker","blind_phrase_draft.py");
-            if(!File.Exists(config)||new FileInfo(config).Length>65536||!File.Exists(script))
-                {StatusText.Text="Runtime acústico local não configurado.";return;}
-            using var settings=JsonDocument.Parse(File.ReadAllText(config));
-            var python=settings.RootElement.GetProperty("pythonExecutable").GetString();
-            if(settings.RootElement.GetProperty("enabled").GetBoolean()!=true||string.IsNullOrWhiteSpace(python)||
-               !Path.IsPathFullyQualified(python)||!File.Exists(python))
-                {StatusText.Text="Runtime acústico local indisponível.";return;}
+            var python=AcousticRuntimeLocator.Resolve(dir,AppContext.BaseDirectory);
+            if(python is null){StatusText.Text="Runtime acústico local indisponível.";return;}
             var key=SyncProfileStore.BuildCompositionKey(video.TrackName,video.Artist,video.Composer);
             if(string.IsNullOrWhiteSpace(key)||AcousticEditorStage.Canonical(video,size).Count==0)
                 {StatusText.Text="A letra atual precisa de estrutura de cartões.";return;}
