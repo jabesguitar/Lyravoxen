@@ -296,9 +296,9 @@ public partial class MainWindow
             Title = "Lyravoxen — Pedidos recebidos",
             Owner = this,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Width = 860,
-            Height = 680,
-            MinWidth = 680,
+            Width = Math.Min(1100, SystemParameters.WorkArea.Width * 0.95),
+            Height = Math.Min(680, SystemParameters.WorkArea.Height * 0.90),
+            MinWidth = Math.Min(780, SystemParameters.WorkArea.Width * 0.95),
             MinHeight = 500,
             Background = Hex("#06172F"),
             Content = _requestsScrollViewer = new System.Windows.Controls.ScrollViewer
@@ -484,8 +484,9 @@ public partial class MainWindow
                         BorderBrush = Hex("#167BA3"),
                         BorderThickness = new Thickness(1),
                         CornerRadius = new CornerRadius(13),
-                        Padding = new Thickness(15),
-                        Margin = new Thickness(0, 7, 0, 7)
+                        Padding = new Thickness(10),
+                        Margin = new Thickness(4),
+                        VerticalAlignment = VerticalAlignment.Top
                     };
                     var content = new System.Windows.Controls.StackPanel();
                     content.Children.Add(RequestText(string.IsNullOrWhiteSpace(request.Name) ? "MÚSICA SEM TÍTULO IDENTIFICADO" : request.Name, 19, true, "#FFFFFF"));
@@ -543,7 +544,14 @@ public partial class MainWindow
                     buttons.Children.Add(RequestButton("Abrir link", () => OpenRequest(item)));
                     buttons.Children.Add(RequestButton("Descartar pedido", () => RemoveRequest(item)));
                     content.Children.Add(buttons);
-                    card.Child = content;
+                    card.Child = new System.Windows.Controls.Expander
+                    {
+                        Header = RequestText(request.Name, 14, true, "#FFFFFF"),
+                        Content = content,
+                        IsExpanded = false,
+                        Foreground = Hex("#EAF4FF"),
+                        HorizontalContentAlignment = System.Windows.HorizontalAlignment.Stretch
+                    };
                     return card;
     }
 
@@ -721,8 +729,14 @@ private string ComputeRequestsRenderFingerprint()
             return;
         }
 
-        var orderedRequests = _requests.OrderByDescending(r => r.ReceivedAt).ToList();
+        var orderedRequests = _requests.OrderBy(r => r.ReceivedAt).ThenBy(r => r.Id, StringComparer.Ordinal).ToList();
         var activeRequestIds = new HashSet<string>(orderedRequests.Select(r => r.Id), StringComparer.Ordinal);
+        var cardsGrid = new System.Windows.Controls.Grid();
+        for (var column = 0; column < 3; column++)
+            cardsGrid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        for (var row = 0; row < (orderedRequests.Count + 2) / 3; row++)
+            cardsGrid.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = GridLength.Auto });
+        var ordinal = 0;
         foreach (var request in orderedRequests)
         {
             var cardFingerprint = ComputeRequestCardFingerprint(request);
@@ -730,12 +744,25 @@ private string ComputeRequestsRenderFingerprint()
                 !_requestCardFingerprints.TryGetValue(request.Id, out var previousFingerprint) ||
                 !string.Equals(previousFingerprint, cardFingerprint, StringComparison.Ordinal))
             {
+                var wasExpanded = card?.Child is System.Windows.Controls.Expander previous && previous.IsExpanded;
                 card = BuildRequestCard(request);
+                if (card.Child is System.Windows.Controls.Expander replacement) replacement.IsExpanded = wasExpanded;
                 _requestCardCache[request.Id] = card;
                 _requestCardFingerprints[request.Id] = cardFingerprint;
             }
-            _requestsPanel.Children.Add(card);
+            if (card.Parent is System.Windows.Controls.Panel oldParent) oldParent.Children.Remove(card);
+            if (card.Child is System.Windows.Controls.Expander details)
+            {
+                var title = string.IsNullOrWhiteSpace(request.Name) ? "Música sem título" : request.Name;
+                var artist = string.IsNullOrWhiteSpace(request.Artist) ? "Identificando intérprete" : request.Artist;
+                details.Header = RequestText($"{ordinal + 1:00}  {title}\n{artist}\n{RequestPreparationStateLabel(request)}", 13, true, "#EAF4FF");
+            }
+            System.Windows.Controls.Grid.SetRow(card, ordinal / 3);
+            System.Windows.Controls.Grid.SetColumn(card, ordinal % 3);
+            cardsGrid.Children.Add(card);
+            ordinal++;
         }
+        _requestsPanel.Children.Add(cardsGrid);
         foreach (var staleId in _requestCardCache.Keys.Where(id => !activeRequestIds.Contains(id)).ToList())
         {
             _requestCardCache.Remove(staleId);
