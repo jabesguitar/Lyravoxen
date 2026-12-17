@@ -1,0 +1,204 @@
+name: JABESENGINE V27 Portuguese CTC first-phrase acoustic search
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v27-ctc-prefix.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jabesengine-v27-ctc-prefix
+  cancel-in-progress: false
+jobs:
+  ctc:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: c6681aa070700da8d8a7fd85310226233a222c0d
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install pinned CPU runtime
+        run: |
+          python -m pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install transformers==4.53.3 numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - name: Verify model weights and recording identity
+        run: |
+          python tests/gospel_ptbr_pair.py "$RUNNER_TEMP/ctc-bal"
+          python - <<'PY'
+          import os,pathlib,hashlib,subprocess
+          from huggingface_hub import snapshot_download
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          p=root/"ctc-todo";p.mkdir()
+          base="https://raw.githubusercontent.com/ChurchApps/WorshipCommonsContent/40a93ab6bfc8c6f2e7d5a2a3930804454cad0539/songs/pt/todo-meu-ser-Vc3XWFvZ8Oc/sources/"
+          files=[("vocal.mp3","master/song.mp3",6316134,"a2bb49ff5bd7cf81da37517135dce22077f334f66ec2d03070706582a5fe6649"),("instrumental.mp3","extra/TodoMeuSer_acc.mp3",6298933,"c1245ee51b8fb9d733b56cbd2a04edc555e38a93c313c2e481ba09ac9b78f0ae"),("lyrics.chordpro","lyrics.chordpro",1084,"5f6987f5a2163f53bb22f13b64ad856b0053ef17c6fbc02835ff24db068349dc")]
+          for name,src,size,sha in files:
+              out=p/name
+              subprocess.run(["curl","--silent","--show-error","--fail","--location","--max-time","60","--max-filesize","12000000","--output",str(out),base+src],check=True)
+              raw=out.read_bytes();assert len(raw)==size and hashlib.sha256(raw).hexdigest()==sha
+          revision="fc5de7b7c6c8972dc9fb72242eba23c0ef97ed85"
+          model=snapshot_download(repo_id="jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",revision=revision,local_dir=root/"ctc-model",allow_patterns=["model.safetensors","config.json","preprocessor_config.json","vocab.json","special_tokens_map.json"])
+          with open(pathlib.Path(model)/"model.safetensors","rb") as f:
+              assert hashlib.file_digest(f,"sha256").hexdigest()=="04129275209bf754d29dff89aa622dc9cd718e999d2a0239a8058c80d40937bb"
+          print("V27_MODEL_VERIFIED",revision)
+          PY
+      - name: Search first lyric phrases without using reference timestamps and measure controls
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: |
+          python - <<'PY'
+          import os,pathlib,sys,json,math,re,unicodedata,time,subprocess
+          import numpy as np
+          import torch
+          from transformers import AutoProcessor,AutoModelForCTC
+          import imageio_ffmpeg
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from shared_backing_matcher import prepare,SharedBackingMatcher
+          root=pathlib.Path(os.environ["RUNNER_TEMP"]);sr=16000
+          torch.set_num_threads(4);torch.set_num_interop_threads(1)
+          modeldir=str(root/"ctc-model")
+          processor=AutoProcessor.from_pretrained(modeldir,local_files_only=True,trust_remote_code=False)
+          model=AutoModelForCTC.from_pretrained(modeldir,local_files_only=True,trust_remote_code=False,use_safetensors=True).eval()
+          vocab=processor.tokenizer.get_vocab();blank=model.config.pad_token_id;delimiter=processor.tokenizer.word_delimiter_token_id
+          stride=model.config.inputs_to_logits_ratio/sr
+          assert blank is not None and delimiter is not None and abs(stride-.02)<.0001
+          def read(p,rate):
+              raw=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(p),"-f","f32le","-ac","1","-ar",str(rate),"-"])
+              x=np.frombuffer(raw,dtype="<f4").copy()
+              assert 0<len(x)<=600*rate and np.isfinite(x).all()
+              return x
+          def phrase_tokens(text):
+              text=unicodedata.normalize("NFC",text).strip().lower()
+              words=re.findall(r"[^\W\d_]+",text,re.UNICODE);ids=[]
+              for word in words:
+                  if ids:ids.append(delimiter)
+                  for ch in word:
+                      key=next((a for a in (ch,ch.upper(),unicodedata.normalize("NFKD",ch)[0],unicodedata.normalize("NFKD",ch)[0].upper()) if a in vocab),None)
+                      if key is None:return []
+                      ids.append(vocab[key])
+              return ids if len(words)>=2 else []
+          def logits(audio):
+              # Independent overlapping 12s windows, retain center frames.
+              x=audio[:90*sr];hop=8*sr;context=2*sr
+              parts=[]
+              with torch.inference_mode():
+                  for a in range(0,len(x),hop):
+                      z=min(len(x),a+hop);lo=max(0,a-context);hi=min(len(x),z+context)
+                      values=processor(x[lo:hi],sampling_rate=sr,return_tensors="pt").input_values
+                      p=torch.log_softmax(model(values).logits[0],dim=-1).cpu().numpy()
+                      first=round((a-lo)/sr/stride);last=min(len(p),round((z-lo)/sr/stride))
+                      parts.append(p[first:last])
+              return np.concatenate(parts).astype(np.float32)
+          def find(lp,ids):
+              if not ids or len(ids)>250:return None,"tokenization"
+              # Local CTC Viterbi: can start at any frame, reference time is
+              # not supplied. Compare path against unconstrained greedy path.
+              labels=np.full(2*len(ids)-1,blank,dtype=np.int32);labels[::2]=ids
+              n=len(labels);T=len(lp)
+              rel=lp-lp.max(axis=1,keepdims=True)
+              skip=np.zeros(n,dtype=bool)
+              if n>2:skip[2:]=(labels[2:]!=blank)&(labels[2:]!=labels[:-2])
+              prev=np.full(n,-np.inf,dtype=np.float32)
+              back=np.zeros((T,n),dtype=np.int8);ends=np.full(T,-np.inf,dtype=np.float32)
+              for t in range(T):
+                  one=np.r_[-np.inf,prev[:-1]]
+                  two=np.r_[[-np.inf,-np.inf],prev[:-2]] if n>2 else np.full(n,-np.inf)
+                  two[~skip]=-np.inf
+                  options=np.stack([prev,one,two])
+                  which=np.argmax(options,axis=0)
+                  best=options[which,np.arange(n)]
+                  if best[0]<0:best[0]=0;which[0]=3
+                  prev=best+rel[t,labels];back[t]=which;ends[t]=prev[-1]
+              last=int(np.argmax(ends))
+              if not np.isfinite(ends[last]):return None,"no_path"
+              state=n-1;frame=last;path=[]
+              while frame>=0:
+                  path.append((frame,state));action=int(back[frame,state])
+                  if action==3:break
+                  state-=action;frame-=1
+                  if state<0:return None,"invalid_path"
+              if state!=0:return None,"incomplete_path"
+              first=frame;duration=(last-first+1)*stride
+              if not .6<=duration<=18:return None,"duration"
+              peaks=[]
+              for k,token in enumerate(ids):
+                  p=[float(np.exp(lp[f,token])) for f,s in path if s==2*k]
+                  if not p:return None,"empty_token"
+                  peaks.append(max(p))
+              # Freeze thresholds before execution. Silence/reversal and
+              # different compositions must not pass these experimental gates.
+              cost=-float(ends[last])/len(ids)
+              alternative=ends.copy();alternative[max(0,last-75):min(T,last+76)]=-np.inf
+              margin=(float(ends[last])-float(np.max(alternative)))/len(ids)
+              evidence=dict(start=first*stride,end=(last+1)*stride,relativeCost=cost,meanTokenPeak=float(np.mean(peaks)),minTokenPeak=min(peaks),margin=margin if math.isfinite(margin) else None)
+              if cost>.8 or np.mean(peaks)<.50 or min(peaks)<.08 or margin<.025:return evidence,"rejected"
+              return evidence,"candidate"
+          bal=root/"ctc-bal";todo=root/"ctc-todo"
+          timing=json.loads((bal/"timing.json").read_text())
+          refs=[(" ".join(w["text"] for w in line),min(w["t"] for w in line),max(w["t"]+w["d"] for w in line)) for stanza in timing["stanzas"] for line in stanza["lines"] if line][:6]
+          textlines=[];inside=False
+          for raw in (todo/"lyrics.chordpro").read_text().splitlines():
+              line=raw.strip()
+              if line.lower().startswith("{c: verso 1"):inside=True
+              if inside and line and not line.startswith("{"):textlines.append(line)
+          todo_refs=[(x,None,None) for x in textlines[:6]]
+          assert len(refs)==6 and len(todo_refs)==6
+          report=[];started=time.perf_counter()
+          for name,folder,phrases in [("balada",bal,refs),("todo",todo,todo_refs)]:
+              vocal=read(folder/"vocal.mp3",sr);back=read(folder/"instrumental.mp3",sr)
+              vx=prepare(read(folder/"vocal.mp3",22050),22050);bx=prepare(read(folder/"instrumental.mp3",22050),22050)
+              targets={"original":bx,"delay":np.r_[np.zeros(2*4410),bx],"reverse":bx[::-1].copy(),"silence":np.zeros_like(bx)}
+              matchers={k:SharedBackingMatcher(v) for k,v in targets.items()}
+              rows=[];truth=[];lanes={}
+              for lane,audio in [("vocal",vocal),("vocal_reverse",vocal[:90*sr][::-1].copy()),("instrumental",back),("silence",np.zeros(20*sr,np.float32))]:
+                  t=time.perf_counter();lp=logits(audio);count=0
+                  for i,(text,ta,tb) in enumerate(phrases,1):
+                      e,status=find(lp,phrase_tokens(text));row=dict(lane=lane,line=i,status=status,evidence=e)
+                      if status=="candidate":
+                          count+=1
+                          if lane=="vocal":
+                              if ta is not None:
+                                  err=max(abs(e["start"]-ta),abs(e["end"]-tb));truth.append(err);row["publisherBoundaryErrorSeconds"]=err
+                              begin=max(0,min(e["start"],len(vx)/4410-6));end=max(begin,min(len(vx)/4410-6,e["end"]-6))
+                              starts=sorted(set([begin,end]+list(np.arange(begin,end,3.))))
+                              transfers={}
+                              for k,matcher in matchers.items():
+                                  hits=[matcher.match(vx,float(s)) for s in starts]
+                                  offsets=[m["playbackStart"]-m["referenceStart"] for m in hits if m]
+                                  if offsets and len(offsets)==len(hits) and max(offsets)-min(offsets)<=.025 and starts[-1]+6>=e["end"]:
+                                      off=float(np.median(offsets));transfers[k]=[e["start"]+off,e["end"]+off]
+                              row["transfers"]=transfers
+                      rows.append(row)
+                  lanes[lane]=dict(candidates=count,seconds=time.perf_counter()-t)
+              originals=[x for x in rows if x["lane"]=="vocal" and "transfers" in x]
+              pairs=[max(abs(x["transfers"]["delay"][j]-x["transfers"]["original"][j]-2) for j in (0,1)) for x in originals if "original" in x["transfers"] and "delay" in x["transfers"]]
+              prefix=0
+              for x in originals:
+                  if x["line"]==prefix+1 and "original" in x["transfers"] and "delay" in x["transfers"]:prefix+=1
+                  else:break
+              falseTransfers=sum(k in x["transfers"] for x in originals for k in ("reverse","silence"))
+              result=dict(composition=name,lanes=lanes,prefixCandidates=prefix,relativePairs=len(pairs),maxRelativeError=max(pairs) if pairs else None,falseTransfers=falseTransfers,publisherComparisonCount=len(truth),publisherBoundaryMedian=float(np.median(truth)) if truth else None,rows=rows)
+              report.append(result)
+              print("V27_CTC",json.dumps({k:v for k,v in result.items() if k!="rows"}))
+          doc=dict(model="jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",revision="fc5de7b7c6c8972dc9fb72242eba23c0ef97ed85",modelFamily="CTC",realCompositions=2,independentHumanGroundTruth=False,automaticProjection=False,seconds=time.perf_counter()-started,reports=report)
+          pathlib.Path("v27-ctc-prefix.json").write_text(json.dumps(doc,allow_nan=False))
+          # A nonvocal control passing even once rejects this experimental gate.
+          passed=any(r["prefixCandidates"]>0 for r in report) and all(r["lanes"][k]["candidates"]==0 for r in report for k in ("vocal_reverse","instrumental","silence")) and all(r["falseTransfers"]==0 and (r["maxRelativeError"] is None or r["maxRelativeError"]<=.025) for r in report)
+          raise SystemExit(0 if passed else 1)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v27-ctc-prefix
+          path: v27-ctc-prefix.json
+          if-no-files-found: warn
