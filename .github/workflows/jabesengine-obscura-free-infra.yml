@@ -1,0 +1,92 @@
+name: JABESENGINE Obscura and free web infrastructure qualification
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-obscura-free-infra.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            asset: obscura-x86_64-linux.tar.gz
+            sha: c96b3997f6a9993b113d3f680d4c0799583dace51bc6329803b34d9ec9c71b25
+          - os: windows-2025
+            asset: obscura-x86_64-windows.zip
+            sha: 3f0b770e5eee4aa2f3de8c0fff871cab47f5ec3c315312f7659b420acc9554e9
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: c393e4d11669b063f3adbf05a740b2ec7327ea9b
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Verify free infrastructure policy and acquire pinned standard browser
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          python tools/jabesengine/engine-upgrade/free_infrastructure.py
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          $asset='${{ matrix.asset }}'
+          $url="https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.9/$asset"
+          Invoke-WebRequest -Uri $url -OutFile $asset
+          if((Get-FileHash $asset).Hash -ne '${{ matrix.sha }}'){throw 'archive checksum mismatch'}
+          New-Item -ItemType Directory -Force browser | Out-Null
+          if($IsWindows){Expand-Archive $asset -DestinationPath browser}
+          else{tar xzf $asset -C browser;if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}}
+          $name=if($IsWindows){'obscura.exe'}else{'obscura'}
+          $exe=(Get-ChildItem browser -Recurse -File -Filter $name|Select-Object -First 1).FullName
+          if(!$exe){throw 'browser missing'}
+          "OBSCURA_EXE=$exe" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Run JavaScript, DOM and screenshot against an owned local test page
+        shell: pwsh
+        run: |
+          @'
+          import http.server,threading,subprocess,os,time,json,struct,statistics,pathlib
+          root=pathlib.Path("evidence");root.mkdir(exist_ok=True)
+          html=b"""<!doctype html><html><head><title>JABESENGINE fixture</title><style>body{font:24px sans-serif;background:#eef;color:#124}</style></head><body><h1 id="result">initial</h1><button id="go" onclick="document.querySelector('#result').textContent='CLICK-PASS'">Test</button><script>document.querySelector('#result').textContent='JS-PASS';</script></body></html>"""
+          class Handler(http.server.BaseHTTPRequestHandler):
+              def do_GET(self):
+                  self.send_response(200);self.send_header("Content-Type","text/html");self.send_header("Content-Length",str(len(html)));self.end_headers();self.wfile.write(html)
+              def log_message(self,*args):pass
+          server=http.server.ThreadingHTTPServer(("127.0.0.1",0),Handler)
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          url="http://127.0.0.1:"+str(server.server_port)+"/"
+          exe=os.environ["OBSCURA_EXE"]
+          def run(*args):
+              t=time.perf_counter()
+              result=subprocess.run([exe,"fetch",url,"--allow-private-network","--timeout","10",*args],capture_output=True,text=True,timeout=30,check=True)
+              return result.stdout,time.perf_counter()-t
+          try:
+              times=[]
+              for _ in range(3):
+                  value,elapsed=run("--eval","document.querySelector('#result').textContent")
+                  assert "JS-PASS" in value,value
+                  times.append(elapsed)
+              value,_=run("--eval","document.querySelector('#go').click(); document.querySelector('#result').textContent")
+              assert "CLICK-PASS" in value,value
+              png=root/"local-page.png"
+              run("--screenshot",str(png.resolve()))
+              data=png.read_bytes()
+              assert data[:8]==b"\x89PNG\r\n\x1a\n"
+              width,height=struct.unpack(">II",data[16:24]);assert width>0 and height>0
+              report=dict(verified=True,version="v0.2.9",javascript_runs=3,click=True,screenshot=True,width=width,height=height,median_cold_seconds=statistics.median(times),local_fixture_only=True,chrome_launched=False,ram_comparison=False,remote_provisioned=False)
+              (root/"report.json").write_text(json.dumps(report,indent=2))
+              print("JABESENGINE_OBSCURA "+json.dumps(report))
+          finally:server.shutdown();server.server_close()
+          '@ | Set-Content qualify.py -Encoding utf8
+          python qualify.py
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: obscura-evidence-${{ matrix.os }}
+          path: evidence/
+          if-no-files-found: warn
