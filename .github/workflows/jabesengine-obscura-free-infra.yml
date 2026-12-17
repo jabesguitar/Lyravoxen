@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          ref: c393e4d11669b063f3adbf05a740b2ec7327ea9b
+          ref: ede07fadba4e8aa3acb4a081323cb2db702808e7
           persist-credentials: false
       - uses: actions/setup-python@v7.1.0
         with:
@@ -70,7 +70,7 @@ jobs:
                   value,elapsed=run("--eval","document.querySelector('#result').textContent")
                   assert "JS-PASS" in value,value
                   times.append(elapsed)
-              value,_=run("--eval","document.querySelector('#go').click(); document.querySelector('#result').textContent")
+              value,_=run("--eval","(()=>{document.querySelector('#go').click(); return document.querySelector('#result').textContent})()")
               assert "CLICK-PASS" in value,value
               png=root/"local-page.png"
               run("--screenshot",str(png.resolve()))
