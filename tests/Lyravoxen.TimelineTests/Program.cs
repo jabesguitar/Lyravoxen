@@ -1406,6 +1406,31 @@ Check(requestCandidates.Any(item => item.Availability == LyricsAvailability.Plai
     }
 }
 
+{
+    var primaryV26 = new LyricsPreview { Availability = LyricsAvailability.Error };
+    var foundV26 = new LyricsPreview { Availability = LyricsAvailability.Synced,
+        FoundTrack = "Canção Teste", FoundArtist = "Cantor Teste", PlainText = "Texto original\nSegunda linha",
+        SourceVideoId = "other-recording", CueCount = 2, Cues = new() {
+            new LyricCue { Text = "Texto original", Seconds = 12, IsManual = true },
+            new LyricCue { Text = "Segunda linha", Seconds = 20, IsManual = true } } };
+    int callsV26=0;
+    Task<LyricsPreview> LookupV26(string track,string artist) { callsV26++;return Task.FromResult(foundV26); }
+    var fallbackV26=await LyricsPreviewService.PrepareRequestTextFallbackAsync("v26-request", "Canção Teste", "Cantor Teste", AiPreparationMode.Hybrid, primaryV26, LookupV26);
+    Check(fallbackV26 is { Availability: LyricsAvailability.PlainOnly, CueCount: 0 } &&
+        fallbackV26.Cues.Count==0 && fallbackV26.SourceVideoId=="" && fallbackV26.PlainText==foundV26.PlainText &&
+        !LyricsPreviewService.IsSafeAutomaticMatch(fallbackV26,"v26-request") &&
+        LyricsPreviewService.Cached("v26-request")==null && foundV26.Cues.Count==2,
+        "V26: failed video metadata still discovers text without binding or copying a recording");
+    var offlineV26=await LyricsPreviewService.PrepareRequestTextFallbackAsync("v26-request", "Canção Teste", "Cantor Teste", AiPreparationMode.Offline, primaryV26, LookupV26);
+    var savedV26=await LyricsPreviewService.PrepareRequestTextFallbackAsync("v26-request", "Canção Teste", "Cantor Teste", AiPreparationMode.Hybrid, new LyricsPreview { Availability=LyricsAvailability.Library }, LookupV26);
+    var noArtistV26=await LyricsPreviewService.PrepareRequestTextFallbackAsync("v26-request", "Canção Teste", "", AiPreparationMode.Hybrid, primaryV26, LookupV26);
+    Check(offlineV26==null && savedV26==null && noArtistV26==null && callsV26==1,
+        "V26: offline, existing library and ambiguous identity do not query fallback");
+    var mismatchV26=await LyricsPreviewService.PrepareRequestTextFallbackAsync("v26-request", "Canção Teste", "Cantor Teste", AiPreparationMode.Online, primaryV26,
+        (_,_)=>Task.FromResult(foundV26 with { FoundArtist="Outro Cantor" }));
+    Check(mismatchV26==null,"V26: wrong artist rejected even with valid-looking timing");
+}
+
 var requestStanzas = TapSyncPlanner.SplitStanzas("Primeira linha\nSegunda linha\n\nTerceira linha\nQuarta linha");
 var requestStanzaCues = TapSyncPlanner.BuildCues(
     requestStanzas.Select(stanza => (IReadOnlyList<string>)stanza).ToList(),

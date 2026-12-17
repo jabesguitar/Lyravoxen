@@ -23,6 +23,45 @@ public partial class MainWindow
     private Task<LyricsPreview?>? _nextLyricsLookupTask;
     private readonly HashSet<string> _lyricsQueued = new();
     private readonly SemaphoreSlim _lyricsGate = new(1, 1);
+    private readonly Dictionary<string, (string Key, DateTime At, LyricsPreview? Text)> _requestTextFallbacks
+        = new(StringComparer.Ordinal);
+
+    private (string Track, string Artist, string Key)? RequestTextHint(string videoId)
+    {
+        var known = KnownArtists().ToArray();
+        var hints = _requests.Where(r => YouTubeLink.TryGetVideoId(r.Url) == videoId).Select(r =>
+        {
+            var p = TrackTitleParser.Parse(r.Name, r.Artist, known);
+            return p.Confident && LyricsPreviewService.Normalize(p.Track).Length >= 3 &&
+                LyricsPreviewService.Normalize(p.Artist).Length >= 3
+                ? (Track: p.Track, Artist: p.Artist, Key: LyricsPreviewService.Normalize(p.Track) + "|" + LyricsPreviewService.Normalize(p.Artist))
+                : (Track: "", Artist: "", Key: "");
+        }).Where(p => p.Key.Length > 0).GroupBy(p => p.Key, StringComparer.Ordinal)
+            .Select(g => g.First()).Take(2).ToArray();
+        return hints.Length == 1 ? hints[0] : null;
+    }
+
+    private bool ShouldTryRequestTextFallback(string videoId, LyricsPreview primary)
+    {
+        if (_aiPreparationMode == AiPreparationMode.Offline ||
+            primary.Availability is not (LyricsAvailability.Error or LyricsAvailability.NotFound) ||
+            RequestTextHint(videoId) is not { } hint) return false;
+        return !_requestTextFallbacks.TryGetValue(videoId, out var previous) ||
+            previous.Key != hint.Key || DateTime.UtcNow - previous.At >= TimeSpan.FromMinutes(2);
+    }
+
+    private async Task TryPrepareRequestTextFallbackAsync(string videoId, LyricsPreview primary)
+    {
+        if (!ShouldTryRequestTextFallback(videoId, primary) || RequestTextHint(videoId) is not { } hint) return;
+        var mode = _aiPreparationMode;
+        _requestTextFallbacks[videoId] = (hint.Key, DateTime.UtcNow, null);
+        var text = await LyricsPreviewService.PrepareRequestTextFallbackAsync(videoId, hint.Track, hint.Artist, mode, primary);
+        // The dispatcher resumes here. A removed/replaced request or changed
+        // identity/mode cannot receive stale results.
+        if (RequestTextHint(videoId)?.Key != hint.Key || _aiPreparationMode != mode ||
+            RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return;
+        _requestTextFallbacks[videoId] = (hint.Key, DateTime.UtcNow, text);
+    }
 
     private void InitializeNextLyrics() => Loaded += (_, _) =>
     {
@@ -193,6 +232,17 @@ public partial class MainWindow
             if (queueIfMissing) QueueLyricsCheck(videoId);
             return "🔎 Verificando se tem letra…";
         }
+        if (cached.Availability is LyricsAvailability.Error or LyricsAvailability.NotFound)
+        {
+            if (_aiPreparationMode != AiPreparationMode.Offline &&
+                RequestTextHint(videoId) is { } hint &&
+                _requestTextFallbacks.TryGetValue(videoId, out var alternate) &&
+                alternate.Key == hint.Key && DateTime.UtcNow - alternate.At < TimeSpan.FromMinutes(2) &&
+                alternate.Text is { } text)
+                return "🟡 Texto candidato pelo título/intérprete do pedido; gravação não confirmada, sem sincronismo." +
+                    (text.Preview.Length > 0 ? "\n" + text.Preview.Replace("\n", " / ") : "");
+            if (queueIfMissing && ShouldTryRequestTextFallback(videoId, cached)) QueueLyricsCheck(videoId);
+        }
         if (LyricsPreviewService.RequiresSyncReviewForVideo(cached, videoId))
             return LyricsPreviewService.BuildSyncReviewMessage(cached, videoId);
         return cached.Headline + (cached.Preview.Length > 0 ? "\n" + cached.Preview.Replace("\n", " / ") : "");
@@ -233,7 +283,10 @@ public partial class MainWindow
                 return;
             }
             if (LyricsPreviewService.Cached(videoId) is { } cached)
-                QueueGeminiPreparation(videoId, cached, AiPreparationPriority.Request);
+            {
+                if (ShouldTryRequestTextFallback(videoId, cached)) QueueLyricsCheck(videoId);
+                else QueueGeminiPreparation(videoId, cached, AiPreparationPriority.Request);
+            }
             else QueueLyricsCheck(videoId);
     }
 
@@ -308,6 +361,7 @@ public partial class MainWindow
             try
             {
                 var preview = await PrepareAiLyricsAsync(videoId, AiPreparationPriority.Request);
+                await TryPrepareRequestTextFallbackAsync(videoId, preview);
                 QueueGeminiPreparation(videoId, preview, AiPreparationPriority.Request);
             }
             finally { _lyricsGate.Release(); }

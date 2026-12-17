@@ -351,6 +351,35 @@ internal static class LyricsPreviewService
         return await SearchByNamesAsync(track, artist).ConfigureAwait(false);
     }
 
+    // Request metadata is a composition hint, not proof of recording identity.
+    // Return text only and do not write the global video/cache or saved library.
+    internal static async Task<LyricsPreview?> PrepareRequestTextFallbackAsync(
+        string videoId, string track, string artist, AiPreparationMode mode,
+        LyricsPreview primary, Func<string,string,Task<LyricsPreview>>? lookup = null)
+    {
+        if (mode == AiPreparationMode.Offline ||
+            primary.Availability is not (LyricsAvailability.Error or LyricsAvailability.NotFound) ||
+            string.IsNullOrWhiteSpace(videoId) || RecordingLyricsHoldStore.Shared.IsHeld(videoId))
+            return null;
+        track = CleanTitle(track); artist = CleanTitle(artist);
+        if (Normalize(track).Length < 3 || Normalize(artist).Length < 3) return null;
+        var found = await (lookup ?? SearchByNamesAsync)(track, artist).ConfigureAwait(false);
+        if (RecordingLyricsHoldStore.Shared.IsHeld(videoId) ||
+            found.Availability is not (LyricsAvailability.Synced or LyricsAvailability.PlainOnly) ||
+            !found.ArtistMatches || Normalize(found.FoundTrack) != Normalize(track) ||
+            Normalize(found.FoundArtist) != Normalize(artist) ||
+            string.IsNullOrWhiteSpace(found.PlainText)) return null;
+        return new LyricsPreview
+        {
+            Availability = LyricsAvailability.PlainOnly,
+            FoundTrack = found.FoundTrack, FoundArtist = found.FoundArtist,
+            PlainText = found.PlainText, Preview = found.Preview,
+            CatalogResults = found.CatalogResults,
+            ArtistMatches = true
+            // No SourceVideoId, cues, confidence or guessed video identity.
+        };
+    }
+
     public static async Task<LyricsPreview> SearchByNamesAsync(string track, string artist)
     {
         track = CleanTitle(track);
