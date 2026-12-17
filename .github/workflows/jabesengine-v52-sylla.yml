@@ -1,0 +1,163 @@
+name: V52 Sylla singing model same-input qualification
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v52-sylla.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v52-sylla-music-ctc
+  cancel-in-progress: false
+jobs:
+  pipeline:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '4'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install numpy==2.2.6 scipy==1.15.3 transformers==4.57.3 imageio-ffmpeg==0.6.0 beautifulsoup4==4.13.4
+          python tools/jabesengine/candidates/known_text_ctc.py
+      - name: Prepare verified published Harpa 3 recordings and lyric source
+        run: |
+          fetch() { local rc=0; curl --fail --location --max-time 45 --max-filesize 20000000 "$@" || rc=$?; if [ "$rc" = 28 ]; then sleep 2; curl --fail --location --max-time 45 --max-filesize 20000000 "$@"; else return "$rc"; fi; }
+          mkdir "$RUNNER_TEMP/v50"
+          fetch --output "$RUNNER_TEMP/v50/vocal.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/003..-Plena-Paz.mp3'
+          fetch --output "$RUNNER_TEMP/v50/playback.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2022/11/3.Plena-Paz-playback.mp3'
+          fetch --output "$RUNNER_TEMP/v50/lyrics.html" 'https://hinos-times.com.br/harpa/3-plena-paz/'
+          echo "5406df5b809dfae09075b5b7c8763d340bb3ab86421c36b13efcd168df06f26c  $RUNNER_TEMP/v50/vocal.mp3" | sha256sum -c -
+          echo "0797e48d40374ef91e62b2508d2ac585f355a2c98b287cb181986e18e7c59160  $RUNNER_TEMP/v50/playback.mp3" | sha256sum -c -
+          fetch --output "$RUNNER_TEMP/v50/other.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/305-Campeoes-da-Luz.mp3'
+          echo "70dc55db6208d5027cea3354671418a2b5c283d22e562e06272c829c71780ed5  $RUNNER_TEMP/v50/other.mp3" | sha256sum -c -
+      - name: Validate actual lyric structure before downloading model weights
+        run: |
+          python - <<'PY'
+          import os,pathlib,json,re,unicodedata
+          from bs4 import BeautifulSoup
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"v50"
+          def tokens(s):return re.findall("[a-z0-9]+",unicodedata.normalize("NFKD",s).encode("ascii","ignore").decode().lower())
+          soup=BeautifulSoup((root/"lyrics.html").read_bytes(),"html.parser")
+          for tag in soup(["script","style","noscript"]):tag.decompose()
+          for br in soup.find_all("br"):br.replace_with("\n")
+          # Inline links and spans belong to the same lyric line, not new lines.
+          candidates=[]
+          for tag in soup.find_all(["p","pre","div"]):
+              if len(tag.get_text())>12000:continue
+              block=[tokens(x) for x in tag.get_text("",strip=False).splitlines()]
+              block=[x for x in block if x]
+              for i,row in enumerate(block):
+                  if row==["plena","paz","e","santo","gozo"]:
+                      stanza=block[i:i+6]
+                      if [len(x) for x in stanza]==[5,6,9,4,3,5]:candidates.append(stanza)
+          # Also handle HTML where verses are separate paragraphs.
+          if not candidates:
+              block=[]
+              for tag in soup.find_all("p"):
+                  block.extend(tokens(x) for x in tag.get_text("",strip=False).splitlines())
+              block=[x for x in block if x]
+              for i,row in enumerate(block):
+                  if row==["plena","paz","e","santo","gozo"]:
+                      stanza=block[i:i+6]
+                      if [len(x) for x in stanza]==[5,6,9,4,3,5]:candidates.append(stanza)
+          unique={tuple(tuple(x) for x in stanza) for stanza in candidates}
+          print("V50_SOURCE_STRUCTURE",json.dumps(dict(candidates=len(unique),expectedWordCounts=[5,6,9,4,3,5])))
+          assert len(unique)==1,"source structure ambiguous or absent"
+          (root/"stanza.json").write_text(json.dumps(list(unique)[0]),encoding="utf-8")
+          PY
+      - name: Resolve immutable Sylla revision and verify LFS SHA-256
+        run: |
+          python - <<'PY'
+          import os,pathlib,hashlib,json,re
+          from huggingface_hub import HfApi,snapshot_download
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"v50"
+          repo="radiant-lyrics/sylla-600m-v1"
+          info=HfApi().model_info(repo,files_metadata=True)
+          revision=info.sha
+          assert re.fullmatch("[0-9a-f]{40}",revision)
+          assert info.card_data and info.card_data.license=="gpl-3.0"
+          weight=next(x for x in info.siblings if x.rfilename=="model.safetensors")
+          assert weight.lfs and re.fullmatch("[0-9a-f]{64}",weight.lfs.sha256) and 0<weight.size<=3_000_000_000
+          out=pathlib.Path(snapshot_download(repo_id=repo,revision=revision,local_dir=root/"music",allow_patterns=["model.safetensors","config.json","preprocessor_config.json","tokenizer_config.json","special_tokens_map.json","vocab.json","tokenizer.json","processor_config.json"]))
+          with (out/"model.safetensors").open("rb") as f:
+              assert hashlib.file_digest(f,"sha256").hexdigest()==weight.lfs.sha256
+          identity=dict(repo=repo,revision=revision,sha256=weight.lfs.sha256,license="gpl-3.0",labOnly=True)
+          (root/"model-identity.json").write_text(json.dumps(identity))
+          print("V52_SYLLA_IDENTITY",json.dumps(identity))
+          PY
+      - name: Batch known-text evidence on vocal, delayed vocal, instrumental, reverse and another real composition
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: |
+          python - <<'PY'
+          import os,pathlib,sys,json,time,subprocess
+          import torch,numpy as np,imageio_ffmpeg
+          from transformers import Wav2Vec2BertForCTC,Wav2Vec2BertProcessor
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from known_text_ctc import evaluate
+          from music_ctc_evidence import words_from_frames,exact_occurrences
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"v50"
+          stanza=json.loads((root/"stanza.json").read_text())
+          torch.set_num_threads(4);torch.set_num_interop_threads(1)
+          processor=Wav2Vec2BertProcessor.from_pretrained(str(root/"music"),local_files_only=True,trust_remote_code=False)
+          model=Wav2Vec2BertForCTC.from_pretrained(str(root/"music"),local_files_only=True,use_safetensors=True).eval()
+          vocab=processor.tokenizer.get_vocab();inv={v:k for k,v in vocab.items()}
+          assert model.config.pad_token_id==0
+          def encode(line):
+              # Use model's actual character inventory, not guessed token ids.
+              text="|".join(line)
+              tokens=[vocab.get(c,vocab.get(c.upper())) for c in text]
+              assert all(x is not None and x!=0 for x in tokens),"unsupported Portuguese token"
+              return tokens
+          lines=[encode(x) for x in stanza];sr=16000
+          def read(name):
+              raw=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(root/(name+".mp3")),"-t","100","-ac","1","-ar",str(sr),"-f","f32le","-"])
+              y=np.frombuffer(raw,dtype="<f4").copy()
+              assert 20*sr<len(y)<=100*sr and np.isfinite(y).all()
+              return y
+          def infer(audio):
+              frames=[]
+              for start in range(0,len(audio),20*sr):
+                  stop=min(start+20*sr,len(audio));lo=max(0,start-2*sr);hi=min(len(audio),stop+2*sr)
+                  if hi-lo<sr//2:break
+                  x=processor(audio[lo:hi],sampling_rate=sr,return_tensors="pt")
+                  with torch.inference_mode():logp=model(**x).logits[0].log_softmax(-1)
+                  assert abs(len(logp)-(hi-lo)/sr*50)<=4
+                  a=round((start-lo)/sr*50);b=round((stop-lo)/sr*50)
+                  frames.append(logp[a:b].cpu().numpy())
+              return np.concatenate(frames)
+          vocal=read("vocal");back=read("playback")
+          cases=[("vocal",vocal),("delay",np.r_[np.zeros(2*sr,np.float32),vocal]),("instrumental",back),("reverse",vocal[::-1].copy()),("cross_song",read("other")),("silence",np.zeros_like(vocal[:30*sr]))]
+          rows=[]
+          for name,audio in cases:
+              t=time.perf_counter();logp=infer(audio);elapsed=time.perf_counter()-t
+              ids=logp.argmax(axis=1);pr=np.exp(logp.max(axis=1))
+              old=exact_occurrences(words_from_frames(ids,pr,inv),stanza)
+              t=time.perf_counter();result=evaluate(logp,lines)
+              row=dict(lane=name,inferenceSeconds=elapsed,alignmentSeconds=time.perf_counter()-t,greedyExact=old["linesWithExactMatch"],greedyPrefix=old["uniqueOrderedPrefix"],**result)
+              rows.append(row);print("V52_SYLLA",json.dumps({k:v for k,v in row.items() if k!="rows"},allow_nan=False))
+          errors=[]
+          for x,y in zip(rows[0]["rows"],rows[1]["rows"]):
+              if x and y and x["candidate"] and y["candidate"]:errors.append(abs(x["start"]+2-y["start"]))
+          summary=dict(linesPerLane=6,lanes=len(rows),lineEvaluations=6*len(rows),greedyPrefix=rows[0]["greedyPrefix"],constrainedPrefix=rows[0]["orderedPrefix"],negativeProposals=sum(x["proposed"] for x in rows[2:]),relativePairs=len(errors),maxRelativeError=max(errors) if errors else None,independentLyricTruth=False,automaticProjection=False)
+          pathlib.Path("v52-sylla.json").write_text(json.dumps(dict(summary=summary,model=json.loads((root/"model-identity.json").read_text()),rows=rows),allow_nan=False))
+          print("V52_SYLLA_SUMMARY",json.dumps(summary))
+          assert summary["constrainedPrefix"]>summary["greedyPrefix"] and summary["negativeProposals"]==0 and len(errors)>=summary["constrainedPrefix"] and max(errors)<=.35
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v52-sylla
+          path: v52-sylla.json
+          if-no-files-found: warn
