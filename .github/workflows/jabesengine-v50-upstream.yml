@@ -1,0 +1,29 @@
+name: V50 engine upstream discovery and qualification inventory
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v50-upstream.yml','tools/jabesengine/upstream_inventory.py','tools/jabesengine/capability_router.py','tools/jabesengine/tool_priorities.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v50-upstream-inventory
+  cancel-in-progress: false
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python tools/jabesengine/upstream_inventory.py --check --output v50-upstream.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: v50-upstream
+          path: v50-upstream.json
