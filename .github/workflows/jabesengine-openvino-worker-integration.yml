@@ -56,6 +56,13 @@ jobs:
           new="        backend = os.environ.get(\"LYRAVOXEN_PITCH_BACKEND\", \"onnx\")\n        if backend == \"openvino\":\n            from openvino_pitch_model import OpenVinoPitchModel\n            model = OpenVinoPitchModel(model_path)\n        elif backend == \"onnx\":\n            model = Model(Path(model_path))\n            if model.model_type != Model.MODEL_TYPES.ONNX or model.model.get_providers() != [\"CPUExecutionProvider\"]:\n                raise ValueError(\"runtime_not_onnx_cpu\")\n        else:\n            raise ValueError(\"unknown_backend\")"
           assert c.count(old)==1
           c=c.replace(old,new)
+          # The real C# client invokes Python -I, which removes the script directory from sys.path.
+          # Load only the sibling adapter from the explicitly configured worker directory.
+          c=c.replace("            from openvino_pitch_model import OpenVinoPitchModel", "            import importlib.util\n            spec = importlib.util.spec_from_file_location(\"lyravoxen_openvino_adapter\", Path(__file__).resolve().with_name(\"openvino_pitch_model.py\"))\n            adapter = importlib.util.module_from_spec(spec)\n            spec.loader.exec_module(adapter)\n            OpenVinoPitchModel = adapter.OpenVinoPitchModel")
+          adapter=Path("tools/basic-pitch-runtime/openvino_pitch_model.py")
+          ac=adapter.read_text(encoding="utf-8").replace("from infer_notes import verify_model_sha256", "from __main__ import verify_model_sha256")
+          compile(ac,str(adapter),"exec")
+          adapter.write_text(ac,encoding="utf-8")
           c=c.replace('"protocolVersion": PROTOCOL_VERSION,\n        "engine": ENGINE_NAME,','"protocolVersion": PROTOCOL_VERSION,\n        "backend": backend,\n        "engine": ENGINE_NAME,')
           compile(c,str(p),"exec")
           p.write_text(c,encoding="utf-8")
@@ -69,8 +76,8 @@ jobs:
           foreach($backend in @('onnx','openvino')){
             $env:LYRAVOXEN_PITCH_BACKEND=$backend
             $json=@{protocolVersion=1;audioPath=$audio;onsetThreshold=0.5;frameThreshold=0.3;minimumNoteLengthMs=50}|ConvertTo-Json -Compress
-            $output=$json | & $python $worker
-            if($LASTEXITCODE -ne 0){throw "Worker failed: $backend"}
+            $output=$json | & $python -I -X utf8 $worker
+            if($LASTEXITCODE -ne 0){Write-Host "Worker failure receipt: $output";throw "Worker failed: $backend"}
             $doc=$output | ConvertFrom-Json
             if($doc.backend -ne $backend -or $doc.noteCount -lt 1 -or [math]::Abs($doc.durationSeconds-1.0) -gt 0.01){throw "Invalid backend receipt"}
             dotnet run --project tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj -c Release -- --basic-pitch-client-smoke "$python" "$worker" "$audio"
