@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v7.0.1
         with:
-          ref: 61687b16e99bc3f34571d9fddff4f8dd49fc1d62
+          ref: 5cc17271a0c77b461d485a08df1f99aad5e83ab6
           path: candidate-tooling
           persist-credentials: false
       - uses: actions/setup-dotnet@v6.1.0
