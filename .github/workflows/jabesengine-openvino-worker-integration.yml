@@ -1,0 +1,80 @@
+name: JABESENGINE optional OpenVINO worker integration
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-openvino-worker-integration.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  client:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: c7bb1c5b255508bd793bbbf7be9410b1d905e869
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.10'
+      - run: python -m pip install -r tools/basic-pitch-runtime/requirements-bootstrap.txt openvino==2025.4.1
+      - run: python tools/basic-pitch-runtime/verify_model.py
+      - name: Create isolated alternative worker, preserving original default and trust checks
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          Copy-Item candidate-tooling/tools/jabesengine/candidates/openvino_pitch_model.py tools/basic-pitch-runtime/
+          @'
+          from pathlib import Path
+          p=Path("tools/basic-pitch-runtime/infer_notes.py")
+          c=p.read_text(encoding="utf-8")
+          old="""        model = Model(Path(model_path))
+                  if model.model_type != Model.MODEL_TYPES.ONNX or model.model.get_providers() != ["CPUExecutionProvider"]:
+                      raise ValueError("runtime_not_onnx_cpu")"""
+          # Strip only the extra indentation from the embedded source template.
+          old="        model = Model(Path(model_path))\n        if model.model_type != Model.MODEL_TYPES.ONNX or model.model.get_providers() != [\"CPUExecutionProvider\"]:\n            raise ValueError(\"runtime_not_onnx_cpu\")"
+          new="""        backend = os.environ.get("LYRAVOXEN_PITCH_BACKEND", "onnx")
+                  if backend == "openvino":
+                      from openvino_pitch_model import OpenVinoPitchModel
+                      model = OpenVinoPitchModel(model_path)
+                  elif backend == "onnx":
+                      model = Model(Path(model_path))
+                      if model.model_type != Model.MODEL_TYPES.ONNX or model.model.get_providers() != ["CPUExecutionProvider"]:
+                          raise ValueError("runtime_not_onnx_cpu")
+                  else:
+                      raise ValueError("unknown_backend")"""
+          # Construct exact indentation; fail closed if original source differs.
+          new="        backend = os.environ.get(\"LYRAVOXEN_PITCH_BACKEND\", \"onnx\")\n        if backend == \"openvino\":\n            from openvino_pitch_model import OpenVinoPitchModel\n            model = OpenVinoPitchModel(model_path)\n        elif backend == \"onnx\":\n            model = Model(Path(model_path))\n            if model.model_type != Model.MODEL_TYPES.ONNX or model.model.get_providers() != [\"CPUExecutionProvider\"]:\n                raise ValueError(\"runtime_not_onnx_cpu\")\n        else:\n            raise ValueError(\"unknown_backend\")"
+          assert c.count(old)==1
+          c=c.replace(old,new)
+          c=c.replace('"protocolVersion": PROTOCOL_VERSION,\n        "engine": ENGINE_NAME,','"protocolVersion": PROTOCOL_VERSION,\n        "backend": backend,\n        "engine": ENGINE_NAME,')
+          compile(c,str(p),"exec")
+          p.write_text(c,encoding="utf-8")
+          '@ | Set-Content "$env:RUNNER_TEMP/patch-worker.py"
+          python "$env:RUNNER_TEMP/patch-worker.py"
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          $audio=Join-Path $env:RUNNER_TEMP 'audio de teste.wav'
+          python -c "import sys;sys.path.insert(0,'tools/basic-pitch-runtime');from test_basic_pitch_runtime import write_wav;write_wav(sys.argv[1],seconds=4.0)" "$audio"
+          $python=(Get-Command python).Source
+          $worker=(Resolve-Path tools/basic-pitch-runtime/infer_notes.py).Path
+          foreach($backend in @('onnx','openvino')){
+            $env:LYRAVOXEN_PITCH_BACKEND=$backend
+            $json=@{protocolVersion=1;audioPath=$audio;onsetThreshold=0.5;frameThreshold=0.3;minimumNoteLengthMs=50}|ConvertTo-Json -Compress
+            $output=$json | & $python $worker
+            if($LASTEXITCODE -ne 0){throw "Worker failed: $backend"}
+            $doc=$output | ConvertFrom-Json
+            if($doc.backend -ne $backend -or $doc.noteCount -lt 1){throw "Invalid backend receipt"}
+            dotnet run --project tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj -c Release -- --basic-pitch-client-smoke "$python" "$worker" "$audio"
+            if($LASTEXITCODE -ne 0){throw "Original C# client failed: $backend"}
+            Write-Host "JABESENGINE_WORKER_CLIENT_PASS $backend"
+          }
+          Write-Host 'JABESENGINE_WORKER_INTEGRATION {"verified":true,"originalClient":true,"optionalBackend":true,"syntheticAudio":true,"productIntegrated":false}'
