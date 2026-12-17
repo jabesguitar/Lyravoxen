@@ -1,0 +1,188 @@
+name: V95 one-off FastSync evening window 19h-21h BRT
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v95-evening-window.yml','tools/jabesengine/candidates/v95_window_stress.py']
+permissions:
+  contents: read
+concurrency:
+  group: fastsync-v95-20261217-evening
+  cancel-in-progress: false
+jobs:
+  bounded_executor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 135
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Prepare existing lightweight runtime
+        run: python -m pip install -r tools/jabesengine/candidates/fastsync-runtime-base.txt
+      - name: Immediate executor qualification (not counted in window)
+        run: python -u tools/jabesengine/candidates/v95_window_stress.py 0 preflight
+      - name: Archive qualification report
+        uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v95-preflight
+          path: v95-results/slot-01.json
+          if-no-files-found: warn
+      - name: 'Slot 01 — 19:00 BRT'
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python -u tools/jabesengine/candidates/v95_window_stress.py 0
+      - name: Archive slot 01
+        uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: v95-slot-01
+          path: v95-results/slot-01.json
+          if-no-files-found: warn
+      - name: 'Slot 02 — 19:10 BRT'
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python -u tools/jabesengine/candidates/v95_window_stress.py 1
+      - name: Archive slot 02
+        uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: v95-slot-02
+          path: v95-results/slot-02.json
+          if-no-files-found: warn
+      - name: 'Slot 03 — 19:20 BRT'
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python -u tools/jabesengine/candidates/v95_window_stress.py 2
+      - name: Archive slot 03
+        uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: v95-slot-03
+          path: v95-results/slot-03.json
+          if-no-files-found: warn
+      - name: 'Slot 04 — 19:30 BRT'
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python -u tools/jabesengine/candidates/v95_window_stress.py 3
+      - name: Archive slot 04
+        uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: v95-slot-04
+          path: v95-results/slot-04.json
+          if-no-files-found: warn
+      - name: 'Slot 05 — 19:40 BRT'
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python -u tools/jabesengine/candidates/v95_window_stress.py 4
+      - name: Archive slot 05
+        uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: v95-slot-05
+          path: v95-results/slot-05.json
+          if-no-files-found: warn
+      - name: 'Slot 06 — 19:50 BRT'
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python -u tools/jabesengine/candidates/v95_window_stress.py 5
+      - name: Archive slot 06
+        uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: v95-slot-06
+          path: v95-results/slot-06.json
+          if-no-files-found: warn
+      - name: 'Slot 07 — 20:00 BRT'
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python -u tools/jabesengine/candidates/v95_window_stress.py 6
+      - name: Archive slot 07
+        uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: v95-slot-07
+          path: v95-results/slot-07.json
+          if-no-files-found: warn
+      - name: 'Slot 08 — 20:10 BRT'
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python -u tools/jabesengine/candidates/v95_window_stress.py 7
+      - name: Archive slot 08
+        uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: v95-slot-08
+          path: v95-results/slot-08.json
+          if-no-files-found: warn
+      - name: 'Slot 09 — 20:20 BRT'
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python -u tools/jabesengine/candidates/v95_window_stress.py 8
+      - name: Archive slot 09
+        uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: v95-slot-09
+          path: v95-results/slot-09.json
+          if-no-files-found: warn
+      - name: 'Slot 10 — 20:30 BRT'
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python -u tools/jabesengine/candidates/v95_window_stress.py 9
+      - name: Archive slot 10
+        uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: v95-slot-10
+          path: v95-results/slot-10.json
+          if-no-files-found: warn
+      - name: 'Slot 11 — 20:40 BRT'
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python -u tools/jabesengine/candidates/v95_window_stress.py 10
+      - name: Archive slot 11
+        uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: v95-slot-11
+          path: v95-results/slot-11.json
+          if-no-files-found: warn
+      - name: 'Slot 12 — 20:50 BRT'
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python -u tools/jabesengine/candidates/v95_window_stress.py 11
+      - name: Archive slot 12
+        uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: v95-slot-12
+          path: v95-results/slot-12.json
+          if-no-files-found: warn
+      - name: Final audit all twelve slots
+        if: ${{ !cancelled() }}
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          paths=sorted(pathlib.Path('v95-results').glob('slot-*.json'))
+          rows=[json.loads(p.read_text()) for p in paths]
+          scheduled=[r for r in rows if r['mode']=='scheduled']
+          summary=dict(schema='fastsync-v95-window-summary-v1',plannedSlots=12,recordedSlots=len(scheduled),completedSlots=sum(r['status']=='completed' for r in scheduled),passed=sum(r['counts']['passed'] for r in scheduled),failed=sum(r['counts']['failed'] for r in scheduled),controlledOnly=True,slots=[{k:v for k,v in r.items() if k!='cases'} for r in scheduled])
+          pathlib.Path('v95-summary.json').write_text(json.dumps(summary,indent=2))
+          print('V95_SUMMARY',json.dumps(summary),flush=True)
+          assert summary['completedSlots']==12 and summary['passed']==3648 and summary['failed']==0
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v95-window-final-audit
+          path: |
+            v95-summary.json
+            v95-results/*.json
+          if-no-files-found: warn
