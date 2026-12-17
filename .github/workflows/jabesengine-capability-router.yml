@@ -1,0 +1,21 @@
+name: JABESENGINE automatic capability routing
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-capability-router.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  router:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: fc22df6c6c161fc85aca038d09d2a71be137805e
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python tools/jabesengine/capability_router.py
