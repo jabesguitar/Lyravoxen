@@ -1,0 +1,91 @@
+{
+  "schema": "jabesengine-capability-lock-v18",
+  "policy": {
+    "paidServices": false,
+    "activation": "intent-routed",
+    "alwaysRunning": false,
+    "automaticRegistration": false,
+    "paidFallback": false
+  },
+  "tools": [
+    {
+      "id": "deepseek-harness",
+      "repository": "deepseek-ai/deepseek-harness",
+      "commit": "d87fa15ef2c744cab21b4684eb7bd3d882c36a39",
+      "license": "MIT",
+      "capability": "agent",
+      "gate": "local model endpoint verified first",
+      "stage": "source-reserve"
+    },
+    {
+      "id": "gemlatch",
+      "repository": "DicSeek/gemlatch",
+      "commit": "106f1bb2b1b1b26a49e00682989b3edb8f1af7e8",
+      "license": "GPL-3.0",
+      "capability": "agent",
+      "gate": "official MCP registration and authorized session; no quota evasion",
+      "stage": "source-reserve"
+    },
+    {
+      "id": "chatterbox",
+      "repository": "resemble-ai/chatterbox",
+      "commit": "ab55923c27757c90cfcc407baa57dc25a7d25217",
+      "license": "MIT",
+      "capability": "tts",
+      "gate": "local model and compute; voice rights",
+      "stage": "source-reserve"
+    },
+    {
+      "id": "handy",
+      "repository": "cjpais/Handy",
+      "commit": "da0efb5e43273ce8bd5901362079726b9843d62d",
+      "license": "MIT",
+      "capability": "speech",
+      "gate": "offline ASR; CPU compatible build",
+      "stage": "source-reserve"
+    },
+    {
+      "id": "yt-dlp",
+      "repository": "yt-dlp/yt-dlp",
+      "commit": "484e9d210aa1133f5dd59c27276526089cdf71c2",
+      "license": "Unlicense",
+      "capability": "media",
+      "gate": "authorized downloads only; not iframe fix",
+      "stage": "qualify-cli"
+    },
+    {
+      "id": "superpowers",
+      "repository": "obra/superpowers",
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "license": "MIT",
+      "capability": "engineering",
+      "gate": "review skills, deterministic dispatcher",
+      "stage": "stage-skills"
+    },
+    {
+      "id": "obscura",
+      "repository": "h4ckf0r0day/obscura",
+      "commit": "d72fb83335a206f74f59b50677bbd98b768c837a",
+      "license": "Apache-2.0",
+      "capability": "browser",
+      "gate": "ordinary authorized web tests; no access restriction evasion",
+      "stage": "source-reserve"
+    },
+    {
+      "id": "whisper-cpp",
+      "repository": "ggml-org/whisper.cpp",
+      "commit": "c331e9ca30b539cb5104150cabd654b6d6cd011c",
+      "license": "MIT",
+      "capability": "speech",
+      "gate": "CPU without AVX2 qualification; not singing accuracy",
+      "stage": "qualify-cpu"
+    }
+  ],
+  "infrastructure": {
+    "id": "oracle-cloud",
+    "tier": "Always Free",
+    "url": "https://www.oracle.com/cloud/free/",
+    "stage": "account-and-capacity-not-verified",
+    "paidFallback": false
+  }
+}
