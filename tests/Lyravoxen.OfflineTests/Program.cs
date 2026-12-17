@@ -2264,12 +2264,14 @@ static void TestAiEngineUpdateStagingContracts()
 
 static void TestHuggingFaceTreeIntegrity()
 {
-    var valid = """[
+    var valid = """
+    [
       {"type":"file","path":"config.json","size":128,"oid":"git-sha1-config"},
       {"type":"file","path":"model.safetensors","size":4096,"oid":"git-sha1-object",
        "lfs":{"oid":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":4096}},
       {"type":"directory","path":"nested","size":0}
-    ]""";
+    ]
+    """;
     var files = AiEngineUpdateCatalogService.ParseHuggingFaceTree(valid);
     Assert(files.Count == 2 && !files[0].HasVerifiedLfsDigest &&
            files[1].HasVerifiedLfsDigest && files[1].LfsSha256 == new string('a', 64) &&
