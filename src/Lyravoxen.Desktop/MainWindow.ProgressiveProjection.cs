@@ -103,6 +103,8 @@ public partial class MainWindow
             if (TryPersistCurrentCues())
             {
                 CancelProgressiveProjection();
+                if (GeminiIndicatorLabel is not null) GeminiIndicatorLabel.Text = "100%";
+                if (GeminiProgressBar is not null) GeminiProgressBar.Visibility = System.Windows.Visibility.Hidden;
                 ResetLyricsEditorDraftFromCurrentVideo();
                 RefreshCueList();
                 _lastAutomaticCue = -1;
