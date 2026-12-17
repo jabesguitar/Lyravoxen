@@ -5694,6 +5694,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
 
     private void EndPlayback(string status)
     {
+        CancelProgressiveProjection();
         if (_playbackEnded) return;
         ClearPendingOnlineNext();
         ClearPendingPreparedLocalNext();
