@@ -1,0 +1,68 @@
+name: V85 real Portuguese singing phonetic diagnostic
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/candidates/v85_phonetic_benchmark.py','.github/workflows/jabesengine-v85-phonetic.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: v85-phonetic-lab
+  cancel-in-progress: false
+jobs:
+  phonetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Prepare isolated CPU runtime
+        run: |
+          python -m pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r tools/jabesengine/candidates/fastsync-runtime-base.txt whisperx==3.3.4 transformers==4.51.3 psutil
+          python -m pip check
+          python -c "import torch, whisperx; assert torch.version.cuda is None"
+      - name: Prepare verified recording and model
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/v85/models" evidence
+          curl --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 60 --max-filesize 20000000 --output "$RUNNER_TEMP/v85/3-v.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/003..-Plena-Paz.mp3'
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/jabesguitar/Lyravoxen/actions/artifacts/17143753544/zip -o v56.zip
+          echo '9fa44ca9111d771024e84bf9c052b04e14ac47cc4697506ea72f1806f322b02f  v56.zip' | sha256sum -c -
+          unzip -q v56.zip -d evidence
+          python - "$RUNNER_TEMP/v85/models" <<'PY'
+          import hashlib,pathlib,sys
+          from huggingface_hub import snapshot_download
+          root=pathlib.Path(sys.argv[1])
+          model="jonatasgrosman/wav2vec2-large-xlsr-53-portuguese"
+          revision="634ac655299bcdc46c83bc01da9bab52d2987e4f"
+          p=pathlib.Path(snapshot_download(model,revision=revision,cache_dir=root,allow_patterns=["config.json","preprocessor_config.json","vocab.json","special_tokens_map.json","tokenizer_config.json","pytorch_model.bin"],max_workers=2))
+          with (p/"pytorch_model.bin").open("rb") as f:
+              assert hashlib.file_digest(f,"sha256").hexdigest()=="c244caf8395a0c333bdc877e7b62ce5efea12ad8cfec0851c0fe6efb844b834e"
+          refs=root/("models--"+model.replace("/","--"))/"refs"
+          refs.mkdir(parents=True,exist_ok=True)
+          (refs/"main").write_text(revision,encoding="utf-8")
+          PY
+          python tools/whisperx-aligner/verify_model.py --model-dir "$RUNNER_TEMP/v85/models" --offline --hash-model-files --worker-script tools/whisperx-aligner/align.py --manifest-output "$RUNNER_TEMP/v85/attestation.json"
+      - name: Execute phonetic inference and negative control
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: python -u tools/jabesengine/candidates/v85_phonetic_benchmark.py "$RUNNER_TEMP/v85" evidence/v56-real-acceptance.json "$(command -v ffmpeg)"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v85-phonetic-diagnostic
+          path: v85-phonetic.json
+          if-no-files-found: warn
