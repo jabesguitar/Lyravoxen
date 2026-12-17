@@ -4,6 +4,8 @@ from upstream_inventory import fetch
 TOPICS={
  "harmony": ["cover song identification chroma", "music chord alignment", "audio music structure alignment"],
  "lyrics": ["singing lyrics alignment CTC", "music forced alignment"],
+ "neural_separation": ["music source separation ONNX CPU", "MDX-Net vocal separation", "RoFormer music source separation"],
+ "independent_lyrics": ["lyrics alignment manual annotations dataset Portuguese", "singing voice word timestamps human annotation"],
  "engineering": ["Qwen audio music understanding", "music information retrieval"],
 }
 def discover(topic,request=fetch):

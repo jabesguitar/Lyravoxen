@@ -3,8 +3,9 @@
   "scope": "laboratory only",
   "baseline": {
     "run": 50120898743,
+    "complementRun": 50124301710,
     "positive": 188,
-    "correct": 152,
+    "correct": 156,
     "wrong": 0,
     "falseAccepts": 0
   },
@@ -49,9 +50,14 @@
     },
     {
       "id": "hdemucs-high-musdb",
-      "state": "benchmark_requested",
+      "state": "lab_incremental_gain_verified",
       "source": "https://docs.pytorch.org/audio/stable/generated/torchaudio.pipelines.HDEMUCS_HIGH_MUSDB.html",
-      "productionEnabled": false
+      "productionEnabled": false,
+      "run": 50124301710,
+      "incrementalGain": 4,
+      "positiveRemainingTested": 36,
+      "wrong": 0,
+      "falseAccepts": 0
     },
     {
       "id": "bs-roformer",
@@ -61,6 +67,20 @@
     {
       "id": "mel-band-roformer",
       "state": "research_only",
+      "productionEnabled": false
+    },
+    {
+      "id": "hdemucs-plus-vocal-residual",
+      "state": "runtime_verified_no_incremental_gain",
+      "run": 50124301710,
+      "incrementalGain": 0,
+      "productionEnabled": false
+    },
+    {
+      "id": "mdx-net-onnx",
+      "state": "research_only",
+      "source": "https://github.com/nomadkaraoke/python-audio-separator",
+      "licenseReview": "exact model origin/license and checksum required",
       "productionEnabled": false
     }
   ],

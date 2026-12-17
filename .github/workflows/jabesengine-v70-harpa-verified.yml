@@ -1,0 +1,45 @@
+name: V70 Harpa frozen evidence and complementary Demucs
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/candidates/v70_harpa_verified.py','.github/workflows/jabesengine-v70-harpa-verified.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  harpa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+      TORCH_FORCE_WEIGHTS_ONLY_LOAD: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - run: python -m pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Verify original source identities and per-window receipts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mkdir evidence
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/jabesguitar/Lyravoxen/actions/artifacts/17143753544/zip -o v56.zip
+          echo '9fa44ca9111d771024e84bf9c052b04e14ac47cc4697506ea72f1806f322b02f  v56.zip' | sha256sum -c -
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/jabesguitar/Lyravoxen/actions/artifacts/17146385420/zip -o v58.zip
+          echo '9f7f85e5db642912279262b6bcdcf0ab9fd9531f4b20ad0ffd80ad0e2d0fa1a2  v58.zip' | sha256sum -c -
+          unzip -q v56.zip -d evidence
+          unzip -q v58.zip -d evidence
+      - run: python -u tools/jabesengine/candidates/v70_harpa_verified.py "$RUNNER_TEMP/v70" evidence
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v70-harpa-evidence
+          path: v70-harpa.json
+          if-no-files-found: warn

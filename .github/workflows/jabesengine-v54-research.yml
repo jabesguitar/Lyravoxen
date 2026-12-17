@@ -7,7 +7,7 @@ on:
     inputs:
       topic:
         type: choice
-        options: [harmony, lyrics, engineering]
+        options: [harmony, lyrics, engineering, neural_separation, independent_lyrics]
         default: harmony
 permissions:
   contents: read
@@ -29,10 +29,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TOPIC: ${{ inputs.topic || 'harmony' }}
-        run: python tools/jabesengine/research_discovery.py --topic "$TOPIC" --check --output research-leads.json
+        run: |
+          set -e
+          mkdir -p research
+          for topic in "$TOPIC" neural_separation independent_lyrics; do
+            test -f "research/$topic.json" && continue
+            python tools/jabesengine/research_discovery.py --topic "$topic" --check --output "research/$topic.json"
+          done
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: research-leads
-          path: research-leads.json
+          path: research/*.json
           if-no-files-found: warn
