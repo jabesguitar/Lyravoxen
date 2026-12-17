@@ -1,0 +1,88 @@
+name: V44 complementary audio and video evidence integration
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v44-audiovisual.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v44-audiovisual
+  cancel-in-progress: false
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install numpy==2.2.6 scipy==1.15.3
+      - name: Real musical audio with original diagnostic caption controls
+        run: |
+          curl --fail --location --max-time 45 --max-filesize 20000000 --output "$RUNNER_TEMP/harpa.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2022/11/107.Firme-nas-Promessas-playback.mp3'
+          python - <<'PY'
+          import os,pathlib,sys,hashlib,json,subprocess,copy,time
+          import numpy as np
+          from scipy.io import wavfile
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from blind_phrase_draft import propose
+          from audiovisual_review_evidence import compare_visual
+          from private_pair_batch import digest
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          source=root/"reference.wav";target=root/"target.wav"
+          subprocess.run(["ffmpeg","-nostdin","-v","error","-i",str(root/"harpa.mp3"),"-t","30","-ac","1","-ar","22050","-c:a","pcm_s16le",str(source)],check=True)
+          sr,pcm=wavfile.read(source);assert sr==22050 and len(pcm)==sr*30 and pcm.dtype==np.int16
+          wavfile.write(target,sr,np.r_[np.zeros(2*sr,np.int16),pcm])
+          # These labels and intervals are original test markers, not song lyrics.
+          canonical=[dict(line_id=str(i),text=text) for i,text in enumerate(("Primeira verificação","Segunda verificação","Primeira verificação"))]
+          intervals=[dict(line_id=str(i),start=a,end=a+1) for i,a in enumerate((6,13,20))]
+          refid="V44REF00001";targetid="V44TGT00001"
+          refanno=root/"reference.json";refanno.write_text(json.dumps(dict(recording_id=refid,annotator_id="controlled-marker",lines=intervals)))
+          ref=dict(video_id=refid,wav=source.name,sha256=digest(source),annotations=refanno.name,annotations_sha256=digest(refanno))
+          item=dict(video_id=targetid,wav=target.name,sha256=digest(target))
+          started=time.perf_counter();receipt=propose(root,dict(pair_id="v44-control",reference=ref,target=item));frozen=copy.deepcopy(receipt)
+          print("V44_AUDIO_VISUAL_ACOUSTIC",json.dumps(dict(proposed=receipt["proposed"],total=receipt["total"])))
+          assert receipt["proposed"]==3
+          def stamp(t):
+              ms=round(t*1000);return f"{ms//3600000:02}:{ms//60000%60:02}:{ms//1000%60:02},{ms%1000:03}"
+          def video(name,texts,delta=0,audio=target):
+              sub=root/(name+".srt")
+              sub.write_text("\n\n".join(f"{i+1}\n{stamp(row['start']+2+delta)} --> {stamp(row['end']+2+delta)}\n{text}" for i,(row,text) in enumerate(zip(intervals,texts)))+"\n",encoding="utf-8")
+              dest=root/(name+".mkv")
+              seconds=wavfile.read(audio)[1].shape[0]/sr
+              subprocess.run(["ffmpeg","-nostdin","-v","error","-f","lavfi","-i",f"color=c=black:s=320x180:r=8:d={seconds}","-i",str(audio),"-i",str(sub),"-map","0:v","-map","1:a","-map","2:s","-c:v","libx264","-c:a","pcm_s16le","-c:s","srt",str(dest)],check=True)
+              return dest
+          texts=[c["text"] for c in canonical];rows=[]
+          for name,labels,offset in [("agree",texts,0),("clock_conflict",texts,.75),("wrong_order",texts[::-1][:1]+["Texto diferente"]+texts[-1:],0),("missing_repetition",texts[:2],0)]:
+              p=video(name,labels,offset)
+              x=compare_visual(root,receipt,canonical,p.name,digest(p),item,stream=2)
+              ok=(x["corroborated"]==3 and x["corroboratedPrefix"]==3) if name=="agree" else (x["conflicts"]==3 and x["corroborated"]==0) if name=="clock_conflict" else not x["sequenceConfirmed"] and x["corroborated"]==0
+              rows.append(dict(case=name,passed=bool(ok),**x))
+              assert receipt==frozen and not x["automaticProjection"]
+          # Same length, different audio: binding must reject before OCR.
+          altered=root/"altered.wav";wavfile.write(altered,sr,-wavfile.read(target)[1])
+          p=video("other_audio",texts,audio=altered)
+          try:compare_visual(root,receipt,canonical,p.name,digest(p),item,stream=2);rejected=False
+          except ValueError as e:rejected=str(e)=="video audio differs"
+          rows.append(dict(case="audio_identity_conflict",passed=rejected))
+          report=dict(tests=len(rows),passed=sum(r["passed"] for r in rows),realMusicalAudio=True,controlledDiagnosticCaptions=True,realLyricsVerified=False,existingAcousticReceiptUnchanged=receipt==frozen,automaticProjection=False,seconds=time.perf_counter()-started,rows=rows)
+          pathlib.Path("v44-audiovisual.json").write_text(json.dumps(report,allow_nan=False))
+          print("V44_AUDIO_VISUAL",json.dumps({k:v for k,v in report.items() if k!="rows"}))
+          assert all(r["passed"] for r in rows)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v44-audiovisual
+          path: v44-audiovisual.json
+          if-no-files-found: warn
