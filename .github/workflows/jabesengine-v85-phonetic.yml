@@ -60,7 +60,15 @@ jobs:
         env:
           HF_HUB_OFFLINE: '1'
           TRANSFORMERS_OFFLINE: '1'
-        run: python -u tools/jabesengine/candidates/v85_phonetic_benchmark.py "$RUNNER_TEMP/v85" evidence/v56-real-acceptance.json "$(command -v ffmpeg)"
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/v85/bin"
+          bundled="$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')"
+          test -f "$bundled" && test -x "$bundled"
+          ln -sf "$bundled" "$RUNNER_TEMP/v85/bin/ffmpeg"
+          export PATH="$RUNNER_TEMP/v85/bin:$PATH"
+          ffmpeg -version
+          python -u tools/jabesengine/candidates/v85_phonetic_benchmark.py "$RUNNER_TEMP/v85" evidence/v56-real-acceptance.json "$RUNNER_TEMP/v85/bin/ffmpeg"
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
