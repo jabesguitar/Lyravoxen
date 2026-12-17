@@ -1,0 +1,177 @@
+name: JABESENGINE V23 anchor-guided gap evidence
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v23-anchor-guided-gaps.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: jabesengine-v23-anchor-guided-gaps
+  cancel-in-progress: false
+jobs:
+  gap:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49883512048
+          artifact-ids: 17039266689
+          path: prior
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50062833688
+          artifact-ids: 17120956981
+          path: evidence
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - run: python tests/gospel_ptbr_pair.py "$RUNNER_TEMP/ptbr"
+      - name: Predict local clock from agreeing anchors and verify withheld audio
+        run: |
+          python - <<'PY'
+          import os,json,pathlib,wave,time,math
+          import numpy as np
+          from scipy import signal
+          folder=pathlib.Path(os.environ["RUNNER_TEMP"])/"ptbr"
+          def load(root,name):
+              p=list(pathlib.Path(root).rglob(name));assert len(p)==1
+              return json.loads(p[0].read_text())
+          prior=load("prior","ptbr-coverage-report.json")
+          baseline=load("evidence","v23-prefix-baseline.json")
+          assert prior["variant"]=="published-pair" and prior["lines"]==39 and prior["mapped"]==20
+          assert baseline["lane"]=="baseline" and baseline["wrong"]==0 and baseline["mapped"]==20
+          assert [r["line"] for r in prior["rows"]]==list(range(1,40))
+          assert [r["ordinal"] for r in baseline["rows"]]==list(range(1,40))
+          rate=22050;hop=441;step=.1
+          def read(role):
+              with wave.open(str(folder/(role+".wav")),"rb") as f:
+                  assert f.getframerate()==rate and f.getnchannels()==1 and f.getsampwidth()==2
+                  assert 0<f.getnframes()<=rate*600
+                  return np.frombuffer(f.readframes(f.getnframes()),dtype="<i2").astype(np.float32)/32768.
+          def features(x):
+              freq,_,z=signal.stft(x,fs=rate,nperseg=4096,noverlap=4096-hop,boundary="zeros",padded=True)
+              mag=np.abs(z).astype(np.float32)
+              active=(freq>=65)&(freq<=2200)
+              midi=np.rint(69+12*np.log2(freq[active]/440)).astype(int)%12
+              chroma=np.stack([np.sqrt(mag[active][midi==k]).sum(axis=0) for k in range(12)])
+              bands=[40,160,400,1000,2500,6000,11000]
+              energy=np.stack([np.log1p(1000*np.sqrt(np.mean(mag[(freq>=a)&(freq<b)]**2,axis=0))) for a,b in zip(bands,bands[1:])])
+              onset=np.maximum(0,np.diff(energy,axis=1,prepend=energy[:,:1]))
+              n=chroma.shape[1]//5
+              c=chroma[:,:n*5].reshape(12,n,5).mean(axis=2).T
+              o=onset[:,:n*5].reshape(6,n,5).max(axis=2).T
+              norm=np.linalg.norm(c,axis=1,keepdims=True)
+              c=np.divide(c,norm,out=np.zeros_like(c),where=norm>1e-6)
+              o=np.minimum(o/np.maximum(np.percentile(o,90,axis=0),1e-4),4)
+              return c,o
+          def score(src,dst,idx,shift):
+              if len(idx)<8:return None
+              j=idx+shift
+              if min(j)<0 or max(j)>=len(dst[0]):return None
+              c,o=src;d,p=dst
+              h=float(np.mean(np.sum(c[idx]*d[j],axis=1)))
+              x=o[idx].ravel();y=p[j].ravel();x=x-x.mean();y=y-y.mean()
+              den=np.linalg.norm(x)*np.linalg.norm(y)
+              return (h,float(x@y/den)) if den>1e-8 else None
+          anchors=[]
+          for p,v in zip(prior["rows"],baseline["rows"]):
+              if v["mapped"] is not None and p["targetStart"] is not None:
+                  anchors.append((p["sourceStart"],v["mapped"][0]-p["sourceStart"],p["line"],v["mapped"]))
+          start_time=time.perf_counter()
+          vocal=read("vocal");backing=read("instrumental")
+          src=features(vocal)
+          def run(lane,target):
+              dst=features(target);rows=[];gaps=[]
+              for p in prior["rows"]:
+                  if p["targetStart"] is not None:continue
+                  a,b=p["sourceStart"],p["sourceEnd"];i=p["line"]
+                  row=dict(line=i,sourceStart=a,sourceEnd=b,status="no_consensus")
+                  if not math.isfinite(a) or not math.isfinite(b) or not 0<=a<b:
+                      rows.append(row);continue
+                  # Predict from other phrases only; the missing phrase is never used to choose the clock.
+                  neighbors=sorted((x for x in anchors if abs(x[0]-a)<=45),key=lambda x:abs(x[0]-a))[:3]
+                  if len(neighbors)<2 or max(x[1] for x in neighbors)-min(x[1] for x in neighbors)>.15:
+                      rows.append(row);continue
+                  offset=float(np.median([x[1] for x in neighbors]));pred=int(round(offset/step))
+                  row.update(anchors=[x[2] for x in neighbors],predictedOffset=offset)
+                  begin=int(np.ceil(a/step));end=int(np.floor(b/step))
+                  held=np.arange(begin,end)
+                  if begin<0 or end>len(src[0]) or len(held)<8:
+                      row["status"]="short_or_outside";rows.append(row);continue
+                  # Select within +/- 0.2 s using disjoint context, with 0.3 s guard.
+                  train=np.r_[np.arange(max(0,begin-83),max(0,begin-3)),np.arange(min(len(src[0]),end+3),min(len(src[0]),end+83))]
+                  if len(train)<60:
+                      row["status"]="insufficient_context";rows.append(row);continue
+                  choices=[]
+                  for k in range(pred-2,pred+3):
+                      s=score(src,dst,train,k)
+                      if s is not None:choices.append((.65*s[0]+.35*s[1],k,s))
+                  if not choices:
+                      row["status"]="no_context";rows.append(row);continue
+                  _,k,training=max(choices)
+                  hold=score(src,dst,held,k)
+                  row.update(train=training,held=hold,refinedOffset=k*step)
+                  # Retain acoustic thresholds from the previous hypothesis.
+                  # Clock consensus is additional evidence, not human truth.
+                  if hold is None or min(training[0],hold[0])<.78 or min(training[1],hold[1])<.25:
+                      row["status"]="local_evidence_rejected";rows.append(row);continue
+                  # A distant alternative with comparable context and held-out scores is ambiguous.
+                  alternatives=[]
+                  for k2 in range(pred-30,pred+31):
+                      if abs(k2-k)<10:continue
+                      s=score(src,dst,train,k2);h=score(src,dst,held,k2)
+                      if s is not None and h is not None and min(s[0],h[0])>=.78 and min(s[1],h[1])>=.25:
+                          alternatives.append(k2*step)
+                  if alternatives:
+                      row.update(status="ambiguous",rivals=alternatives);rows.append(row);continue
+                  ta,tb=a+k*step,b+k*step
+                  prev=next((x for x in reversed(prior["rows"][:i-1]) if x["targetEnd"] is not None),None)
+                  nxt=next((x for x in prior["rows"][i:] if x["targetStart"] is not None),None)
+                  if ta<0 or tb>len(target)/rate or (prev and ta<prev["targetEnd"]) or (nxt and tb>nxt["targetStart"]):
+                      row["status"]="sequence_conflict";rows.append(row);continue
+                  row.update(status="candidate",mapped=[ta,tb]);rows.append(row);gaps.append(row)
+              bad=set()
+              for i,x in enumerate(gaps):
+                  for y in gaps[i+1:]:
+                      if y["mapped"][0]<x["mapped"][1]:bad.update((x["line"],y["line"]))
+              for x in gaps:
+                  if x["line"] in bad:x["status"]="sequence_conflict";x.pop("mapped")
+              new={r["line"]:r["mapped"] for r in rows if r["status"]=="candidate"}
+              # Never fill across a hole and never authorize projection from these diagnostics.
+              mapped={v["ordinal"]:v["mapped"] for v in baseline["rows"] if v["mapped"] is not None} if lane=="original" else {}
+              mapped.update(new);prefix=0;last=-1
+              for i in range(1,40):
+                  if i not in mapped or mapped[i][0]<last:break
+                  prefix=i;last=mapped[i][1]
+              counts={}
+              for row in rows:counts[row["status"]]=counts.get(row["status"],0)+1
+              report=dict(lane=lane,attempted=len(rows),newCandidates=len(new),combinedCandidates=len(mapped),prefix=prefix,reasons=counts,automaticProjection=False,independentLyricGroundTruth=False,elapsedSeconds=time.perf_counter()-start_time,rows=rows)
+              print("V23_ANCHOR_GAPS",json.dumps({k:v for k,v in report.items() if k!="rows"}))
+              pathlib.Path("anchor-gaps-"+lane+".json").write_text(json.dumps(report,allow_nan=False))
+              return report
+          original=run("original",backing)
+          negative=run("reverse",backing[::-1].copy())
+          silence=run("silence",np.zeros_like(backing))
+          passed=original["prefix"]>0 and original["newCandidates"]>0 and negative["newCandidates"]==0 and silence["newCandidates"]==0
+          raise SystemExit(0 if passed else 1)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v23-anchor-guided-gaps
+          path: anchor-gaps-*.json
+          if-no-files-found: warn
