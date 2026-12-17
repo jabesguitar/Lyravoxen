@@ -89,9 +89,13 @@ jobs:
           clock=time.perf_counter
           model=WhisperModel(str(root/"model"),device="cpu",compute_type="int8",cpu_threads=4,num_workers=1,local_files_only=True)
           started=clock()
+          # Feed explicit 16 kHz float PCM to avoid PyAV API incompatibility.
+          decoded=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(root/"vocal.mp3"),"-f","f32le","-ac","1","-ar","16000","-"])
+          vocal_pcm=np.frombuffer(decoded,dtype="<f4").copy()
+          assert 0<len(vocal_pcm)<=600*16000 and np.isfinite(vocal_pcm).all()
           def recognize(beam):
               start=clock();words=[]
-              segs,info=model.transcribe(str(root/"vocal.mp3"),language="pt",beam_size=beam,temperature=0.,word_timestamps=True,vad_filter=False,condition_on_previous_text=False)
+              segs,info=model.transcribe(vocal_pcm,language="pt",beam_size=beam,temperature=0.,word_timestamps=True,vad_filter=False,condition_on_previous_text=False)
               for seg in segs:
                   for w in seg.words or []:
                       for token in tokens(w.word):
