@@ -1,0 +1,134 @@
+name: V32 neural separation and real instrumental prefix
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v32-neural-separation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v32-neural-separation
+  cancel-in-progress: false
+jobs:
+  separator:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 0d4f912c39c131aa4b1b0ca2d2e24b40c6ee05b2
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install bounded CPU inference and numerical dependencies
+        run: python -m pip install onnxruntime==1.22.1 numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - name: Fetch real recording pairs and verify pinned model bytes
+        run: |
+          python tests/gospel_ptbr_pair.py "$RUNNER_TEMP/balada"
+          python tests/gospel_real_pair.py "$RUNNER_TEMP/stems"
+          curl --fail --location --max-time 120 --max-filesize 80000000 --output "$RUNNER_TEMP/vocft.onnx" https://huggingface.co/Anjok/model-repo/resolve/048ddcf9a0db28453d71943c1e18a1e25291a642/UVR-MDX-NET-Voc_FT.onnx
+          echo "534b2070fcc7df514b13ef660dc8cbb328679c2374d04354a5c42bb14ecce111  $RUNNER_TEMP/vocft.onnx" | sha256sum -c -
+      - name: Run UVR neural vocals separation and compare acoustic correspondence on actual recordings
+        run: |
+          python - <<'PY'
+          import os,sys,pathlib,json,math,time,wave,subprocess
+          import numpy as np
+          import onnxruntime as ort
+          import imageio_ffmpeg
+          from scipy import signal
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from shared_backing_matcher import prepare,SharedBackingMatcher
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          sr=44100;fft=7680;hop=1024;bins=3072;frames=256;chunk=(frames-1)*hop
+          win=np.hanning(fft+1)[:-1].astype(np.float32)
+          opts=ort.SessionOptions();opts.intra_op_num_threads=4;opts.inter_op_num_threads=1
+          sess=ort.InferenceSession(str(root/"vocft.onnx"),sess_options=opts,providers=["CPUExecutionProvider"])
+          assert sess.get_providers()==["CPUExecutionProvider"]
+          name=sess.get_inputs()[0].name
+          def read(path,seconds=90):
+              raw=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(path),"-t",str(seconds),"-f","f32le","-ac","2","-ar",str(sr),"-"])
+              x=np.frombuffer(raw,dtype="<f4").reshape(-1,2).T.copy()
+              assert 0<x.shape[1]<=seconds*sr and np.isfinite(x).all()
+              return x
+          def infer(x):
+              p=np.pad(x,((0,0),(fft//2,fft//2)),mode="reflect")
+              data=np.lib.stride_tricks.sliding_window_view(p,fft,axis=1)[:,::hop,:]
+              assert data.shape==(2,frames,fft)
+              spec=np.fft.rfft(data*win,axis=-1).transpose(0,2,1)
+              feat=np.stack([spec[0].real,spec[0].imag,spec[1].real,spec[1].imag])[:,:bins,:].astype(np.float32)
+              y=sess.run(None,{name:feat[None]})[0][0]
+              assert y.shape==(4,bins,frames) and np.isfinite(y).all()
+              z=np.stack([y[0]+1j*y[1],y[2]+1j*y[3]])
+              z=np.pad(z,((0,0),(0,fft//2+1-bins),(0,0)))
+              blocks=np.fft.irfft(z.transpose(0,2,1),n=fft,axis=-1).astype(np.float32)*win
+              out=np.zeros((2,chunk+fft),np.float32);den=np.zeros(chunk+fft,np.float32)
+              for i in range(frames):
+                  a=i*hop;out[:,a:a+fft]+=blocks[:,i,:];den[a:a+fft]+=win**2
+              out/=np.maximum(den,1e-8)
+              return out[:,fft//2:fft//2+chunk]
+          def separate(x):
+              # Overlap and crossfade independently inferred chunks; preserve sample clock.
+              step=chunk//2;pad=np.pad(x,((0,0),(step,step+chunk)),mode="constant")
+              out=np.zeros_like(pad);den=np.zeros(pad.shape[1],np.float32)
+              blend=np.hanning(chunk+1)[:-1].astype(np.float32)
+              count=0;t=time.perf_counter()
+              for a in range(0,x.shape[1]+step,step):
+                  y=infer(pad[:,a:a+chunk]);out[:,a:a+chunk]+=y*blend;den[a:a+chunk]+=blend;count+=1
+              vocal=(out/np.maximum(den,1e-8))[:,step:step+x.shape[1]]
+              backing=x-1.021*vocal
+              assert vocal.shape==backing.shape==x.shape and np.isfinite(backing).all()
+              return vocal,backing,time.perf_counter()-t,count
+          def mono4410(x):return prepare(signal.resample_poly(x.mean(axis=0),1,2),22050)
+          def sisdr(pred,truth):
+              a=pred.ravel().astype(np.float64);b=truth.ravel().astype(np.float64)
+              a-=a.mean();b-=b.mean();scaled=b*np.dot(a,b)/max(np.dot(b,b),1e-12)
+              return float(10*np.log10(max(np.dot(scaled,scaled),1e-12)/max(np.dot(a-scaled,a-scaled),1e-12)))
+          # Real independently supplied stems provide a quantitative separator control.
+          g=read(root/"stems/guitar.wav",30);v=read(root/"stems/vocal.wav",30)
+          n=min(g.shape[1],v.shape[1]);g=g[:,:n];v=v[:,:n];mix=g+v
+          vv,gg,seconds,chunks=separate(mix)
+          ctrl=dict(vocalBeforeDb=sisdr(mix,v),vocalAfterDb=sisdr(vv,v),backingBeforeDb=sisdr(mix,g),backingAfterDb=sisdr(gg,g),seconds=seconds,chunks=chunks)
+          print("V32_SEPARATOR_CONTROL",json.dumps(ctrl))
+          # The Portuguese recordings may differ in arrangement; no target annotations used.
+          vocal=read(root/"balada/vocal.mp3");target=read(root/"balada/instrumental.mp3")
+          extracted,backing,sep_time,sep_chunks=separate(vocal)
+          src=mono4410(vocal);sep=mono4410(backing);dst=mono4410(target);rate=4410
+          timing=json.loads((root/"balada/timing.json").read_text())
+          phrases=[(min(w["t"] for w in l),max(w["t"]+w["d"] for w in l)) for s in timing["stanzas"] for l in s["lines"] if l]
+          phrases=[x for x in phrases if x[1]<=85];assert len(phrases)>=6
+          def measure(lane,ref,tgt,expected=None,negative=False):
+              matcher=SharedBackingMatcher(tgt);rows=[];t=time.perf_counter();prefix=0;wrong=0
+              for i,(a,b) in enumerate(phrases,1):
+                  start=max(0,min(a,len(ref)/rate-6));end=max(start,min(len(ref)/rate-6,b-6))
+                  points=sorted(set([start,end]+list(np.arange(start,end,3.))))
+                  hits=[matcher.match(ref,float(x)) for x in points]
+                  offsets=[m["playbackStart"]-m["referenceStart"] for m in hits if m]
+                  mapped=None
+                  if offsets and len(offsets)==len(hits) and max(offsets)-min(offsets)<=.025 and points[-1]+6>=b:
+                      off=float(np.median(offsets));mapped=[a+off,b+off]
+                      if negative or expected is not None and abs(off-expected)>.025:wrong+=1
+                      if prefix==i-1:prefix=i
+                  rows.append(dict(ordinal=i,mapped=mapped))
+              result=dict(lane=lane,attempted=len(rows),mapped=sum(x["mapped"] is not None for x in rows),prefix=prefix,wrong=wrong,seconds=time.perf_counter()-t,rows=rows)
+              print("V32_NEURAL_TRANSFER",json.dumps({k:v for k,v in result.items() if k!="rows"}))
+              return result
+          results=[measure("raw",src,dst),measure("separated_backing",sep,dst),measure("separated_delay",sep,np.r_[np.zeros(2*rate),dst]),measure("known_delay",sep,np.r_[np.zeros(2*rate),sep],2),measure("reverse",sep,dst[::-1].copy(),negative=True),measure("silence",sep,np.zeros_like(dst),negative=True)]
+          a={x["ordinal"]:x["mapped"] for x in results[1]["rows"] if x["mapped"]};b={x["ordinal"]:x["mapped"] for x in results[2]["rows"] if x["mapped"]}
+          errs=[max(abs(b[k][j]-a[k][j]-2) for j in (0,1)) for k in a.keys()&b.keys()]
+          report=dict(model="UVR-MDX-NET-Voc_FT",attribution="Ultimate Vocal Remover / Anjok07 and aufr33",modelSha256="534b2070fcc7df514b13ef660dc8cbb328679c2374d04354a5c42bb14ecce111",localCPU=True,actualNeuralInference=True,control=ctrl,separationSeconds=sep_time,separationChunks=sep_chunks,relativePairs=len(errs),maxRelativeError=max(errs) if errs else None,automaticProjection=False,independentLyricTruth=False,results=results)
+          pathlib.Path("v32-neural.json").write_text(json.dumps(report,allow_nan=False))
+          # A good separator alone does not establish timing; preserve failures.
+          passed=ctrl["vocalAfterDb"]>ctrl["vocalBeforeDb"] and ctrl["backingAfterDb"]>ctrl["backingBeforeDb"] and results[1]["prefix"]>0 and len(errs)>0 and max(errs)<=.025 and all(x["wrong"]==0 for x in results)
+          raise SystemExit(0 if passed else 1)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v32-neural-separation
+          path: v32-neural.json
+          if-no-files-found: warn
