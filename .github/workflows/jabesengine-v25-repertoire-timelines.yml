@@ -1,0 +1,128 @@
+name: JABESENGINE V25 real gospel lyric timeline repertoire
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v25-repertoire-timelines.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jabesengine-v25-repertoire-timelines
+  cancel-in-progress: false
+jobs:
+  repertoire:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: af0c059e7fcd3a9d3ad445a59c80d5894e125d7b
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Measure actual catalogue timelines using product parser, identity and projection code
+        shell: bash
+        run: |
+          cd tests/Lyravoxen.TimelineTests
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("Program.cs");s=p.read_text();anchor='if (args.Length == 4 && args[0] == "--basic-pitch-client-smoke")'
+          assert s.count(anchor)==1
+          p.write_text(s.replace(anchor,'if (args.Length == 1 && args[0] == "--repertoire-timelines") { Environment.ExitCode=await RepertoireTimelineLab.Run(); return; }\n\n'+anchor))
+          PY
+          cat > RepertoireTimelineLab.cs <<'CS'
+          using System.Text.Json;
+          using System.Net;
+          using Lyravoxen.Models;
+          using Lyravoxen.Services;
+          internal static class RepertoireTimelineLab
+          {
+              public static async Task<int> Run()
+              {
+                  // Operator cohorts, not asserted release dates or streaming rankings.
+                  // Mix known repertoire with exploratory album tracks; unknown popularity remains unknown.
+                  (string Artist,string Title,string Cohort)[] tasks = {
+                      ("Shirley Carvalhaes","Nossa Canção","classic"),("Shirley Carvalhaes","Asas do Vento","classic"),("Shirley Carvalhaes","Passar pela Moenda","classic"),("Shirley Carvalhaes","Mar Bravio","classic"),
+                      ("Mara Lima","Além da Medicina","classic"),("Mara Lima","Palavra Verdadeira","classic"),("Álvaro Tito","Não Há Barreiras","classic"),("Álvaro Tito","O Vale de Jaboque","classic"),
+                      ("Sérgio Lopes","O Amigo","classic"),("Sérgio Lopes","Entre Nós Outra Vez","classic"),("Armando Filho","Quero Que Valorize","classic"),("Mattos Nascimento","Quer Vitória","classic"),
+                      ("Cassiane","Com Muito Louvor","1990-2009"),("Cassiane","Caminho Certo","1990-2009"),("Cassiane","Para Sempre","1990-2009"),("Aline Barros","Ressuscita-me","1990-2009"),("Aline Barros","Caminho de Milagres","1990-2009"),
+                      ("Fernanda Brum","Espírito Santo","1990-2009"),("Fernanda Brum","Tu És Deus","1990-2009"),("Lauriete","Palavras","1990-2009"),("Rose Nascimento","Fiel Toda Vida","1990-2009"),
+                      ("Kleber Lucas","Meu Alvo","1990-2009"),("Regis Danese","Faz um Milagre em Mim","1990-2009"),("Damares","Sabor de Mel","1990-2009"),
+                      ("Anderson Freire","Raridade","2010-2019"),("Anderson Freire","Imperfeito","2010-2019"),("Anderson Freire","Imensidão","2010-2019"),("Anderson Freire","Canção do Céu","2010-2019"),
+                      ("Bruna Karla","Advogado Fiel","2010-2019"),("Fernandinho","Uma Nova História","2010-2019"),("Gabriela Rocha","Lugar Secreto","2010-2019"),("Midian Lima","Jó","2010-2019"),
+                      ("Isadora Pompeo","Bênçãos Que Não Têm Fim","2020-2026"),("Isadora Pompeo","Hey Pai","2020-2026"),("Maria Marçal","Deixa","2020-2026"),("Maria Marçal","Por Me Amar","2020-2026"),("Maria Marçal","Então Profetiza","2020-2026"),
+                      ("Julliany Souza","Quem É Esse?","2020-2026"),("Julliany Souza","Lindo Momento","2020-2026"),("Julliany Souza","A Cristo Seja a Glória","2020-2026"),("Valesca Mayssa","Dias de Guerra","2020-2026"),("Elaine Martins","O Senhor Vai à Frente","2020-2026")
+                  };
+                  using var http=new HttpClient{Timeout=TimeSpan.FromSeconds(15)};
+                  http.DefaultRequestHeaders.UserAgent.ParseAdd("Lyravoxen-RepertoireLab/25.0");
+                  var results=new List<object>();int synced=0,plain=0,none=0,ambiguous=0,errors=0,blocks=0,guardFailures=0,invalidTimeline=0,successfulQueries=0,providerMismatch=0;
+                  var watch=System.Diagnostics.Stopwatch.StartNew();
+                  foreach(var task in tasks)
+                  {
+                      try {
+                          var url="https://lrclib.net/api/search?track_name="+Uri.EscapeDataString(task.Title)+"&artist_name="+Uri.EscapeDataString(task.Artist);
+                          using var res=await http.GetAsync(url);
+                          if((int)res.StatusCode==429 || res.StatusCode==HttpStatusCode.Unauthorized || res.StatusCode==HttpStatusCode.Forbidden){
+                              results.Add(new{task.Artist,task.Title,task.Cohort,status="provider_stop",http=(int)res.StatusCode});errors++;break;
+                          }
+                          if(!res.IsSuccessStatusCode){errors++;results.Add(new{task.Artist,task.Title,task.Cohort,status="http_error",http=(int)res.StatusCode});continue;}
+                          using var d=JsonDocument.Parse(await res.Content.ReadAsStringAsync());successfulQueries++;
+                          var items=d.RootElement.EnumerateArray().Take(20).ToArray();
+                          string Str(JsonElement e,string k)=>e.TryGetProperty(k,out var v)&&v.ValueKind==JsonValueKind.String?v.GetString()??"":"";
+                          var exact=items.Where(e=>LyricsPreviewService.Normalize(Str(e,"trackName"))==LyricsPreviewService.Normalize(task.Title)&&LyricsPreviewService.Normalize(Str(e,"artistName"))==LyricsPreviewService.Normalize(task.Artist)).ToArray();
+                          var picked=LyricsPreviewService.PickByNames(items,task.Title,task.Artist);
+                          bool mismatch=picked.Availability!=LyricsAvailability.NotFound&&(LyricsPreviewService.Normalize(picked.FoundArtist)!=LyricsPreviewService.Normalize(task.Artist)||LyricsPreviewService.Normalize(picked.FoundTrack)!=LyricsPreviewService.Normalize(task.Title));
+                          if(mismatch)providerMismatch++;
+                          var timelines=exact.Where(e=>!string.IsNullOrWhiteSpace(Str(e,"syncedLyrics"))).ToArray();
+                          if(timelines.Length==0){
+                              bool hasPlain=exact.Any(e=>!string.IsNullOrWhiteSpace(Str(e,"plainLyrics")));
+                              if(hasPlain)plain++;else none++;
+                              results.Add(new{task.Artist,task.Title,task.Cohort,status=hasPlain?"plain_only":"no_exact_timed_candidate",exact=exact.Length,providerMismatch=mismatch});continue;
+                          }
+                          if(timelines.Length>1)ambiguous++;
+                          synced++;
+                          int valid=0,lines=0,checks=0,bad=0;
+                          foreach(var t in timelines){
+                              var cues=LyricsPreviewService.ParseLrc(Str(t,"syncedLyrics"));
+                              double duration=t.TryGetProperty("duration",out var dur)&&dur.TryGetDouble(out var dd)?dd:0;
+                              if(cues.Count<2||duration<=0||cues.Any(c=>!double.IsFinite(c.Seconds)||c.Seconds<0||c.Seconds>duration+.5)){invalidTimeline++;continue;}
+                              if(cues.Zip(cues.Skip(1)).Any(z=>z.First.Seconds>=z.Second.Seconds)){invalidTimeline++;continue;}
+                              valid++;lines+=cues.Count;
+                              // Candidate times may be tested in preview but cannot authorize a different recording.
+                              foreach(var cue in cues)cue.NeedsReview=true;
+                              var guarded=picked with { Cues=cues };
+                              if(LyricsPreviewService.IsSafeAutomaticMatch(guarded,"lab-target"))guardFailures++;
+                              for(int size=1;size<=10;size++){
+                                  for(int i=0;i<cues.Count;i++){
+                                      double at=Math.Max(0,cues[i].Seconds-1);
+                                      int current=CueTimeline.FindActiveIndex(cues,at,1);
+                                      int expected=cues.FindLastIndex(c=>c.Seconds<=at+1);
+                                      string preview=CueTimeline.BuildProjectionBlock(cues,current,size);
+                                      bool ok=current==expected&&!string.IsNullOrEmpty(preview)&&preview.Split('\n').Length<=size&&CueTimeline.BuildAutomaticProjectionBlock(cues,current,size)=="";
+                                      checks++;if(!ok)bad++;
+                                  }
+                              }
+                          }
+                          blocks+=checks;guardFailures+=bad;
+                          results.Add(new{task.Artist,task.Title,task.Cohort,status="catalogue_timed_candidates",exact=exact.Length,variants=timelines.Length,validTimelines=valid,lines,checks,bad,providerMismatch=mismatch});
+                      }catch(Exception e){errors++;results.Add(new{task.Artist,task.Title,task.Cohort,status="query_or_parse_error",error=e.GetType().Name});}
+                      finally{await Task.Delay(1500);}
+                  }
+                  var report=new{planned=tasks.Length,attempted=results.Count,artists=tasks.Select(x=>x.Artist).Distinct().Count(),successfulQueries,synced,plain,none,ambiguous,invalidTimeline,providerMismatch,blocks,guardFailures,errors,seconds=watch.Elapsed.TotalSeconds,recordingIdentityVerified=false,acousticVerified=false,automaticProjection=false,results};
+                  var json=JsonSerializer.Serialize(report);
+                  // No lyrics, audio or provider body are logged or uploaded.
+                  File.WriteAllText("../../v25-repertoire-report.json",json);
+                  Console.WriteLine("V25_REPERTOIRE "+JsonSerializer.Serialize(new{report.planned,report.attempted,report.artists,report.successfulQueries,report.synced,report.plain,report.none,report.ambiguous,report.invalidTimeline,report.providerMismatch,report.blocks,report.guardFailures,report.errors,report.seconds}));
+                  return successfulQueries>0&&blocks>0&&guardFailures==0?0:1;
+              }
+          }
+          CS
+          dotnet run --project Lyravoxen.TimelineTests.csproj -c Release -- --repertoire-timelines
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v25-repertoire-report
+          path: v25-repertoire-report.json
+          if-no-files-found: warn
