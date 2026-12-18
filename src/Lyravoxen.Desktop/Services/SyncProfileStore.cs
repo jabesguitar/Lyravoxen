@@ -365,6 +365,16 @@ public static class SyncProfileStore
             (profile.Status != SyncProfileStatus.Validated || profile.Confidence < existing.Confidence))
             throw new InvalidOperationException("Um perfil Validated não pode ser substituído por uma sincronização de menor confiança.");
 
+        // A validated profile ID is bound to its recording, arrangement and lyrics revision.
+        // A new identity must be written under a new profile ID, regardless of confidence.
+        if (existing?.Status == SyncProfileStatus.Validated &&
+            (!string.Equals(BuildCompositionKey(existing.CompositionKey, ""), BuildCompositionKey(profile.CompositionKey, ""), StringComparison.OrdinalIgnoreCase) ||
+             !string.Equals(existing.SourceVideoId, profile.SourceVideoId, StringComparison.Ordinal) ||
+             !string.Equals(existing.ArrangementFingerprint, profile.ArrangementFingerprint, StringComparison.Ordinal) ||
+             !string.Equals(existing.LyricsRevision, profile.LyricsRevision, StringComparison.Ordinal) ||
+             !existing.SourceDurationSeconds.Equals(profile.SourceDurationSeconds)))
+            throw new InvalidOperationException("A identidade de um perfil Validated não pode ser substituída; crie um novo perfil.");
+
         profile.Words = (profile.Words ?? new List<WordCue>())
             .Where(word => word is not null && word.IsValid)
             .OrderBy(word => word.StartSeconds)

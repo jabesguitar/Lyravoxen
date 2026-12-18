@@ -1,6 +1,51 @@
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
+if (args.Length == 1 && args[0] == "--v152-profile-identity")
+{
+    var root = Path.Combine(Path.GetTempPath(), "v152-" + Guid.NewGuid().ToString("N"));
+    int passed=0;
+    void Verify(bool ok,string name){Check(ok,name);passed++;}
+    try
+    {
+        for(int i=0;i<3;i++)
+        {
+            string directory=Path.Combine(root,i.ToString()), pid=Guid.NewGuid().ToString("N"), video="test000000"+i,
+                key=SyncProfileStore.BuildCompositionKey("Controle "+i,"Intérprete controle"),
+                revision=SyncProfileStore.ComputeLyricsRevision("marca alfa ponto beta sinal gama");
+            SyncProfile Make()=>new(){ProfileId=pid,SourceVideoId=video,SourceDurationSeconds=16d,
+                CompositionKey=key,LyricsRevision=revision,ExpectedWordCount=6,Confidence=.99d,Status=SyncProfileStatus.Validated,
+                Words=new[]{"marca","alfa","ponto","beta","sinal","gama"}.Select((t,j)=>new WordCue{Text=t,StartSeconds=2+j*1.5,EndSeconds=2.4+j*1.5,Confidence=.99}).ToList()};
+            await SyncProfileStore.SaveAsync(directory,Make());
+            var path=Path.Combine(directory,pid+".sync.json");var before=File.ReadAllBytes(path);
+            var reopened=await SyncProfileStore.LoadAsync(directory,pid);
+            Verify(reopened!=null&&SyncProfileStore.IsExactValidatedSourceVideoProfile(reopened,key,video,16,revision),"roundtrip "+i);
+            async Task Reject(Action<SyncProfile> mutate,string name)
+            {
+                var candidate=Make();mutate(candidate);bool refused=false;
+                try{await SyncProfileStore.SaveAsync(directory,candidate);}catch(InvalidOperationException){refused=true;}
+                Verify(refused&&File.ReadAllBytes(path).SequenceEqual(before),name+" "+i);
+            }
+            await Reject(x=>x.SourceVideoId="other000000","different recording");
+            await Reject(x=>x.LyricsRevision="other-revision","different lyrics revision");
+            await Reject(x=>x.ArrangementFingerprint="other-arrangement","different arrangement");
+            await Reject(x=>x.CompositionKey="different composition","different composition");
+            await Reject(x=>x.SourceDurationSeconds=17,"different duration");
+            await Reject(x=>{x.Confidence=.88;x.Status=SyncProfileStatus.NeedsReview;},"inferior draft");
+            reopened=await SyncProfileStore.LoadAsync(directory,pid);
+            Verify(reopened!=null&&SyncProfileStore.IsExactValidatedSourceVideoProfile(reopened,key,video,16,revision),"original preserved "+i);
+            var equivalent=Make();await SyncProfileStore.SaveAsync(directory,equivalent);
+            Verify((await SyncProfileStore.LoadAsync(directory,pid))?.SourceVideoId==video,"same identity save "+i);
+            var separate=Make();separate.ProfileId=Guid.NewGuid().ToString("N");separate.SourceVideoId="other000000";
+            await SyncProfileStore.SaveAsync(directory,separate);
+            Verify((await SyncProfileStore.LoadAsync(directory,pid))?.SourceVideoId==video&&(await SyncProfileStore.LoadAsync(directory,separate.ProfileId))?.SourceVideoId=="other000000","distinct IDs coexist "+i);
+        }
+        Console.WriteLine($"V152_IDENTITY {passed}/30");
+    }
+    finally { if(Directory.Exists(root))Directory.Delete(root,true); }
+    return;
+}
+
 if (args.Length == 1 && args[0] == "--v151-catalogue-year")
 {
     const string title = "De Coração Pra Coração";
