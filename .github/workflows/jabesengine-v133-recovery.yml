@@ -1,0 +1,156 @@
+name: V133 scoped auth recovery and FastSync adapter (isolated)
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v133-recovery.yml']
+permissions:
+  contents: read
+jobs:
+  ufpalign:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Verify adapter contracts and official UFPAlign CPU runtime in disposable container
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd tools/jabesengine && PYTHONPATH=.:candidates python -m unittest test_mfa126)
+          python -m pip install 'praatio==6.2.0'
+          upstream="$RUNNER_TEMP/ufpalign"
+          git init "$upstream"
+          git -C "$upstream" remote add origin https://github.com/falabrasil/ufpalign.git
+          git -C "$upstream" fetch --depth=1 origin 15713ad583a94804cae59358b8d744a3492499b3
+          git -C "$upstream" checkout --detach FETCH_HEAD
+          test "$(git -C "$upstream" rev-parse HEAD)" = 15713ad583a94804cae59358b8d744a3492499b3
+          base=kaldiasr/kaldi@sha256:335fa60ff1b70d5145dfea83bb6e4cd7b9b8e40bfbf11b8688cd04b358f952f2
+          docker pull "$base"
+          echo "V133_KALDI_BASE $base"
+          sed -e "s|^FROM kaldiasr/kaldi:latest$|FROM $base|" -e "s/openjdk-8-jdk/openjdk-17-jdk python3-venv python3-dev libicu-dev pkg-config build-essential/" -e "s/pip3 install pip -U/python3 -m venv \/opt\/ufp-venv \&\& \/opt\/ufp-venv\/bin\/pip install pip -U/" -e "s/pip3 install gdown/\/opt\/ufp-venv\/bin\/pip install gdown/" "$upstream/docker/execution/Dockerfile" > "$upstream/Dockerfile.lyravoxen"
+          # Current upstream ext_dict.sh invokes local/m2m_aligner.py, not the legacy C++ tree.
+          grep -q 'python3 local/m2m_aligner.py' "$upstream/local/ext_dict.sh"
+          sed -i '/^[[:space:]]*cd \/opt\/m2m-aligner \&\&/d; /^[[:space:]]*make \&\&/d; /^[[:space:]]*cd - \\/d' "$upstream/Dockerfile.lyravoxen"
+          # Assert the obsolete build is absent; do not hide a failed installation.
+          if grep -q '/opt/m2m-aligner' "$upstream/Dockerfile.lyravoxen"; then exit 1; fi
+          printf '\nENV PATH="/opt/ufp-venv/bin:$PATH"\n' >> "$upstream/Dockerfile.lyravoxen"
+          test -s "$upstream/demo/coxinha.wav" && test -s "$upstream/demo/coxinha.txt"
+          # Run the actual FastSync adapter inside a new disposable container.
+          cp tools/jabesengine/candidates/v112_forced.py "$upstream/jabes_adapter.py"
+          cp tools/jabesengine/ufpalign_probe133.py "$upstream/jabes_probe.py"
+          ffmpeg -nostdin -hide_banner -loglevel error -i "$upstream/demo/coxinha.wav" -ac 1 -ar 16000 -c:a pcm_s16le "$upstream/demo/jabes-fixture.wav"
+          printf '\nRUN /opt/ufp-venv/bin/pip install praatio==6.2.0\n' >> "$upstream/Dockerfile.lyravoxen"
+          docker build -t jabes-ufpalign-v133 -f "$upstream/Dockerfile.lyravoxen" "$upstream"
+          docker run --rm --name jabes-ufpalign-v133 -e KALDI_ROOT=/opt/kaldi jabes-ufpalign-v133 /opt/ufp-venv/bin/python jabes_probe.py
+  openrouter-free:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the hardened free router
+        working-directory: tools/jabesengine
+        run: python -m unittest free_router
+      - name: Authenticate and test one explicitly zero-priced free model
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          JABESENGINE_ALLOW_FREE_EXTERNAL: "1"
+          PYTHONPATH: tools/jabesengine
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os,json,decimal,urllib.request,urllib.error,time
+          class Limited(Exception):
+              def __init__(self,stage,source,retry): self.stage,self.source,self.retry=stage,source,retry
+          token=os.environ.get("OPENROUTER_API_KEY","").strip()
+          if not token: raise SystemExit("OPENROUTER_KEY_MISSING")
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          opener=urllib.request.build_opener(NoRedirect())
+          def call(path,body=None,auth=True):
+              headers={"Content-Type":"application/json","User-Agent":"JABESENGINE-V133"}
+              if auth: headers["Authorization"]="Bearer "+token
+              request=urllib.request.Request("https://openrouter.ai/api/v1/"+path,data=None if body is None else json.dumps(body).encode(),headers=headers)
+              try:
+                  with opener.open(request,timeout=40) as response:
+                      raw=response.read(4*1024*1024+1)
+                      if len(raw)>4*1024*1024: raise SystemExit("response too large")
+                      return json.loads(raw)
+              except urllib.error.HTTPError as e:
+                  if e.code==429:
+                      try:
+                          info=json.loads(e.read(65536)).get("error",{}).get("metadata",{})
+                      except (ValueError,AttributeError): info={}
+                      source=info.get("limit_source")
+                      try: retry=float(e.headers.get("Retry-After",info.get("retry_after_seconds",0)))
+                      except (ValueError,TypeError): retry=0
+                      print("V133_OPENROUTER_LIMIT",json.dumps({"stage":path,"source":source if source in ("upstream_provider_shared_pool","openrouter_free_tier_per_minute","openrouter_free_tier_daily") else "unknown","retry_seconds":retry}))
+                      raise Limited(path,source,retry)
+                  raise SystemExit("OpenRouter "+path+" HTTP "+str(e.code))
+          key=call("key")["data"]
+          print("V133_OPENROUTER_KEY_OK",json.dumps({"authenticated":True,"free_tier":key.get("is_free_tier"),"remaining_limit":key.get("limit_remaining"),"usage":key.get("usage")}))
+          catalog=call("models",auth=False)["data"]
+          def zero(model):
+              if not model.get("id","").endswith(":free"): return False
+              p=model.get("pricing",{})
+              try: return bool(p) and all(decimal.Decimal(str(p[k]))==0 for k in ("prompt","completion")) and all(decimal.Decimal(str(v))==0 for k,v in p.items() if k in ("request","image","web_search","internal_reasoning","input_cache_read","input_cache_write"))
+              except (KeyError,decimal.InvalidOperation,TypeError): return False
+          candidates=sorted([m for m in catalog if zero(m) and "text" in m.get("architecture",{}).get("output_modalities",["text"])],key=lambda m:(not any(x in m["id"] for x in ("qwen","gemma","llama")),m["id"]))
+          if not candidates: raise SystemExit("no explicit free model")
+          # Retry only an explicit upstream shared-pool limit, never account-wide limits.
+          for attempt,candidate in enumerate(candidates[:2]):
+              model=candidate["id"]
+              try:
+                  result=call("chat/completions",{"model":model,"messages":[{"role":"user","content":"Return only the integer 4."}],"max_tokens":64,"temperature":0,"provider":{"allow_fallbacks":False,"max_price":{"prompt":0,"completion":0,"request":0}}})
+                  break
+              except Limited as e:
+                  if e.stage!="chat/completions" or e.source!="upstream_provider_shared_pool" or attempt!=0 or len(candidates)<2 or e.retry>30:
+                      raise SystemExit("FREE_ROUTE_RATE_LIMITED")
+                  time.sleep(max(1,e.retry))
+          else: raise SystemExit("NO_FREE_ROUTE_AVAILABLE")
+          answer=result["choices"][0]["message"].get("content")
+          usage=result.get("usage",{})
+          cost=usage.get("cost")
+          if cost is not None: assert decimal.Decimal(str(cost))==0
+          assert isinstance(answer,str) and answer.strip()
+          print("V133_OPENROUTER_REAL",json.dumps({"model":model,"returned_model":result.get("model"),"response_nonempty":True,"exact":answer.strip()=="4","reported_cost":cost,"price_guard":True,"synthetic":True}))
+          PY
+  cohere-auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify scoped authentication, no inference
+        env:
+          COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
+        run: python tools/jabesengine/provider_probe133.py cohere
+  nvidia-auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify scoped authentication, no inference
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        run: python tools/jabesengine/provider_probe133.py nvidia
+  cloudflare-auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify scoped authentication, no inference
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python tools/jabesengine/provider_probe133.py cloudflare
