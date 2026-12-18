@@ -1,0 +1,73 @@
+name: V146 four-situation qualification and mandatory Chuva de Verao regression
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v146-four-situations.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  four-situations:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        lane: [correct, partial, wrong, absent]
+    runs-on: windows-2025
+    timeout-minutes: 12
+    env:
+      V146_LANE: ${{ matrix.lane }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50374807926
+          artifact-ids: 17261088498
+          path: app
+      - name: Isolate profile and run actual published DLL contracts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=Join-Path $env:LOCALAPPDATA 'Lyravoxen'
+          if(Test-Path $root){throw 'Existing profile; do not overwrite'}
+          New-Item -ItemType Directory $root,evidence | Out-Null
+          $env:V146_OUTPUT=(Resolve-Path evidence).Path
+          @{HolyricsEnabled=$false;GeminiAutoSyncEnabled=$false;AutoAdvance=$false;MaxLines=1} | ConvertTo-Json | Set-Content "$root/preferences.json"
+          @('copiados=0','nuvemauto=0','sincronizacaoletras=0') | Set-Content "$root/pedidos-whatsapp.txt"
+          if($env:V146_LANE -eq 'wrong'){
+            $id='M0phH2a8iFw'
+            $video=@{VideoId=$id;Url="https://www.youtube.com/watch?v=$id";Title='Chuva de Verão';TrackName='Chuva de Verão';Artist='Abdias Guilherme';FullLyrics='V146-INCORRETO fixture';Cues=@(@{Text='V146-INCORRETO fixture';Seconds=2;NeedsReview=$false;IsManual=$false});LyricsRevision='incident-reconstruction';SavedAt=[DateTime]::Now}
+            ConvertTo-Json -InputObject @(@{Id='v146-only';Name='Lab';Videos=@($video)}) -Depth 10 | Set-Content "$root/library.json"
+          }
+          $test='tests/Lyravoxen.DesktopUiSmokeTests'
+          Copy-Item candidate-tooling/tools/windows-lab/V146FourSituations.cs "$test/"
+          $p="$test/Program.cs";$s=Get-Content $p -Raw
+          $a='PublishedProjectionContract.Verify(Path.GetDirectoryName(executable)!);'
+          $b='if (lab is not null) YouTubeNativeLab.Run(mainWindow, lab);'
+          if(!$s.Contains($a) -or !$s.Contains($b)){throw 'Harness anchor missing'}
+          $s=$s.Replace($a,$a+[Environment]::NewLine+'    V146FourSituations.Verify(Path.GetDirectoryName(executable)!);')
+          $s=$s.Replace($b,'if (lab is not null && Environment.GetEnvironmentVariable("V146_LANE") == "wrong") V146FourSituations.Incident(mainWindow, lab);')
+          $s=$s.Replace('launch.Environment["LYRAVOXEN_YOUTUBE_LAB_AUTOPLAY"] = "1";','launch.Environment["LYRAVOXEN_YOUTUBE_LAB_AUTOPLAY"] = "0";')
+          Set-Content $p $s -Encoding utf8
+          dotnet run --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- app/Lyravoxen.exe --youtube-lab evidence
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v146-${{ matrix.lane }}
+          path: |
+            evidence/four-situations.json
+            evidence/incident.json
+          if-no-files-found: warn

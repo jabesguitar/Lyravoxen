@@ -1,0 +1,82 @@
+{
+  "schema": "v146-next-repertoire",
+  "purpose": "future independent real evaluation, not proof of preexisting status",
+  "cases": [
+    {
+      "id": "M0phH2a8iFw",
+      "title": "Chuva de Verão",
+      "scenario": "known wrong saved association; screenshot; fixture reproduction now",
+      "required": true,
+      "actualLyricsAndTimingStatus": "operator reported wrong",
+      "requiresIndependentEvidence": true
+    },
+    {
+      "id": "Yd1QaMhz6ac",
+      "title": "Nossa Canção",
+      "actualLyricsAndTimingStatus": "unknown",
+      "requiresIndependentEvidence": true
+    },
+    {
+      "id": "jOOwj-Ki4-Q",
+      "title": "Para Sempre",
+      "actualLyricsAndTimingStatus": "unknown",
+      "requiresIndependentEvidence": true
+    },
+    {
+      "id": "j0dCk_abyCA",
+      "title": "De Coração Pra Coração",
+      "actualLyricsAndTimingStatus": "unknown",
+      "requiresIndependentEvidence": true
+    },
+    {
+      "id": "DnTc_3RiVJw",
+      "title": "Com Muito Louvor",
+      "actualLyricsAndTimingStatus": "unknown",
+      "requiresIndependentEvidence": true
+    },
+    {
+      "id": "zv9_FyyrTDs",
+      "title": "Passar pela Moenda",
+      "actualLyricsAndTimingStatus": "unknown",
+      "requiresIndependentEvidence": true
+    },
+    {
+      "id": "61LfgEmczBg",
+      "title": "Não Há Barreiras",
+      "actualLyricsAndTimingStatus": "unknown",
+      "requiresIndependentEvidence": true
+    },
+    {
+      "id": "b2J_R3rIarY",
+      "title": "Mar Bravio",
+      "actualLyricsAndTimingStatus": "unknown",
+      "requiresIndependentEvidence": true
+    },
+    {
+      "id": "NSeFBGOv_X8",
+      "title": "Harpa 3",
+      "actualLyricsAndTimingStatus": "unknown",
+      "requiresIndependentEvidence": true
+    },
+    {
+      "id": "awD0R5YION8",
+      "title": "Harpa 305",
+      "actualLyricsAndTimingStatus": "unknown",
+      "requiresIndependentEvidence": true
+    },
+    {
+      "id": "nSy4aH6PPG8",
+      "title": "Harpa 304",
+      "actualLyricsAndTimingStatus": "unknown",
+      "requiresIndependentEvidence": true
+    },
+    {
+      "id": "q7aXxZZ-jQQ",
+      "title": "Deixa",
+      "actualLyricsAndTimingStatus": "unknown",
+      "requiresIndependentEvidence": true
+    }
+  ],
+  "noMediaExtraction": true,
+  "playbackTypeUnverified": true
+}
