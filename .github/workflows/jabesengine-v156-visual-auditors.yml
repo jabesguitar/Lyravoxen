@@ -1,0 +1,74 @@
+name: V156 independent pixel auditors for WPF projection
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v156-visual-auditors.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  visual:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        artifact: [17072132120, 17072662856]
+        role: [ocr, geometry]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49957663773
+          artifact-ids: ${{ matrix.artifact }}
+          path: frames
+      - name: Install bounded local visual analysis tools
+        run: |
+          python -m pip install pillow==11.3.0 numpy==2.2.6
+          if [ "${{ matrix.role }}" = "ocr" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-por
+            tesseract --version
+          fi
+      - name: Independently read projection pixels and reject altered controls
+        run: python tools/windows-lab/v156-visual-audit.py frames evidence/result.json --role "${{ matrix.role }}"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v156-${{ matrix.artifact }}-${{ matrix.role }}
+          path: evidence/result.json
+          if-no-files-found: warn
+  consensus:
+    needs: visual
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: v156-*
+          path: receipts
+      - name: Require all observers, no majority override
+        run: |
+          python - <<'PY'
+          import pathlib,json
+          reports=[json.loads(p.read_text()) for p in pathlib.Path('receipts').rglob('result.json')]
+          ok=len(reports)==4 and all(x['verified'] for x in reports)
+          result=dict(reports=len(reports),passed=sum(x['verified'] for x in reports),allRequired=ok,realAudio=False,productionApproved=False)
+          print('V156_CONSENSUS '+json.dumps(result))
+          pathlib.Path('consensus.json').write_text(json.dumps(result))
+          raise SystemExit(0 if ok else 1)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v156-consensus
+          path: consensus.json
+          if-no-files-found: warn
