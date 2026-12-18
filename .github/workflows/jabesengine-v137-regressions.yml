@@ -1,0 +1,38 @@
+name: V137 targeted internal regression recovery
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v137-regressions.yml']
+permissions:
+  contents: read
+jobs:
+  engine-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install only CPU test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg tesseract-ocr tesseract-ocr-por fonts-dejavu-core
+          command -v ffmpeg
+          python -m pip install 'numpy==2.5.5' 'scipy==1.18.1' 'praatio==6.2.0' beautifulsoup4 'tiktoken==0.11.0' 'imageio-ffmpeg==0.6.0' 'Pillow==12.0.0'
+          python -c 'import PIL,imageio_ffmpeg; print("V137_MEDIA_IMPORTS_OK")'
+          tesseract --list-langs | grep -x por
+      - name: Test both engines and protect the projection boundary
+        working-directory: tools/jabesengine
+        env:
+          PYTHONPATH: '.:candidates'
+          OPENBLAS_NUM_THREADS: '1'
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: |
+          python -m unittest -v free_router test_mfa126 test_textgrab118 test_operational124 test_economy116 test_ingest116 test_replica120 test_local_project test_vozguia test_v116 test_v107_chroma test_v102_pairs test_v122_structure test_v101_review test_v120_review test_v111_caption test_v98_window test_v89_local_first test_v88_offline_cache test_align test_video_caption_evidence
+          python candidates/test_video_caption_evidence.py
+          python lyravoxen_cli.py engine-check
+          echo 'V137_INTERNAL_CONTRACTS_OK; synthetic_and_regression_only; no_product_projection'
