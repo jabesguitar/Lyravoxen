@@ -1,0 +1,58 @@
+name: V164 focused composition recovery
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v164-composition.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  candidate:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        lane: [composition]
+    runs-on: windows-2025
+    timeout-minutes: 10
+    env:
+      V159_LANE: ${{ matrix.lane }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50390646656
+          artifact-ids: 17267463363
+          path: app
+      - name: Query two new composition hypotheses on actual V163 services
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if(Test-Path (Join-Path $env:LOCALAPPDATA 'Lyravoxen')){throw 'Existing profile'}
+          $test='tests/Lyravoxen.DesktopUiSmokeTests'
+          Copy-Item candidate-tooling/tools/windows-lab/V164Composition.cs "$test/"
+          $p="$test/Program.cs";$s=Get-Content $p -Raw
+          $a='if (args.Length == 1 && args[0] == "--projection-evidence-selftest")'
+          if(!$s.Contains($a)){throw 'Harness anchor absent'}
+          $s=$s.Replace($a,'if (args.Length == 3 && args[0] == "--v164-composition") return await V164Composition.Run(args[1],args[2]);'+[Environment]::NewLine+$a)
+          Set-Content $p $s -Encoding utf8
+          dotnet run --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- --v164-composition app evidence
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v164-composition
+          path: evidence/composition.json
+          if-no-files-found: warn

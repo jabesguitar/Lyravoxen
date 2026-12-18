@@ -1,0 +1,2 @@
+# V164 — targeted T1 review
+V163 integrated approved 142 controlled checks, artifact 17267463363. Query two new composition aliases (plural title, hymnal rather than recording performer) through delivered service; no auto save, no lyric text in report, exact recording and acoustic truth unverified. Stop if catalogue not OK; no repeated online playback or paid service. Field T2/T5 must use authorized recordings and independent human measurements on an audio-capable Windows machine; no gate promotion by catalogue result.
