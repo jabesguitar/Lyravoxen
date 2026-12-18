@@ -909,7 +909,9 @@ internal static class LyricsPreviewService
             string Str(string name) => item.TryGetProperty(name, out var element) && element.ValueKind == JsonValueKind.String ? element.GetString() ?? "" : "";
             var foundTrack = Str("trackName");
             var foundArtist = Str("artistName");
-            var normalizedTrack = Normalize(foundTrack);
+            // Match the same trailing publication-year metadata that CleanTitle removes
+            // from video titles. Retain the original catalogue title and all other qualifiers.
+            var normalizedTrack = Normalize(Regex.Replace(foundTrack, @"\s+\((?:19|20)\d{2}\)\s*$", ""));
             var exact = titleParts.Contains(normalizedTrack) || normalizedTitle == normalizedTrack ||
                 (parsedTrack.Length > 0 && parsedTrack == normalizedTrack);
             // Nome curto demais ("Deus") aparece em qualquer título: só vale se for a parte inteira do título.

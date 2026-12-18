@@ -1,6 +1,39 @@
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
+if (args.Length == 1 && args[0] == "--v151-catalogue-year")
+{
+    const string title = "De Coração Pra Coração";
+    const string artist = "Intérprete controle";
+    const string pt = "Meu coração tem esperança\nMinha vida tem alegria";
+    object Candidate(string track, string performer, string text, bool timed) =>
+        new { trackName=track, artistName=performer, plainLyrics=text,
+              syncedLyrics=timed ? "[00:02.00] "+text.Replace("\n","\n[00:07.00] ") : "" };
+    System.Text.Json.JsonElement[] Rows(params object[] items) =>
+        System.Text.Json.JsonSerializer.SerializeToElement(items).EnumerateArray().ToArray();
+    int passed=0;
+    void Verify(bool ok,string name) { Check(ok,name); passed++; }
+    foreach(var mode in new[]{"single_wrong_artist","multi_foreign_same_identity","multi_foreign_wrong_artist"})
+    {
+        var items=new List<object>{Candidate(title+" (1993)",artist,pt,false)};
+        if(mode=="single_wrong_artist")items.Add(Candidate(title+" (1993)","Outro intérprete","Other test words\nOther test line",true));
+        else
+        {
+            for(int k=0;k<7;k++)items.Add(Candidate(title+" (1993)",mode=="multi_foreign_same_identity"?artist:"Outro "+k,(k%2==0?"هذا نص تجريبي\nهذه كلمات أخرى":"The other test words\nYou never know this heart")+" "+k,true));
+            items.Add(Candidate("Composição sem relação","Outro intérprete",pt,true));
+        }
+        var data=Rows(items.ToArray());
+        var result=LyricsPreviewService.Pick(data,title+" (1993) - "+artist,artist);
+        Verify(result.PlainText==pt && result.FoundTrack==title+" (1993)" && result.Availability==LyricsAvailability.PlainOnly,mode);
+    }
+    Verify(LyricsPreviewService.Pick(Rows(Candidate(title+" (1993)","Outro intérprete",pt,true)),title+" - "+artist,artist).Availability==LyricsAvailability.NotFound,"wrong artist remains rejected");
+    Verify(LyricsPreviewService.Pick(Rows(Candidate("Harpa 305",artist,pt,true)),"Harpa 3 - "+artist,artist).Availability==LyricsAvailability.NotFound,"distinct hymn number retained");
+    Verify(LyricsPreviewService.Pick(Rows(Candidate(title+" 1993",artist,pt,true)),title+" - "+artist,artist).Availability==LyricsAvailability.NotFound,"literal unparenthesized number retained");
+    Verify(LyricsPreviewService.Pick(Rows(Candidate(title+" (Outra composição)",artist,pt,true)),title+" - "+artist,artist).Availability==LyricsAvailability.NotFound,"non-year qualifier retained");
+    Console.WriteLine($"V151_YEAR {passed}/7");
+    return;
+}
+
 if (args.Length == 4 && args[0] == "--basic-pitch-client-smoke")
 {
     await BasicPitchClientProcessSmoke.RunAsync(args[1], args[2], args[3]);
