@@ -1,0 +1,242 @@
+name: V136 internal acceleration and application qualification
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v136-acceleration.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: jabesengine-v136-acceleration
+  cancel-in-progress: false
+jobs:
+  engine-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install only CPU test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          command -v ffmpeg
+          python -m pip install 'numpy==2.5.5' 'scipy==1.18.1' 'praatio==6.2.0' beautifulsoup4 'tiktoken==0.11.0'
+      - name: Test both engines and protect the projection boundary
+        working-directory: tools/jabesengine
+        env:
+          PYTHONPATH: '.:candidates'
+          OPENBLAS_NUM_THREADS: '1'
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: |
+          python -m unittest -v free_router test_mfa126 test_textgrab118 test_operational124 test_economy116 test_ingest116 test_replica120 test_local_project test_vozguia test_v116 test_v107_chroma test_v102_pairs test_v122_structure test_v101_review test_v120_review test_v111_caption test_v98_window test_v89_local_first test_v88_offline_cache test_align test_video_caption_evidence
+          python lyravoxen_cli.py engine-check
+          echo 'V136_INTERNAL_CONTRACTS_OK; synthetic_and_regression_only; no_product_projection'
+  original-offline:
+    name: full-app occurrence (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033468868
+          path: artifacts/original-app
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033178036
+          path: artifacts/original-kit
+      - name: Verify original published package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          . ./tools/windows-lab/NativeLabManifest.ps1
+          $identity=Test-NativeLabManifest artifacts/original-app artifacts/original-kit/app-manifest.json dbaf3c720b12401095ee6baee5300f50f59551df
+          if(!$identity.manifestVerified -or $identity.sourceRunId -ne '49870025509'){throw 'Wrong published package'}
+          $identity | ConvertTo-Json -Compress | Set-Content original-identity.json
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: d33798e44753b292320a118300e4902ac5e9b232
+          path: candidate-tooling
+          persist-credentials: false
+      - name: Compile full application with diagnostic occurrence component only
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $src='src/Lyravoxen.Desktop'
+          $candidate="$src/Services/DiscontinuousOccurrenceTransfer.cs"
+          if(Test-Path $candidate){throw 'Unexpected existing component'}
+          Copy-Item candidate-tooling/tools/jabesengine/candidates/DiscontinuousOccurrenceTransfer.cs $candidate
+          if(@(git diff --name-only).Count -ne 0){throw 'Tracked product source changed'}
+          ./tools/New-AppIcon.ps1
+          ./tools/New-Splash.ps1
+          dotnet build "$src/Lyravoxen.Desktop.csproj" -c Release -r win-x64 -o artifacts/candidate-assembly
+          if($LASTEXITCODE -ne 0){throw 'Full candidate build failed'}
+          Copy-Item artifacts/original-app artifacts/candidate-app -Recurse
+          Copy-Item artifacts/candidate-assembly/Lyravoxen.dll artifacts/candidate-app/Lyravoxen.dll -Force
+          $old=(Get-FileHash artifacts/original-app/Lyravoxen.dll).Hash
+          $new=(Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash
+          if($old -eq $new){throw 'Candidate DLL unchanged'}
+          @{original=$old;candidate=$new;productPublished=$false;playerChanged=$false;diagnosticOnly=$true} | ConvertTo-Json | Set-Content candidate-identity.json
+      - name: Check occurrence method from actual full candidate DLL and open application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $path='tests/Lyravoxen.DesktopUiSmokeTests/Program.cs'
+          $c=Get-Content $path -Raw
+          $anchor='PublishedProjectionContract.Verify(Path.GetDirectoryName(executable)!);'
+          if(!$c.Contains($anchor)){throw 'Harness anchor missing'}
+          [IO.File]::WriteAllText((Join-Path $PWD $path),$c.Replace($anchor,$anchor+[Environment]::NewLine+'    CandidateOccurrenceBinary.Verify(Path.GetDirectoryName(executable)!);'))
+          @'
+          using System.Reflection;
+          using System.Text.Json;
+          internal static class CandidateOccurrenceBinary
+          {
+              internal static void Verify(string dir)
+              {
+                  var assembly=Assembly.LoadFrom(Path.Combine(dir,"Lyravoxen.dll"));
+                  var a=assembly.GetType("Lyravoxen.Services.PlaybackReferenceAnchor",true)!;
+                  var t=assembly.GetType("Lyravoxen.Services.DiscontinuousOccurrenceTransfer",true)!;
+                  var m=t.GetMethod("TryCreate",BindingFlags.Public|BindingFlags.Static)!;
+                  var anchors=Array.CreateInstance(a,6);
+                  object Make(double r,double p,string s,string o)=>Activator.CreateInstance(a,r,p,s,o)!;
+                  anchors.SetValue(Make(0,2,"verse","1"),0);
+                  anchors.SetValue(Make(6,8,"verse","1"),1);
+                  anchors.SetValue(Make(6,8,"chorus","2"),2);
+                  anchors.SetValue(Make(12,14,"chorus","2"),3);
+                  anchors.SetValue(Make(40,35,"verse","3"),4);
+                  anchors.SetValue(Make(46,41,"verse","3"),5);
+                  object?[] parameters={anchors,null};
+                  if(!(bool)m.Invoke(null,parameters)!||parameters[1] is not Delegate map)throw new Exception("candidate factory rejected valid intervals");
+                  bool Match(string s,string o,double x,double y,double expectedA,double expectedB){
+                      object?[] args={s,o,x,y,0d,0d};
+                      return (bool)map.DynamicInvoke(args)!&&(double)args[4]! == expectedA&&(double)args[5]! == expectedB;
+                  }
+                  bool Reject(string s,string o,double x,double y){
+                      object?[] args={s,o,x,y,0d,0d};return !(bool)map.DynamicInvoke(args)!;
+                  }
+                  var checks=new Dictionary<string,bool>{
+                      ["adjacent"]=Match("chorus","2",7,8,9,10),
+                      ["after_cut"]=Match("verse","3",41,42,36,37),
+                      ["gap"]=Reject("chorus","2",11,13),
+                      ["wrong_identity"]=Reject("verse","2",7,8),
+                      ["empty_interval"]=Reject("verse","1",2,2),
+                      ["outside_occurrence"]=Reject("verse","3",39,41),
+                      ["nonfinite"]=Reject("verse","1",double.NaN,3),
+                      ["wrong_section"]=Reject("other","1",1,2)};
+                  string json=JsonSerializer.Serialize(new{checks,verified=checks.Values.All(x=>x),fullCandidateAssembly=true,automaticProjection=false,productionIntegrated=false});
+                  File.WriteAllText("candidate-binary-report.json",json);
+                  Console.WriteLine("JABESENGINE_CANDIDATE_BINARY "+json);
+                  if(!checks.Values.All(x=>x))throw new Exception("binary checks failed");
+              }
+          }
+          '@ | Set-Content tests/Lyravoxen.DesktopUiSmokeTests/CandidateOccurrenceBinary.cs
+          dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- artifacts/candidate-app/Lyravoxen.exe
+          if($LASTEXITCODE -ne 0){throw 'Full candidate app validation failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: occurrence-full-app-${{ matrix.os }}
+          path: |
+            original-identity.json
+            candidate-identity.json
+            candidate-binary-report.json
+          if-no-files-found: warn
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'kaggle==2.2.5' 'six==1.17.0'
+      - name: Reconcile exact existing notebook states without submission
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          python -u - <<'PY'
+          import os,re,io,contextlib,json,pathlib,tempfile
+          raw=os.environ.get("KAGGLE_API_TOKEN","").strip()
+          m=re.fullmatch(r"(?:export\s+)?KAGGLE_API_TOKEN\s*=\s*(.*)",raw)
+          token=(m.group(1).strip() if m else raw).strip("'\"")
+          if not re.fullmatch(r"KGAT_[0-9a-fA-F]{32}",token):raise SystemExit("TOKEN_FORMAT_INVALID")
+          os.environ["KAGGLE_API_TOKEN"]=token
+          from kaggle.api.kaggle_api_extended import KaggleApi
+          api=KaggleApi()
+          with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):api.authenticate()
+          owner=api.get_config_value("username")
+          if not isinstance(owner,str) or not re.fullmatch(r"[A-Za-z0-9_-]+",owner):raise SystemExit("OWNER_UNCONFIRMED")
+          targets=[
+              ("jabesengine-operator-pair-triage-v1","operator-pair-triage.json","jabesengine-operator-pair-triage-v1"),
+              ("jabesengine-dual-gpu-anchor-v1","jabesengine_accelerator.json","jabesengine-dual-gpu-anchor-v1")
+          ]
+          rows=[]
+          for slug,filename,schema in targets:
+              row={"slug":slug,"state":"unknown","output_verified":False,"resubmitted":False}
+              try:
+                  with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                      status=api.kernels_status(owner+"/"+slug)
+                  raw=str(getattr(getattr(status,"status",None),"name",getattr(status,"status",None))).lower()
+                  row["state"]=next((v for v in ("complete","completed","running","queued","error","failed","cancelled","canceled") if raw.endswith(v)),"unknown")
+                  if row["state"] in ("complete","completed"):
+                      with tempfile.TemporaryDirectory() as tmp:
+                          with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                              api.kernels_output(owner+"/"+slug,tmp,file_pattern=r"(^|/)"+re.escape(filename)+r"$")
+                          paths=list(pathlib.Path(tmp).rglob(filename))
+                          if len(paths)==1 and paths[0].stat().st_size<2_000_000:
+                              doc=json.loads(paths[0].read_text())
+                              if doc.get("schema")==schema:
+                                  row["output_verified"]=True
+                                  keys=("cases","metadata_ok","catalog_queries","windows","positive","negative","speedup","numerical_gate_agreement","synthetic","real_audio_processed")
+                                  row["summary"]={k:doc[k] for k in keys if k in doc}
+              except Exception as exc:
+                  row["error_type"]=type(exc).__name__
+                  http=getattr(getattr(exc,"response",None),"status_code",None)
+                  if isinstance(http,int):row["http"]=http
+                  if http==429:
+                      rows.append(row);break
+              rows.append(row)
+          quota={}
+          if not any(r.get("http")==429 for r in rows):
+              try:
+                  with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                      q=api.quota_view()
+                  for kind in ("gpu","tpu"):
+                      obj=getattr(q,kind+"_quota",None)
+                      used=getattr(obj,"time_used",None);total=getattr(obj,"total_time_allowed",None)
+                      if hasattr(used,"total_seconds") and hasattr(total,"total_seconds"):
+                          u=used.total_seconds()/3600;t=total.total_seconds()/3600
+                          quota[kind]={"used_hours":round(u,2),"total_hours":round(t,2),"remaining_hours":round(max(0,t-u),2)}
+                      else:quota[kind]={"status":"unknown"}
+              except Exception as exc:
+                  quota={"status":"unverified","error_type":type(exc).__name__}
+          report={"schema":"jabesengine-reconcile-v1","rows":rows,"accelerator_quota":quota,"read_only":True,"submitted":0}
+          print("JABESENGINE_KAGGLE_RECONCILE "+json.dumps(report))
+          pathlib.Path("kaggle-reconciliation.json").write_text(json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: kaggle-reconciliation
+          path: kaggle-reconciliation.json
+          if-no-files-found: error
