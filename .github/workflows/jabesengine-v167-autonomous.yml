@@ -36,6 +36,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$false
           $deadline=[DateTimeOffset]::Parse('2026-12-19T00:50:00Z')
           if([DateTimeOffset]::UtcNow -ge $deadline.AddMinutes(-25)){throw 'Outside authorized window or insufficient remaining time'}
           $out=Join-Path $PWD 'evidence'
@@ -89,7 +90,7 @@ jobs:
                   {
                       string id=$"{status}/{exactVideo}/{exactComp}/{exactRev}/{delta}/{confidence}/{wordMode}/{hasFingerprint}";
                       Case("T1_T2_exact_profile_gate",id,()=>{
-                          var words=Enumerable.Range(0,wordMode==2?0:4).Select(k=>new{Text="palavra"+k,StartSeconds=2d+k,EndSeconds=wordMode==3&&k==2?1d:2.4+k,Confidence=wordMode==1&&k==1?.81:.99}).ToArray();
+                          var words=Enumerable.Range(0,wordMode==2?0:4).Select(k=>new{Text="palavra"+k,StartSeconds=2d+k,EndSeconds=wordMode==3&&k==2?1d:2.4+k,Confidence=wordMode==1&&k==1 ? .81 : .99}).ToArray();
                           var profile=Make("Models.SyncProfile",new{SourceVideoId=exactVideo?video:"different00",CompositionKey=exactComp?key:"outra composicao",LyricsRevision=exactRev?revision:"changed",SourceDurationSeconds=16d+delta,Confidence=confidence,Status=status,ExpectedWordCount=4,ArrangementFingerprint=hasFingerprint?"other-audio":"",Words=words});
                           bool actual=(bool)Call("Services.SyncProfileStore","IsExactValidatedSourceVideoProfile",profile,key,video,16d,revision,.90d)!;
                           bool expect=status==2&&exactVideo&&exactComp&&exactRev&&Math.Abs(delta)<=.5&&confidence>=.9&&confidence<=1&&wordMode==0&&!hasFingerprint;
