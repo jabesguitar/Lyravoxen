@@ -22,7 +22,7 @@ def run(cli,model,media,lines,offset=0):
                     word_timestamps=True,condition_on_previous_text=False,vad_filter=False)
         pieces=[w for seg in segments for w in (seg.words or [])]
         texts.append(" ".join(w.word for w in pieces))
-        timing.append(sum(0<=w.start<w.end<=len(clip)/16000+.05 for w in pieces))
+        timing.append(int(sum(0<=w.start<w.end<=len(clip)/16000+.05 for w in pieces)))
     return dict(**compare(lines,*texts),intervals=timing,seconds=round(time.monotonic()-start,2))
 
 if __name__=="__main__":
@@ -64,3 +64,4 @@ if __name__=="__main__":
     for offset in ([18] if mec else [0,30]):
         print("V117_ASR", "MEC" if mec else "Harpa",offset,
               json.dumps(run(None,backend,media,lines,offset)),flush=True)
+
