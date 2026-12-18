@@ -346,7 +346,7 @@ def local_plan(text):
             continue
         entry = {"audio":"local_project.py","documentos":"local_project.py",
                  "sincronismo":"candidates/vozguia_local.py",
-                 "partitura":"candidates/v107_chroma.py","tela":"local_project.py",
+                 "partitura":"candidates/v107_chroma.py","tela":"candidates/v111_caption.py",
                  "letra":"candidates/v108_lrc.py"}.get(topic)
         result.append(dict(topic=topic,entry=entry,lab_tools=available,
                            research_only=research,paid_fallback=False,
