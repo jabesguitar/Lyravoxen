@@ -1,0 +1,213 @@
+name: V102 FastSync VozGuia paired ablation
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v102-vozguia.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v102-vozguia
+  cancel-in-progress: false
+jobs:
+  pipeline:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '4'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 faster-whisper==1.2.1 onnxruntime==1.22.1 imageio-ffmpeg==0.6.0 beautifulsoup4==4.13.4
+      - name: Prepare verified published Harpa 3 recordings and lyric source
+        run: |
+          fetch() { local rc=0; curl --fail --location --max-time 45 --max-filesize 20000000 "$@" || rc=$?; if [ "$rc" = 28 ]; then sleep 2; curl --fail --location --max-time 45 --max-filesize 20000000 "$@"; else return "$rc"; fi; }
+          mkdir "$RUNNER_TEMP/v48"
+          fetch --output "$RUNNER_TEMP/v48/vocal.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/003..-Plena-Paz.mp3'
+          fetch --output "$RUNNER_TEMP/v48/playback.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2022/11/3.Plena-Paz-playback.mp3'
+          fetch --output "$RUNNER_TEMP/v48/lyrics.html" 'https://hinos-times.com.br/harpa/3-plena-paz/'
+          echo "5406df5b809dfae09075b5b7c8763d340bb3ab86421c36b13efcd168df06f26c  $RUNNER_TEMP/v48/vocal.mp3" | sha256sum -c -
+          echo "0797e48d40374ef91e62b2508d2ac585f355a2c98b287cb181986e18e7c59160  $RUNNER_TEMP/v48/playback.mp3" | sha256sum -c -
+      - name: Validate actual lyric structure before downloading model weights
+        run: |
+          python - <<'PY'
+          import os,pathlib,json,re,unicodedata
+          from bs4 import BeautifulSoup
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"v48"
+          def tokens(s):return re.findall("[a-z0-9]+",unicodedata.normalize("NFKD",s).encode("ascii","ignore").decode().lower())
+          soup=BeautifulSoup((root/"lyrics.html").read_bytes(),"html.parser")
+          for tag in soup(["script","style","noscript"]):tag.decompose()
+          for br in soup.find_all("br"):br.replace_with("\n")
+          # Inline links and spans belong to the same lyric line, not new lines.
+          candidates=[]
+          for tag in soup.find_all(["p","pre","div"]):
+              if len(tag.get_text())>12000:continue
+              block=[tokens(x) for x in tag.get_text("",strip=False).splitlines()]
+              block=[x for x in block if x]
+              for i,row in enumerate(block):
+                  if row==["plena","paz","e","santo","gozo"]:
+                      stanza=block[i:i+6]
+                      if [len(x) for x in stanza]==[5,6,9,4,3,5]:candidates.append(stanza)
+          # Also handle HTML where verses are separate paragraphs.
+          if not candidates:
+              block=[]
+              for tag in soup.find_all("p"):
+                  block.extend(tokens(x) for x in tag.get_text("",strip=False).splitlines())
+              block=[x for x in block if x]
+              for i,row in enumerate(block):
+                  if row==["plena","paz","e","santo","gozo"]:
+                      stanza=block[i:i+6]
+                      if [len(x) for x in stanza]==[5,6,9,4,3,5]:candidates.append(stanza)
+          unique={tuple(tuple(x) for x in stanza) for stanza in candidates}
+          print("V48_SOURCE_STRUCTURE",json.dumps(dict(candidates=len(unique),expectedWordCounts=[5,6,9,4,3,5])))
+          assert len(unique)==1,"source structure ambiguous or absent"
+          (root/"stanza.json").write_text(json.dumps(list(unique)[0]),encoding="utf-8")
+          PY
+      - name: Verify local small ASR model and previously measured neural separator
+        run: |
+          curl --fail --location --max-time 120 --max-filesize 80000000 --output "$RUNNER_TEMP/vocft.onnx" https://huggingface.co/Anjok/model-repo/resolve/048ddcf9a0db28453d71943c1e18a1e25291a642/UVR-MDX-NET-Voc_FT.onnx
+          echo "534b2070fcc7df514b13ef660dc8cbb328679c2374d04354a5c42bb14ecce111  $RUNNER_TEMP/vocft.onnx" | sha256sum -c -
+          python - <<'PY'
+          import os,pathlib,hashlib
+          from huggingface_hub import snapshot_download
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"v48"
+          out=snapshot_download(repo_id="Systran/faster-whisper-small",revision="536b0662742c02347bc0e980a01041f333bce120",local_dir=root/"small",allow_patterns=["model.bin","config.json","tokenizer.json","vocabulary.txt"])
+          with (pathlib.Path(out)/"model.bin").open("rb") as f:assert hashlib.file_digest(f,"sha256").hexdigest()=="3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"
+          PY
+      - name: Compare raw singing against isolated vocals with identical model and negative instrumental
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: |
+          python - <<'PY'
+          import os,pathlib,sys,hashlib,json,math,unicodedata,re,subprocess,time
+          import numpy as np
+          import onnxruntime as ort
+          import imageio_ffmpeg
+          from scipy import signal
+          from faster_whisper import WhisperModel
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from ffmpeg_capabilities import inspect
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          media=root/"v48"
+          capability=inspect(imageio_ffmpeg.get_ffmpeg_exe())
+          print("V48_FFMPEG",json.dumps(capability))
+          sr=44100;fft=7680;hop=1024;bins=3072;frames=256;chunk=(frames-1)*hop
+          win=np.hanning(fft+1)[:-1].astype(np.float32)
+          opts=ort.SessionOptions();opts.intra_op_num_threads=4;opts.inter_op_num_threads=1
+          sess=ort.InferenceSession(str(root/"vocft.onnx"),sess_options=opts,providers=["CPUExecutionProvider"])
+          assert sess.get_providers()==["CPUExecutionProvider"]
+          name=sess.get_inputs()[0].name
+          def read(path,seconds=90):
+              raw=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(path),"-t",str(seconds),"-f","f32le","-ac","2","-ar",str(sr),"-"])
+              x=np.frombuffer(raw,dtype="<f4").reshape(-1,2).T.copy()
+              assert 0<x.shape[1]<=seconds*sr and np.isfinite(x).all()
+              return x
+          def infer(x):
+              p=np.pad(x,((0,0),(fft//2,fft//2)),mode="reflect")
+              data=np.lib.stride_tricks.sliding_window_view(p,fft,axis=1)[:,::hop,:]
+              assert data.shape==(2,frames,fft)
+              spec=np.fft.rfft(data*win,axis=-1).transpose(0,2,1)
+              feat=np.stack([spec[0].real,spec[0].imag,spec[1].real,spec[1].imag])[:,:bins,:].astype(np.float32)
+              y=sess.run(None,{name:feat[None]})[0][0]
+              assert y.shape==(4,bins,frames) and np.isfinite(y).all()
+              z=np.stack([y[0]+1j*y[1],y[2]+1j*y[3]])
+              z=np.pad(z,((0,0),(0,fft//2+1-bins),(0,0)))
+              blocks=np.fft.irfft(z.transpose(0,2,1),n=fft,axis=-1).astype(np.float32)*win
+              out=np.zeros((2,chunk+fft),np.float32);den=np.zeros(chunk+fft,np.float32)
+              for i in range(frames):
+                  a=i*hop;out[:,a:a+fft]+=blocks[:,i,:];den[a:a+fft]+=win**2
+              out/=np.maximum(den,1e-8)
+              return out[:,fft//2:fft//2+chunk]
+          def separate(x):
+              # Overlap and crossfade independently inferred chunks; preserve sample clock.
+              step=chunk//2;pad=np.pad(x,((0,0),(step,step+chunk)),mode="constant")
+              out=np.zeros_like(pad);den=np.zeros(pad.shape[1],np.float32)
+              blend=np.hanning(chunk+1)[:-1].astype(np.float32)
+              count=0;t=time.perf_counter()
+              for a in range(0,x.shape[1]+step,step):
+                  y=infer(pad[:,a:a+chunk]);out[:,a:a+chunk]+=y*blend;den[a:a+chunk]+=blend;count+=1
+              vocal=(out/np.maximum(den,1e-8))[:,step:step+x.shape[1]]
+              backing=x-1.021*vocal
+              assert vocal.shape==backing.shape==x.shape and np.isfinite(backing).all()
+              return vocal,backing,time.perf_counter()-t,count
+          def tokens(s):
+              return re.findall("[a-z0-9]+",unicodedata.normalize("NFKD",s).encode("ascii","ignore").decode().lower())
+          stanza=[tuple(x) for x in json.loads((media/"stanza.json").read_text())]
+          source=read(media/"vocal.mp3",100)
+          instrumental=read(media/"playback.mp3",100)
+          isolated,backing,sep_seconds,chunks=separate(source)
+          assert isolated.shape==source.shape
+          model=WhisperModel(str(media/"small"),device="cpu",compute_type="int8",cpu_threads=4,num_workers=1,local_files_only=True)
+          from v98_verified_backing import VerifiedBackingMatcher
+          from shared_backing_matcher import prepare
+          def features(audio):
+              return prepare(signal.resample_poly(audio.mean(axis=0),1,2),22050)
+          matcher=VerifiedBackingMatcher(features(instrumental))
+          def anchors(audio):
+              ref=features(audio)
+              return [h for sec in range(1,94,6) if (h:=matcher.match(ref,sec)) is not None]
+          report=dict(rawAnchors=anchors(source),backingAnchors=anchors(backing),automaticProjection=False,groundTruth=False,lanes={})
+          def save():
+              pathlib.Path("v102.json").write_text(json.dumps(report,allow_nan=False))
+          save()
+          for key in ("rawAnchors","backingAnchors"):
+              print("HARPA",key,[round(h["playbackStart"]-h["referenceStart"],4) for h in report[key]],flush=True)
+          from v102_vozguia import align,subtract,mask
+          from v101_review import review
+          mix=source.mean(axis=0)
+          base=instrumental.mean(axis=0)
+          branches=[("negative",base),("raw",mix),("isolated",isolated.mean(axis=0))]
+          report["sepSeconds"]=sep_seconds
+          try:
+              matched,report["alignment"]=align(mix,base,report["rawAnchors"],sr)
+              branches.append(("mask",mask(mix,matched)))
+              res,report["subtraction"]=subtract(mix,matched,sr)
+              branches.append(("subtract",res))
+          except ValueError as error:
+              report["skipped"]=str(error)
+          save()
+          print("V102_PREP",json.dumps({k:v for k,v in report.items() if k not in ("lanes","rawAnchors","backingAnchors")}),flush=True)
+          report["metrics"]={}
+          for label,audio in branches:
+              t0=time.perf_counter()
+              pcm=signal.resample_poly(audio,160,441).astype(np.float32)
+              rows=[]
+              for start in (0,12,24,36,48,60):
+                  clip=pcm[start*16000:(start+30)*16000]
+                  assert len(clip)==480000
+                  segs,_=model.transcribe(clip,language="pt",beam_size=5,temperature=0.,word_timestamps=True,vad_filter=False,condition_on_previous_text=False)
+                  words=[(t,start+w.start,start+w.end,w.probability) for s in segs for w in s.words or [] if 0<=w.start<w.end<=30.1 for t in tokens(w.word)]
+                  hits=[]
+                  for idx,line in enumerate(stanza,1):
+                      for j in range(len(words)-len(line)+1):
+                          z=words[j:j+len(line)]
+                          if tuple(v[0] for v in z)==line and z[-1][2]-z[0][1]<=18:
+                              hits.append(dict(line=idx,start=z[0][1],end=z[-1][2],minProb=min(v[3] for v in z)))
+                  rows.append(dict(offset=start,count=len(words),hits=hits))
+              print("HARPA",label,json.dumps(rows),flush=True)
+              report["lanes"][label]=rows
+              m=dict(seconds=time.perf_counter()-t0,exact=sorted({h["line"] for row in rows for h in row["hits"]}))
+              if label!="negative":
+                  # Evaluate each method alone, without borrowing votes from other lanes.
+                  empty=[dict(offset=w["offset"],hits=[]) for w in rows]
+                  m["review"]=review(dict(report,lanes=dict(negative=report["lanes"]["negative"],raw=rows,isolated=empty)))
+              report["metrics"][label]=m
+              print("V102_METRIC",label,json.dumps(m),flush=True)
+              save()
+          assert len(report["metrics"])==5,report.get("skipped")
+          assert not any(v["hits"] for v in report["lanes"]["negative"])
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v102-vozguia
+          path: v102.json
+          if-no-files-found: error
