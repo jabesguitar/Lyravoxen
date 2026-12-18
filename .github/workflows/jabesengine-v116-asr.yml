@@ -1,0 +1,64 @@
+name: V116 Nemotron evidence
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v116-asr.yml','tools/jabesengine/candidates/v116_nemotron.py']
+permissions:
+  contents: read
+jobs:
+  vocal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      OMP_NUM_THREADS: '3'
+      OPENBLAS_NUM_THREADS: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_XET: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Verified Harpa 3 pair
+        id: harpa
+        continue-on-error: true
+        run: |
+          set -e
+          fetch() { curl --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 35 --max-filesize 20000000 "$@"; }
+          mkdir "$RUNNER_TEMP/v48"
+          fetch --output "$RUNNER_TEMP/v48/vocal.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/003..-Plena-Paz.mp3'
+          fetch --output "$RUNNER_TEMP/v48/playback.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2022/11/3.Plena-Paz-playback.mp3'
+          fetch --output "$RUNNER_TEMP/v48/lyrics.html" 'https://hinos-times.com.br/harpa/3-plena-paz/'
+          echo "5406df5b809dfae09075b5b7c8763d340bb3ab86421c36b13efcd168df06f26c  $RUNNER_TEMP/v48/vocal.mp3" | sha256sum -c -
+          echo "0797e48d40374ef91e62b2508d2ac585f355a2c98b287cb181986e18e7c59160  $RUNNER_TEMP/v48/playback.mp3" | sha256sum -c -
+      - name: Verified MEC pair when Harpa host is unavailable
+        if: steps.harpa.outcome != 'success'
+        run: |
+          set -e
+          cd "$RUNNER_TEMP/v48"
+          curl -fsSL --max-time 50 -o vocal.mp3 'https://upload.wikimedia.org/wikipedia/commons/e/ee/Hino-Nacional-Brasil-coral-mec.ogg'
+          curl -fsSL --max-time 50 -o playback.mp3 'https://upload.wikimedia.org/wikipedia/commons/0/0d/Hino-Nacional-Brasil-instrumental-mec.ogg'
+          echo '2c833a237214afa98c09c244dc6715b88feb70f7  vocal.mp3' | sha1sum -c -
+          echo '61f67b1f444a46e3dac05a22b5f4ababe2f67a5a  playback.mp3' | sha1sum -c -
+          touch mec
+      - name: Verify local model
+        run: |
+          curl -fsSL --retry 2 --max-time 160 --max-filesize 850000000 -o "$RUNNER_TEMP/model.gguf" 'https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b/resolve/main/nemotron-3.5-asr-streaming-0.6b.q8_0.gguf'
+          echo "3fc991d3badad7277c11030a7519832cddaf2057aafed6d4b25147e953a070b1  $RUNNER_TEMP/model.gguf" | sha256sum -c -
+      - name: Build pinned CPU recognizer
+        working-directory: ${{ runner.temp }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build libsentencepiece-dev
+          python -m pip install -q imageio-ffmpeg==0.6.0 beautifulsoup4==4.13.4
+          git init nemo
+          cd nemo
+          git fetch -q --depth=1 https://github.com/NVIDIA/NeMo-Speech.cpp.git 6315159a53bb17472d36e0e08b38c805aa45a30d
+          git checkout -q FETCH_HEAD
+          git submodule update --init --depth=1 llama.cpp
+          bash scripts/configure.sh cpu-asr
+          cmake --build --preset cpu-asr --parallel 3
+      - name: Compare ordered words and controls offline
+        run: python tools/jabesengine/candidates/v116_nemotron.py "$RUNNER_TEMP" "$RUNNER_TEMP/nemo/build/cpu-asr/bin/nemo-speech" "$RUNNER_TEMP/model.gguf"
