@@ -131,5 +131,56 @@
     "antiError": "classify baseline vs introduced failure; preserve tests; correct root cause and record evidence; never claim completion from syntax alone",
     "continuity": "private checkpoint plus GitHub technical history; verify current branch and CI",
     "completionGate": "construction includes actual authorized media resolution, reference selection, vocal timing, transfer, progressive consumer, approved clock and both Windows variants; functional acceptance follows"
+  },
+  "failureProtocol": {
+    "schema": 1,
+    "name": "Protocolo de Falhas",
+    "scope": [
+      "tests",
+      "installations",
+      "dependencies",
+      "integrations",
+      "invalid_results",
+      "incomplete_operations",
+      "pending_operations",
+      "runtime",
+      "network",
+      "catalogue"
+    ],
+    "maxConsecutiveUnsuccessfulAttempts": 3,
+    "countBy": "objective + normalized obstacle + environment class; preserve across versions; count distinct actual attempts only; parallel duplicates provide evidence but do not justify retry",
+    "successReset": "verified acceptance of the original objective only; not compilation, report generation or partial success",
+    "notAttempts": [
+      "queued",
+      "not_started",
+      "not_yet_due"
+    ],
+    "earlyTrigger": "confirmed blocker, deterministic invalidity, unsafe or costly retry, or stricter existing anti-stagnation rule",
+    "onTrigger": [
+      "freeze repeated operation",
+      "preserve evidence and prior green tests",
+      "activate proactivity, economy and search",
+      "dispatch compatible available authorized agents with sanitized error context and require actual receipts",
+      "search official docs, existing tools, repositories, skills and connectors",
+      "rank by compatibility, license, zero additional cost and measured gain",
+      "test changed hypothesis on isolated replica with negatives and rollback",
+      "expand only after verified acceptance; continue independent work"
+    ],
+    "noFourthIdenticalAttempt": true,
+    "paidFallback": false,
+    "astra": false,
+    "productionPromotion": false,
+    "execution": "operational policy; autonomous enforcement requires explicit integration with executor; no scheduler created",
+    "evidence": [
+      "objective",
+      "failure signature",
+      "attempt ids",
+      "observed result",
+      "changed hypothesis",
+      "source",
+      "cost",
+      "verification",
+      "remaining gaps"
+    ]
   }
 }

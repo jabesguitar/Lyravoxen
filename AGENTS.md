@@ -1162,3 +1162,8 @@ Consultar docs/FASTSYNC_PROGRESSIVO.md e JABESMEMORY na retomada. Preparar antec
 
 ## V79 — Continuidade de etapa aprovada
 Não trocar silenciosamente a etapa aprovada. Se novo comando conflitar materialmente, explicar impacto e perguntar em destaque: **PARAR A ETAPA ATUAL PARA EXECUTAR O NOVO COMANDO? SIM OU NÃO.** Se compatível, executar sem confirmação. Preservar a etapa e os resultados existentes; não alegar trabalho entre turnos. FastSync permanece prioridade de construção integrada; não substituir a engine anterior, não promover candidato sem prova. Protocolos anti-erro, proatividade, anti-barreiras, anti-estagnação, economia, pesquisa, aceleração e memória devem produzir ações verificáveis e registrar bloqueios. Não confundir compilação com teste real.
+
+
+## Protocolo de Falhas — regra de execução transversal
+
+Aplicar `tools/jabesengine/research_policy.json` (`failureProtocol`) a testes, instalações, dependências, integrações e operações inválidas/incompletas. Três tentativas consecutivas reais sem atingir o mesmo objetivo: interromper repetição, ativar Busca + Proatividade + Economia, consultar agentes/recursos autorizados e fontes compatíveis, exigir evidência, nova hipótese e teste isolado antes de expandir. Preservar o histórico entre versões e antecipar o gatilho se houver bloqueio comprovado; não relaxar as regras anti-estagnação existentes. Não contar fila sem execução, não zerar por compilação ou relatório parcial. Nenhuma quarta tentativa idêntica, gasto, Astra ou promoção automática. Registrar evidências privadas na JABESMEMORY. Política de execução não é agendador autônomo.
