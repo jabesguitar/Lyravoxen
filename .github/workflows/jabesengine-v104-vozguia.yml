@@ -50,7 +50,7 @@ jobs:
           r = json.load(open("v104-vozguia.json"))
           assert r["schema"] == "fastsync-v104-vozguia-vocal-v1" and r["finishedUTC"]
           assert r["subtraction"]["eligible"]
-          for key in ("raw","residual","negative","mask","aligned"):
+          for key in ("raw","residual","negative","mask","mask65" if "rejected" in r["drift"] else "aligned"):
               views=r["cases"][key]["views"]
               assert [v["windows"][0]["start"] for v in views]==[16,19,22,25]
           PY

@@ -1,4 +1,4 @@
-"""V99: real Portuguese choral and instrumental diagnostic, no projection authority.
+"""V104: real Portuguese choral and instrumental diagnostic, no projection authority.
 Sources: Wikimedia Commons, MEC recordings, public-domain file descriptions.
 Exact lyrics are used only for scoring independent ASR, not supplied as a prompt.
 Neither ASR times nor this recording pair count as independent acoustic ground truth.
@@ -106,13 +106,24 @@ left=max(0,-lag); right=min(len(r),len(p)-lag)
 residual[left:right]-=gain*p[left+lag:right+lag]
 residual/=max(float(np.max(np.abs(residual))),1.)
 from v102_vozguia import align,mask
-matched,report["drift"]=align(r,p,hits,rate)
-aligned=r-gain*matched
+try:
+    matched,report["drift"]=align(r,p,hits,rate)
+    aligned=r-gain*matched
+except ValueError as exc:
+    if str(exc)!="unstable drift":
+        raise
+    # Reject global clock transfer. The separately validated intro lag is only
+    # used for spectral subtraction on the diagnostic excerpts.
+    report["drift"]=dict(rejected=str(exc),fallback="intro lag; two spectral strengths",
+                         clockApproved=False)
+    matched=np.zeros_like(r)
+    matched[left:right]=p[left+lag:right+lag]
+    aligned=mask(r,matched*gain*.65)
 aligned/=max(1.,float(np.max(np.abs(aligned))))
 spectral=mask(r,matched*gain)
 print("V104_DRIFT",report["drift"],flush=True)
 starts=(16,19,22,25)
-for name,audio in (("residual",residual),("raw",r),("negative",p),("aligned",aligned),("mask",spectral)):
+for name,audio in (("residual",residual),("raw",r),("negative",p),("mask65" if "rejected" in report["drift"] else "aligned",aligned),("mask",spectral)):
     views=[scan(audio,s) for s in starts]
     agreed=[]
     for line in range(1,5):
