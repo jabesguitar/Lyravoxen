@@ -1,4 +1,4 @@
-name: V126 engine activation and MFA (isolated)
+name: V127 MFA lexical adapter and local LLM (isolated)
 on:
   push:
     branches: [lab/v126-engine-activation]
@@ -39,8 +39,9 @@ jobs:
           espeak-ng -v pt-br -s 145 -w "$RUNNER_TEMP/mfa124/in.wav" 'Hoje pela manhã todos chegaram cedo para ouvir a música e cantar juntos'
           ffmpeg -v error -i "$RUNNER_TEMP/mfa124/in.wav" -ac 1 -ar 16000 "$RUNNER_TEMP/mfa124/clip.wav"
           printf '%s\n' 'Hoje pela manhã todos chegaram cedo para ouvir a música e cantar juntos' > "$RUNNER_TEMP/mfa124/clip.txt"
-      - name: Execute real forced alignment through V112 adapter
+      - name: Regression guards and real forced alignment through V112 adapter
         run: |
+          (cd tools/jabesengine && PYTHONPATH=.:candidates python -m unittest test_mfa126)
           python - <<'PY'
           import sys,os,pathlib,json
           sys.path.insert(0,"tools/jabesengine/candidates")
@@ -53,32 +54,41 @@ jobs:
           assert len(matches)==1 and len(dictionaries)==1,(matches,dictionaries)
           result=forced(root/"clip.wav",root/"clip.txt",dict(provider="mfa",acoustic=matches[0],dictionary=dictionaries[0],tier="words",beam=100))
           expected=(root/"clip.txt").read_text().casefold().split()
+          assert result["nonLexicalIntervals"],"expected V126 epsilon controls"
           actual=[word.casefold() for _,_,word in result["intervals"]]
           assert actual==expected,(actual,expected)
           assert result["automaticProjection"] is False and result["independentRecognition"] is False
-          print("V126_MFA_REAL",json.dumps(result,default=str))
+          print("V127_MFA_REAL",json.dumps(result,default=str))
           PY
-  engine-controls:
+  local-llm:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7.1.0
-        with:
-          python-version: '3.12'
-      - name: Install minimal free runtime for local engine controls
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg tesseract-ocr tesseract-ocr-por fonts-dejavu-core
-          python -m pip install 'numpy==2.5.5' 'scipy==1.18.1' 'beautifulsoup4' 'praatio==6.2.0' 'tiktoken==0.11.0'
-      - name: Run JABESENGINE inventory, activation and MFA contract regressions
+      - name: Real free-router inference on loopback CPU only
         working-directory: tools/jabesengine
-        env:
-          OPENBLAS_NUM_THREADS: '1'
-          PYTHONPATH: .:candidates
+        shell: bash
         run: |
-          python runtime_inventory.py --project .
-          python -m unittest test_mfa126
-          python activate119.py local --lang por
+          set -euo pipefail
+          docker run -d --name jabes-ollama -p 127.0.0.1:11434:11434 -e OLLAMA_NUM_PARALLEL=1 -e OLLAMA_MAX_LOADED_MODELS=1 -e OLLAMA_NO_CLOUD=1 ollama/ollama:0.11.4
+          trap 'docker rm -f jabes-ollama >/dev/null 2>&1 || true' EXIT
+          ready=0
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          docker exec jabes-ollama ollama pull qwen2.5:0.5b
+          docker exec jabes-ollama ollama list
+          python -m unittest free_router
+          python - <<'PY'
+          from free_router import Route,ENDPOINTS,dispatch,http_transport
+          import re,json
+          route=Route("ollama-local","qwen2.5:0.5b",ENDPOINTS["ollama-local"],"0","0",True,2)
+          result=dispatch([route],dict(classification="synthetic",prompt="What is 2 + 2? Reply with only the digit."),lambda r,p:http_transport(r,p,timeout=100))
+          assert re.fullmatch(r"4[.!]?",result["text"].strip()),result
+          print("V127_LOCAL_LLM_REAL",json.dumps(result))
+          PY
+          docker exec jabes-ollama ollama ps

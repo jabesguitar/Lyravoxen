@@ -51,15 +51,36 @@ def forced(clip,transcript,config):
             subprocess.run(command,cwd=work,env=env,check=True,timeout=240)
         elif engine=="ufpalign":
             root=local(config["root"])
-            # Use an isolated input path. Configure the local Kaldi instance in advance.
-            (work/"clip.wav").write_bytes(wav.read_bytes())
-            (work/"clip.txt").write_text(text,encoding="utf-8")
-            subprocess.run(["bash",str(local(root/"ufpalign.sh")),str(work/"clip.wav"),
-                            str(work/"clip.txt"),"mono"],cwd=root,env=env,check=True,timeout=240)
-            outputs=[f for f in work.rglob("*") if f.suffix.lower()==".textgrid"]
-            if len(outputs)!=1:
-                raise RuntimeError("no unique grid beside the clip; import the exported TextGrid explicitly")
-            grid=outputs[0]
+            # Upstream writes under KALDI_ROOT/egs/UFPAlign/s5 and removes existing data.
+            # Require explicit disposable Kaldi root; refuse existing recipe data.
+            if config.get("disposable_kaldi") is not True:
+                raise ValueError("UFPAlign requires an explicitly disposable Kaldi root")
+            kaldi=local(config["kaldi_root"])
+            egs=kaldi/"egs"
+            recipe=egs/"UFPAlign"/"s5"
+            if not egs.is_dir() or any(p.is_symlink() for p in (egs,recipe.parent,recipe)):
+                raise ValueError("invalid or linked UFPAlign recipe")
+            # Exclusive lock for all invocations of this adapter against this root.
+            lock=kaldi/".lyravoxen-ufpalign.lock"
+            fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
+            try:
+                if (recipe/"data").exists() or (recipe/"data").is_symlink():
+                    raise ValueError("UFPAlign recipe data already exists; use a fresh disposable root")
+                (work/"clip.wav").write_bytes(wav.read_bytes())
+                (work/"clip.txt").write_text(text,encoding="utf-8")
+                env["KALDI_ROOT"]=str(kaldi)
+                subprocess.run(["bash",str(local(root/"ufpalign.sh")),str(work/"clip.wav"),
+                                str(work/"clip.txt"),"mono"],cwd=root,env=env,check=True,timeout=240)
+                # Exact current upstream output location, never a stale grid elsewhere.
+                out=recipe/"data"/"tg"
+                candidate=out/"clip.TextGrid"
+                if not candidate.is_file() or any(p.is_symlink() for p in (recipe.parent,recipe,recipe/"data",out,candidate)):
+                    raise RuntimeError("UFPAlign did not produce the expected fresh TextGrid")
+                grid=work/"clip.TextGrid"
+                grid.write_bytes(candidate.read_bytes())
+            finally:
+                os.close(fd)
+                lock.unlink()
         elif engine=="sofa":
             # Explicitly supplied compatible Portuguese singing model and lexicon.
             # Never download or substitute a model from a different language.
@@ -105,9 +126,17 @@ def forced(clip,transcript,config):
         if not math.isfinite(a+b) or not 0<=a<b<=duration+.05 or a<end-.001:
             raise ValueError("invalid or overlapping intervals")
         end=b
-    return dict(provider=engine,unit=config.get("tier","word"),seconds=duration,
+    result=dict(provider=engine,unit=config.get("tier","word"),seconds=duration,
                 intervals=rows,textSupplied=True,independentRecognition=False,
                 automaticProjection=False)
+    if engine=="mfa" and config.get("tier")=="words":
+        # Kaldi epsilon is a nonlexical interval, not a transcript word.
+        # Validate the original clock above; retain the gaps and original timestamps.
+        result["nonLexicalIntervals"]=[row for row in rows if row[2].strip()=="<eps>"]
+        result["intervals"]=[row for row in rows if row[2].strip()!="<eps>"]
+        if not result["intervals"]:
+            raise ValueError("MFA returned no lexical intervals")
+    return result
 
 
 if __name__=="__main__":
