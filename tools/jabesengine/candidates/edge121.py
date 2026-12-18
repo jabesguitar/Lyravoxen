@@ -74,6 +74,12 @@ def run(model,d,base,out,ctc):
     print(d.name,sum(r['start'] is not None for r in rows),len(rows),flush=True)
 
 if __name__=='__main__':
+    from bind121 import manifest
+    bound=json.loads(Path('inputs.json').read_bytes())
+    if bound!=manifest(Path('.')) or digest(Path(sys.argv[2]).read_bytes())!=bound['ctc.out']:
+        raise ValueError('mixed batch')
+    if Path(sys.argv[1]).resolve()!=Path('small').resolve() or [Path(n).resolve() for n in sys.argv[5:]]!=[Path(n).resolve() for n in ('1','36','3')]:
+        raise ValueError('expected small and verified corpus 1 36 3')
     model=WhisperModel(sys.argv[1],device='cpu',compute_type='int8',cpu_threads=3,local_files_only=True)
     ctc={n:a for n,k,a,b in map(json.loads,Path(sys.argv[2]).read_text().splitlines()) if k=='vocal'}
     for i,n in enumerate(sys.argv[5:]):

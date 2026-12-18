@@ -18,15 +18,21 @@ internal static class Program
             for (var i=1; i<=n; i++)
             {
                 string label = $"Controle {n} / {i}";
-                window.ShowLyric(label);
+                window.ShowLyric(label + Environment.NewLine + "Linha de controle");
                 window.UpdateLayout();
                 if (display.Text != label) throw new InvalidOperationException("WPF text mismatch");
             }
+            window.SetMaxLines(2);
+            string block = "Primeira" + Environment.NewLine + "Segunda";
+            window.ShowLyric(block);
+            window.UpdateLayout();
+            if (display.Text.Replace("\r", "") != block.Replace("\r", "")) throw new InvalidOperationException("Two lines");
+            window.SetMaxLines(1);
             window.ClearDisplay();
             if (display.Text.Length != 0) throw new InvalidOperationException("WPF clear failed");
         }
         window.Close();
         app.Shutdown();
-        Console.WriteLine("V121_WPF window=true controlLabels=18 clears=3 liveAudio=false autoApproval=false");
+        Console.WriteLine("V121_WPF window=true controlLabels=18 clears=3 twoLineBlocks=3 liveAudio=false autoApproval=false");
     }
 }
