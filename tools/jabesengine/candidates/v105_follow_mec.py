@@ -132,8 +132,19 @@ for name,audio in (("residual",residual),("raw",r),("negative",p)):
     report["cases"][name]["local"]=local
     print("V105_LOCAL",name,json.dumps(local),flush=True)
     print("V99_RESULT",name,json.dumps(dict(exact=[v["exact"] for v in views],consensus=agreed)),flush=True)
+assert not any(v["exact"] or v["local"] for v in report["cases"]["negative"]["views"])
+agreed=report["cases"]["residual"]["local"]
+near=[]
+for line in agreed:
+    if line["exactVotes"]<2:continue
+    for shift in (1.,3.,5.):
+        found=target.match(ref,max(0.,line["start"]-shift))
+        if found and abs(found["playbackStart"]-found["referenceStart"]-lag/rate)<.025:
+            near.append(found)
+print("V107_LOCAL_ANCHORS",len(near),flush=True)
+report["near"]=near
+report["preview"]=previews(agreed,near)
 report["elapsed"]=time.perf_counter()-startRun
-report["preview"]=previews(report["cases"]["residual"]["local"],selection["anchors"])
 print("V105_FINISH",report["elapsed"],report["preview"],flush=True)
 report["finishedUTC"]=now().isoformat()
 save()

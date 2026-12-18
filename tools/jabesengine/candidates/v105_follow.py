@@ -90,6 +90,10 @@ def consensus(views):
             votes[h["line"]].append(h)
     result=[]
     for line,hits in sorted(votes.items()):
+        # Do not let a truncated view overrule two agreeing complete views.
+        exact=[h for h in hits if h["exact"]]
+        if len(exact)>=2:
+            hits=exact
         if len(hits)<2:
             continue
         starts=[h["start"] for h in hits]
