@@ -71,6 +71,11 @@ def http_transport(route, payload, *, timeout=20):
     """
     if not eligible(route):
         raise PermissionError("unapproved or nonzero-cost route")
+    if route.provider == "openrouter":
+        # Fail closed: no caller override, secondary model, tools or paid provider.
+        if payload.get("model") != route.model or set(payload)-{"model","messages","max_tokens","temperature"}:
+            raise PermissionError("OpenRouter payload outside the free route contract")
+        payload = dict(payload,provider={"allow_fallbacks":False,"max_price":{"prompt":0,"completion":0,"request":0}})
     url = urlsplit(route.endpoint)
     keys = {"openrouter": "OPENROUTER_API_KEY", "groq": "GROQ_API_KEY",
             "freellmapi-local": "FREELLMAPI_API_KEY", "ollama-local": "OLLAMA_API_KEY"}
@@ -95,6 +100,10 @@ def http_transport(route, payload, *, timeout=20):
         if len(raw)>1024*1024:
             raise ValueError("route response exceeds limit")
         obj = json.loads(raw)
+        if route.provider == "openrouter":
+            cost=obj.get("usage",{}).get("cost")
+            if cost is not None and Decimal(str(cost)) != 0:
+                raise PermissionError("provider reported nonzero cost")
         return obj["choices"][0]["message"]["content"]
     finally:
         connection.close()
@@ -147,6 +156,23 @@ class RouterTests(unittest.TestCase):
             self.assertEqual(payload["max_tokens"],128)
             return "4"
         self.assertEqual(dispatch([self.route()],self.task(),fake)["provider"],"openrouter")
+
+    def test_openrouter_rejects_override(self):
+        route=self.route()
+        for p in ({"model":"paid/model"},{"model":route.model,"provider":{"allow_fallbacks":True}},{"model":route.model,"tools":[]}):
+            with self.assertRaises(PermissionError): http_transport(route,p)
+    def test_openrouter_zero_price_transport(self):
+        from unittest.mock import patch,MagicMock
+        route=self.route()
+        response=MagicMock(status=200)
+        response.read.return_value=b'{"choices":[{"message":{"content":"4"}}],"usage":{"cost":0}}'
+        with patch.dict(os.environ,{"OPENROUTER_API_KEY":"synthetic","JABESENGINE_ALLOW_FREE_EXTERNAL":"1"}), patch("http.client.HTTPSConnection") as connection:
+            connection.return_value.getresponse.return_value=response
+            self.assertEqual(http_transport(route,{"model":route.model,"messages":[]}),"4")
+            body=json.loads(connection.return_value.request.call_args.kwargs["body"])
+            self.assertEqual(body["provider"],{"allow_fallbacks":False,"max_price":{"prompt":0,"completion":0,"request":0}})
+            response.read.return_value=b'{"choices":[{"message":{"content":"4"}}],"usage":{"cost":0.1}}'
+            with self.assertRaises(PermissionError): http_transport(route,{"model":route.model,"messages":[]})
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

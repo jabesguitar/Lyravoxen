@@ -1,0 +1,198 @@
+name: V132 provider authentication and visual recovery (isolated)
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v132-auth.yml']
+permissions:
+  contents: read
+jobs:
+  openrouter-free:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the hardened free router
+        working-directory: tools/jabesengine
+        run: python -m unittest free_router
+      - name: Authenticate and test one explicitly zero-priced free model
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          JABESENGINE_ALLOW_FREE_EXTERNAL: "1"
+          PYTHONPATH: tools/jabesengine
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os,json,decimal,urllib.request,urllib.error
+          token=os.environ.get("OPENROUTER_API_KEY","").strip()
+          if not token: raise SystemExit("OPENROUTER_KEY_MISSING")
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          opener=urllib.request.build_opener(NoRedirect())
+          def call(path,body=None,auth=True):
+              headers={"Content-Type":"application/json","User-Agent":"JABESENGINE-V132"}
+              if auth: headers["Authorization"]="Bearer "+token
+              request=urllib.request.Request("https://openrouter.ai/api/v1/"+path,data=None if body is None else json.dumps(body).encode(),headers=headers)
+              try:
+                  with opener.open(request,timeout=40) as response:
+                      raw=response.read(4*1024*1024+1)
+                      if len(raw)>4*1024*1024: raise SystemExit("response too large")
+                      return json.loads(raw)
+              except urllib.error.HTTPError as e: raise SystemExit("OpenRouter HTTP "+str(e.code))
+          key=call("key")["data"]
+          print("V132_OPENROUTER_KEY_OK",json.dumps({"authenticated":True,"free_tier":key.get("is_free_tier"),"remaining_limit":key.get("limit_remaining"),"usage":key.get("usage")}))
+          catalog=call("models",auth=False)["data"]
+          def zero(model):
+              if not model.get("id","").endswith(":free"): return False
+              p=model.get("pricing",{})
+              try: return bool(p) and all(decimal.Decimal(str(p[k]))==0 for k in ("prompt","completion")) and all(decimal.Decimal(str(v))==0 for k,v in p.items() if k in ("request","image","web_search","internal_reasoning","input_cache_read","input_cache_write"))
+              except (KeyError,decimal.InvalidOperation,TypeError): return False
+          candidates=sorted([m for m in catalog if zero(m) and "text" in m.get("architecture",{}).get("output_modalities",["text"])],key=lambda m:(not any(x in m["id"] for x in ("qwen","gemma","llama")),m["id"]))
+          if not candidates: raise SystemExit("no explicit free model")
+          model=candidates[0]["id"]
+          result=call("chat/completions",{"model":model,"messages":[{"role":"user","content":"Return only the integer 4."}],"max_tokens":32,"temperature":0,"provider":{"allow_fallbacks":False,"max_price":{"prompt":0,"completion":0,"request":0}}})
+          answer=result["choices"][0]["message"].get("content")
+          usage=result.get("usage",{})
+          cost=usage.get("cost")
+          if cost is not None: assert decimal.Decimal(str(cost))==0
+          assert isinstance(answer,str) and answer.strip()
+          print("V132_OPENROUTER_REAL",json.dumps({"model":model,"returned_model":result.get("model"),"response_nonempty":True,"exact":answer.strip()=="4","reported_cost":cost,"price_guard":True,"synthetic":True}))
+          PY
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      OLLAMA_HOST: '127.0.0.1:11434'
+      OLLAMA_NO_CLOUD: '1'
+      OLLAMA_NUM_PARALLEL: '1'
+      OLLAMA_CONTEXT_LENGTH: '2048'
+      CI: 'true'
+    steps:
+      - name: Install pinned local CPU runtime and visual model without paid API
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ollama"
+          curl --fail --location --silent --show-error --max-time 360 https://github.com/ollama/ollama/releases/download/v0.12.11/ollama-linux-amd64.tgz -o "$RUNNER_TEMP/ollama.tgz"
+          echo "fb140ea4243706d0087b0108418ee5c6f74edcebf5f14e2f289b8e36bd303d0f  $RUNNER_TEMP/ollama.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/ollama.tgz" -C "$RUNNER_TEMP/ollama"
+          rm "$RUNNER_TEMP/ollama.tgz"
+          echo "$RUNNER_TEMP/ollama/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/ollama/bin/ollama" serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:11434/api/version; then break; fi
+            sleep 1
+          done
+          "$RUNNER_TEMP/ollama/bin/ollama" pull qwen3-vl:2b-instruct-q4_K_M
+          "$RUNNER_TEMP/ollama/bin/ollama" list
+      - name: Preflight real vision inference separately before invoking browser agent
+        shell: bash
+        run: |
+          python - <<'PY'
+          import struct,zlib,base64,json,urllib.request,time
+          def chunk(t,d): return struct.pack(">I",len(d))+t+d+struct.pack(">I",zlib.crc32(t+d)&0xffffffff)
+          w=h=128
+          image=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,2,0,0,0))+chunk(b"IDAT",zlib.compress((b"\x00"+b"\x00\x99\x00"*w)*h))+chunk(b"IEND",b"")
+          payload={"model":"qwen3-vl:2b-instruct-q4_K_M","prompt":"What color is the image? Reply with the one English color word.","images":[base64.b64encode(image).decode()],"stream":False,"think":False,"options":{"num_predict":64,"num_ctx":2048,"temperature":0}}
+          start=time.monotonic()
+          with urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:11434/api/generate",data=json.dumps(payload).encode(),headers={"Content-Type":"application/json"}),timeout=90) as r: data=json.load(r)
+          text=data.get("response","").strip().lower()
+          print("V132_VISION_RESPONSE",json.dumps({"text":text[:100],"done_reason":data.get("done_reason"),"thinking_length":len(data.get("thinking",""))}))
+          assert "green" in text,text
+          print("V132_VISION_PREFLIGHT",json.dumps({"verified":True,"seconds":round(time.monotonic()-start,2),"model":"qwen3-vl:2b-instruct-q4_K_M"}))
+          PY
+      - name: Install isolated Magnitude and Chromium
+        shell: bash
+        run: |
+          node --version
+          mkdir -p "$RUNNER_TEMP/visual-lab"
+          cd "$RUNNER_TEMP/visual-lab"
+          npm init -y
+          npm install --save-exact magnitude-core@0.3.1
+          node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Verify one real visual action on a local fixture, no external account
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/visual-lab"
+          cat > test.mjs <<'JS'
+          import {createServer} from 'node:http';
+          import {writeFileSync} from 'node:fs';
+          import {startBrowserAgent} from 'magnitude-core';
+          const server=createServer((req,res)=>{
+            res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+            res.end('<!doctype html><meta charset="utf-8"><title>Local test</title><main style="font:24px Arial;padding:20px"><h1>Job queue</h1><button style="font-size:24px;padding:24px;background:#166534;color:white" id="approve" onclick="document.querySelector(\'#result\').textContent=\'checked\'">Check status</button><button style="font-size:24px;padding:24px;margin-left:12px" onclick="document.querySelector(\'#result\').textContent=\'wrong\'">Other action</button><p id="result">pending</p></main>');
+          });
+          await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+          const url='http://127.0.0.1:'+server.address().port;
+          let agent;
+          let report={verified:false,model:'qwen3-vl:2b-instruct-q4_K_M',provider:'local_ollama',fixture:true,external_accounts:false,paid_api:false,persistent_executor:false};
+          try{
+            agent=await startBrowserAgent({url,narrate:false,virtualScreenDimensions:{width:640,height:480},browser:{launchOptions:{headless:true},contextOptions:{viewport:{width:640,height:480}}},llm:{provider:'openai-generic',options:{baseUrl:'http://127.0.0.1:11434/v1',model:'qwen3-vl:2b-instruct-q4_K_M',apiKey:'local-only',temperature:0}}});
+            await agent.context.route('**/*',route=>route.request().url().startsWith(url+'/')?route.continue():route.abort());
+            const start=Date.now();
+            await agent.act('Click the green Check status button once. Do not click Other action. Remain on this page.');
+            report.elapsed_ms=Date.now()-start;
+            report.observed=await agent.page.locator('#result').textContent();
+            report.verified=report.observed==='checked';
+          }catch(e){report.error_type=e?.constructor?.name||'Error';}
+          finally{
+            writeFileSync('visual-result.json',JSON.stringify(report));
+            console.log('JABESENGINE_MAGNITUDE_LOCAL '+JSON.stringify(report));
+            if(agent)await Promise.race([agent.stop(),new Promise(r=>setTimeout(r,5000))]);
+            server.close();
+          }
+          process.exit(report.verified?0:1);
+          JS
+          timeout --kill-after=10s 180 node test.mjs
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: magnitude-local-visual-result
+          path: ${{ runner.temp }}/visual-lab/visual-result.json
+          if-no-files-found: warn
+  gemini-auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Metadata authentication only; no inference
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python tools/jabesengine/provider_probe132.py gemini
+  cohere-auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Metadata authentication only; no inference
+        env:
+          COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
+        run: python tools/jabesengine/provider_probe132.py cohere
+  nvidia-auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Metadata authentication only; no inference
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        run: python tools/jabesengine/provider_probe132.py nvidia
+  cloudflare-auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Metadata authentication only; no inference
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python tools/jabesengine/provider_probe132.py cloudflare
