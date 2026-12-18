@@ -1,0 +1,28 @@
+name: V121 isolated WPF projection controls
+on:
+  push:
+    branches: [lab/v121-edge-review]
+    paths: ['tools/jabesengine/v121/**', '.github/workflows/jabesengine-v121-window.yml']
+permissions:
+  contents: read
+jobs:
+  window:
+    runs-on: windows-2022
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+      - name: Open original WPF projection window with control labels
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $test = Join-Path $env:RUNNER_TEMP 'v121-output'
+          New-Item -ItemType Directory -Path $test | Out-Null
+          Copy-Item tools/jabesengine/v121/* $test
+          Copy-Item src/Lyravoxen.Desktop/ProjectionWindow.xaml* $test
+          dotnet run --project (Join-Path $test 'V121.csproj') -c Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
