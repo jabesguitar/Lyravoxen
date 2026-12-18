@@ -1,0 +1,80 @@
+{
+  "seed": 20261218,
+  "mandatory": [
+    {
+      "id": "M0phH2a8iFw",
+      "title": "Chuva de Verão",
+      "artist": "Cícero Nogueira",
+      "incident": "operator reports single wrong saved association; artist from earlier metadata, verify"
+    },
+    {
+      "id": "4zIwbXuygkY",
+      "title": "Face a Face",
+      "artist": "Harpa Cristã",
+      "incident": "operator reports multiple incompatible candidates, including Arabic; actual catalogue snapshot unknown"
+    }
+  ],
+  "random": [
+    {
+      "id": "yUmjpSnmMJA",
+      "title": "Bênçãos Que Não Têm Fim",
+      "kind": "playback",
+      "incident": null
+    },
+    {
+      "id": "awD0R5YION8",
+      "title": "Harpa 305 — Campeões da Luz",
+      "kind": "instrumental",
+      "incident": null
+    },
+    {
+      "id": "DnTc_3RiVJw",
+      "title": "Com Muito Louvor",
+      "kind": "playback",
+      "incident": null
+    },
+    {
+      "id": "7XdeQRx9Jzs",
+      "title": "Eu Falo Jesus",
+      "kind": "playback",
+      "incident": null
+    },
+    {
+      "id": "j0dCk_abyCA",
+      "title": "De Coração Pra Coração (1993)",
+      "kind": "playback",
+      "incident": null
+    },
+    {
+      "id": "NSeFBGOv_X8",
+      "title": "Harpa 3 — Plena Paz",
+      "kind": "instrumental",
+      "incident": null
+    },
+    {
+      "id": "Yd1QaMhz6ac",
+      "title": "Nossa Canção — Shirley Carvalhaes",
+      "kind": "playback",
+      "incident": null
+    },
+    {
+      "id": "gbekbIG-f5A",
+      "title": "O Rei Está Voltando — Harpa 547",
+      "kind": "instrumental",
+      "incident": null
+    },
+    {
+      "id": "b2J_R3rIarY",
+      "title": "Mar Bravio",
+      "kind": "labelled playback",
+      "incident": null
+    },
+    {
+      "id": "E-mQNmvhGA0",
+      "title": "Faz um Milagre em Mim",
+      "kind": "playback",
+      "incident": null
+    }
+  ],
+  "notes": "Seeded shuffle of existing repertoire, not a new catalogue search. Real titles and playback type must be checked. Live queries limited to mandatory plus four sampled IDs. No actual lyric or recording proof from metadata."
+}

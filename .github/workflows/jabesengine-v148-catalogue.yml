@@ -1,0 +1,61 @@
+name: V148 catalogue contamination baseline and seeded repertoire
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v148-catalogue.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  catalogue:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        lane: [fixtures, live]
+    runs-on: windows-2025
+    timeout-minutes: 12
+    env:
+      V148_LANE: ${{ matrix.lane }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50374807926
+          artifact-ids: 17261088498
+          path: app
+      - name: Evaluate unchanged delivered catalogue services
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=Join-Path $env:LOCALAPPDATA 'Lyravoxen'
+          if(Test-Path $root){throw 'Existing profile; refuse to overwrite'}
+          New-Item -ItemType Directory evidence | Out-Null
+          $test='tests/Lyravoxen.DesktopUiSmokeTests'
+          Copy-Item candidate-tooling/tools/windows-lab/V148Catalogue.cs "$test/"
+          $p="$test/Program.cs"
+          $s=Get-Content $p -Raw
+          $a='if (args.Length == 1 && args[0] == "--projection-evidence-selftest")'
+          if(!$s.Contains($a)){throw 'Harness entry anchor absent'}
+          $s=$s.Replace($a,'if (args.Length == 5 && args[0] == "--v148-catalogue") return await V148Catalogue.Run(args[1],args[2],args[3],args[4]);'+[Environment]::NewLine+$a)
+          Set-Content $p $s -Encoding utf8
+          dotnet run --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- --v148-catalogue app candidate-tooling/tools/windows-lab/v148-repertoire.json evidence $env:V148_LANE
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v148-${{ matrix.lane }}-evidence
+          path: evidence/
+          if-no-files-found: warn
