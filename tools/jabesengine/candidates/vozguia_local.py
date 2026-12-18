@@ -21,7 +21,7 @@ def scan(model, clip, offset, lines):
     return score(lines,words)
 
 
-def analyse(video,folder,ffmpeg,model_factory,phonetics=None,nemotron=None):
+def analyse(video,folder,ffmpeg,model_factory,phonetics=None,nemotron=None,caption_lang=None):
     start=time.perf_counter()
     files={p.name:p for p in sorted(folder.iterdir()) if p.is_file() and not p.is_symlink()
            and p.suffix.lower() in (".mp3",".wav",".flac",".wma",".ogg",".m4a")}
@@ -72,6 +72,7 @@ def analyse(video,folder,ffmpeg,model_factory,phonetics=None,nemotron=None):
         yield dict(stage="phonetic_setup",engine=evidence.ctc.kind,usable=len(evidence.usable),
                    total=len(original),automaticProjection=False)
     model=model_factory()
+    cues=[]
     views=[]
     blocked=set()
     for sec in range(0,int(len(vocal)/16000)-5,12):
@@ -114,6 +115,15 @@ def analyse(video,folder,ffmpeg,model_factory,phonetics=None,nemotron=None):
                    phoneticEvidence=analysis,blocked=sorted(blocked),elapsed=time.perf_counter()-start,
                    automaticProjection=False)
 
+    if caption_lang:
+        from v111_caption import read, compare_captions
+        import subprocess
+        try:
+            screen=read(video,original,lang=caption_lang,limit=300)
+            yield dict(stage="caption_review",evidence=compare_captions(screen,cues),
+                       automaticProjection=False)
+        except (OSError,subprocess.SubprocessError) as err:
+            yield dict(stage="caption_unavailable",reason=type(err).__name__,automaticProjection=False)
     if nemotron is not None:
         # Optional cross-check after the progressive path, never writes cues.
         from v116_nemotron import run
@@ -129,6 +139,7 @@ if __name__=="__main__":
     parser.add_argument("model",type=Path)
     parser.add_argument("--phonetics",type=Path,help="local PT-BR model configuration")
     parser.add_argument("--nemotron",nargs=2,type=Path,metavar=("CLI","GGUF"))
+    parser.add_argument("--captions",choices=["por","eng"],help="Review embedded captions after acoustic analysis")
     args=parser.parse_args()
     pair=[p.resolve(strict=True) for p in args.nemotron] if args.nemotron else None
     def load():
@@ -141,5 +152,6 @@ if __name__=="__main__":
         profile=profile.resolve(strict=True)
     else:
         profile=None
-    for event in analyse(args.video.resolve(strict=True),args.references.resolve(strict=True),"ffmpeg",load,profile,pair):
+    for event in analyse(args.video.resolve(strict=True),args.references.resolve(strict=True),"ffmpeg",load,profile,pair,args.captions):
         print(json.dumps(event,allow_nan=False),flush=True)
+

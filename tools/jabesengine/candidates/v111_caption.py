@@ -45,6 +45,20 @@ def read(video, lines, lang="por", limit=90):
     return dict(frames=len(raw)//frame_bytes,calls=calls,visible=found,automaticProjection=False)
 
 
+def compare_captions(screen, cues):
+    """Display onset versus planned preview, not an estimate of singing onset."""
+    events=[]
+    for cue in cues:
+        matches=[r for r in screen["visible"] if r["line"]==cue["line"]]
+        if len(matches)!=1:
+            continue
+        onset=matches[0]["firstVisible"]
+        events.append(dict(line=cue["line"],visible=onset,
+                           secondsAfterPreview=round(onset-cue["preview"],3)))
+    return dict(frames=screen["frames"],ocrCalls=screen["calls"],offsets=events,
+                automaticProjection=False)
+
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("video")
@@ -52,3 +66,4 @@ if __name__=="__main__":
     parser.add_argument("--lang",choices=["por","eng"],default="por")
     args=parser.parse_args()
     print(json.dumps(read(args.video,args.lyrics.read_text(encoding="utf-8-sig").splitlines(),args.lang)))
+

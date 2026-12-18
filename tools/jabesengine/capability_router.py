@@ -426,6 +426,7 @@ LOCAL_TRACKS = {
 
 
 OPTIONAL_ADAPTERS = {
+  "tela":["Text-Grab"],
   "ptbr_fonemas": [
     "caiocrocha/wav2vec2-large-xlsr-53-phoneme-portuguese",
     "facebook/wav2vec2-lv-60-espeak-cv-ft",
@@ -448,6 +449,7 @@ OPTIONAL_ADAPTERS = {
 
 
 def local_plan(text):
+    text=re.sub(r"\btext[ -]?grab\b","text-grab",text)
     result = []
     for topic, (pattern, available, research) in LOCAL_TRACKS.items():
         if not (re.search(pattern, text) or any(
@@ -461,8 +463,10 @@ def local_plan(text):
                  "sincronismo":"candidates/vozguia_local.py",
                  "partitura":"candidates/v107_chroma.py","tela":"candidates/v111_caption.py",
                  "letra":"candidates/v108_lrc.py"}.get(topic)
+        if topic=="tela" and "text-grab" in text:
+            entry="textgrab118.py"
         result.append(dict(topic=topic,entry=entry,lab_tools=available,
-                           integration_needs_validation=topic in {"asr_controle","ptbr_fonemas","ptbr_alinhamento","programas_locais"},
+                           integration_needs_validation=topic in {"tela","asr_controle","ptbr_fonemas","ptbr_alinhamento","programas_locais"},
                            optional_adapters=OPTIONAL_ADAPTERS.get(topic,[]),
                            research_only=[name for name in research if name not in OPTIONAL_ADAPTERS.get(topic,[])],
                            paid_fallback=False,
@@ -563,3 +567,4 @@ if __name__=="__main__":
     assert "ui-ux-pro-max" not in {x["id"] for x in route("redesenhe o layout","Lyravoxen")["research_candidates"]}
     assert all(not x["execution_authorized"] for x in route("Ui UX pro Max archify Diagram Design understard anything","Lyravoxen")["research_candidates"])
     print("JABESENGINE_INTENT_ROUTER 45/45 PASS; research only, no execution")
+

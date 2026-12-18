@@ -1,0 +1,30 @@
+name: V118 Portuguese caption review
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v118-ocr.yml','tools/jabesengine/verify118.py','tools/jabesengine/textgrab118.py','tools/jabesengine/candidates/v111_caption.py']
+permissions:
+  contents: read
+jobs:
+  captions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Local OCR and acoustic controls
+        working-directory: tools/jabesengine
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core tesseract-ocr tesseract-ocr-por
+          python -m pip install -q numpy==2.2.6 scipy==1.15.3
+          export PYTHONPATH="$PWD:$PWD/candidates"
+          python -m unittest test_textgrab118 test_local_project test_vozguia test_v116
+          python verify118.py por
