@@ -1,0 +1,27 @@
+name: V108 free metadata discovery
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v108-discovery.yml']
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Probe public title and artist only
+        working-directory: tools/jabesengine/candidates
+        run: |
+          python3 - <<'PY'
+          from v108_lrc import search,key
+          import time
+          for title in ("Plena Paz","Chuva de Graça","O Exilado"):
+              rows=search(title,"Harpa Cristã")
+              exact=[r for r in rows if key(r.get("trackName") or "")==key(title) and key(r.get("artistName") or "")==key("Harpa Cristã")]
+              print("LRC108",title,len(rows),len(exact),sum(bool(r.get("syncedLyrics")) for r in exact))
+              time.sleep(2)
+          PY
