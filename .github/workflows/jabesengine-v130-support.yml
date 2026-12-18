@@ -1,0 +1,155 @@
+name: V130 memory and engineering support (isolated)
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v130-support.yml']
+permissions:
+  contents: read
+jobs:
+  memory-and-skills:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: obra/superpowers
+          ref: 522986dabe61efd8bee711a6ffe30df679cf6195
+          path: upstream-superpowers
+          sparse-checkout: skills
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Verify memory restoration and pinned engineering skill inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd tools/jabesengine && python -m unittest test_ingest116 test_replica120 test_economy116)
+          python - <<'PY'
+          import hashlib,json,pathlib,subprocess
+          p=pathlib.Path("upstream-superpowers")
+          rev=subprocess.check_output(["git","-C",str(p),"rev-parse","HEAD"],text=True).strip()
+          assert rev=="522986dabe61efd8bee711a6ffe30df679cf6195"
+          files=sorted(p.glob("skills/*/SKILL.md"))
+          assert len(files)==15
+          required={"systematic-debugging","test-driven-development","verification-before-completion","dispatching-parallel-agents"}
+          assert required<=set(f.parent.name for f in files)
+          print("V130_SKILLS",json.dumps({"revision":rev,"skills":{f.parent.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in files},"staged":True,"agentInvocationVerified":False}))
+          PY
+  context7-public:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: One anonymous public documentation lookup; no paid credentials
+        shell: bash
+        run: |
+          python - <<'PY'
+          import urllib.request,urllib.parse,json
+          query=urllib.parse.urlencode({"libraryId":"/vercel/next.js","query":"App Router useRouter import from next/navigation","type":"json"})
+          with urllib.request.urlopen("https://context7.com/api/v2/context?"+query,timeout=25) as r:
+              raw=r.read(1000000)
+          data=json.loads(raw)
+          assert data.get("codeSnippets") or data.get("infoSnippets")
+          assert "router" in raw.decode().lower()
+          print("V130_CONTEXT7_PUBLIC",json.dumps({"verified":True,"authenticated":False,"publicDocumentationOnly":True}))
+          PY
+  provider-preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Check credential presence without disclosing or calling paid providers
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CONTEXT7_API_KEY: ${{ secrets.CONTEXT7_API_KEY }}
+        run: |
+          python - <<'PY'
+          import os,json
+          print("V130_PROVIDER_PREFLIGHT",json.dumps({k:bool(os.environ.get(k,"").strip()) for k in ("OPENROUTER_API_KEY","GROQ_API_KEY","CONTEXT7_API_KEY")}))
+          PY
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            asset: obscura-x86_64-linux.tar.gz
+            sha: c96b3997f6a9993b113d3f680d4c0799583dace51bc6329803b34d9ec9c71b25
+          - os: windows-2025
+            asset: obscura-x86_64-windows.zip
+            sha: 3f0b770e5eee4aa2f3de8c0fff871cab47f5ec3c315312f7659b420acc9554e9
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ede07fadba4e8aa3acb4a081323cb2db702808e7
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Verify free infrastructure policy and acquire pinned standard browser
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          python tools/jabesengine/engine-upgrade/free_infrastructure.py
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          $asset='${{ matrix.asset }}'
+          $url="https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.9/$asset"
+          Invoke-WebRequest -Uri $url -OutFile $asset
+          if((Get-FileHash $asset).Hash -ne '${{ matrix.sha }}'){throw 'archive checksum mismatch'}
+          New-Item -ItemType Directory -Force browser | Out-Null
+          if($IsWindows){Expand-Archive $asset -DestinationPath browser}
+          else{tar xzf $asset -C browser;if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}}
+          $name=if($IsWindows){'obscura.exe'}else{'obscura'}
+          $exe=(Get-ChildItem browser -Recurse -File -Filter $name|Select-Object -First 1).FullName
+          if(!$exe){throw 'browser missing'}
+          "OBSCURA_EXE=$exe" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Run JavaScript, DOM and screenshot against an owned local test page
+        shell: pwsh
+        run: |
+          @'
+          import http.server,threading,subprocess,os,time,json,struct,statistics,pathlib
+          root=pathlib.Path("evidence");root.mkdir(exist_ok=True)
+          html=b"""<!doctype html><html><head><title>JABESENGINE fixture</title><style>body{font:24px sans-serif;background:#eef;color:#124}</style></head><body><h1 id="result">initial</h1><button id="go" onclick="document.querySelector('#result').textContent='CLICK-PASS'">Test</button><script>document.querySelector('#result').textContent='JS-PASS';</script></body></html>"""
+          class Handler(http.server.BaseHTTPRequestHandler):
+              def do_GET(self):
+                  self.send_response(200);self.send_header("Content-Type","text/html");self.send_header("Content-Length",str(len(html)));self.end_headers();self.wfile.write(html)
+              def log_message(self,*args):pass
+          server=http.server.ThreadingHTTPServer(("127.0.0.1",0),Handler)
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          url="http://127.0.0.1:"+str(server.server_port)+"/"
+          exe=os.environ["OBSCURA_EXE"]
+          def run(*args):
+              t=time.perf_counter()
+              result=subprocess.run([exe,"fetch",url,"--allow-private-network","--timeout","10",*args],capture_output=True,text=True,timeout=30,check=True)
+              return result.stdout,time.perf_counter()-t
+          try:
+              times=[]
+              for _ in range(3):
+                  value,elapsed=run("--eval","document.querySelector('#result').textContent")
+                  assert "JS-PASS" in value,value
+                  times.append(elapsed)
+              value,_=run("--eval","(()=>{document.querySelector('#go').click(); return document.querySelector('#result').textContent})()")
+              assert "CLICK-PASS" in value,value
+              png=root/"local-page.png"
+              run("--screenshot",str(png.resolve()))
+              data=png.read_bytes()
+              assert data[:8]==b"\x89PNG\r\n\x1a\n"
+              width,height=struct.unpack(">II",data[16:24]);assert width>0 and height>0
+              report=dict(verified=True,version="v0.2.9",javascript_runs=3,click=True,screenshot=True,width=width,height=height,median_cold_seconds=statistics.median(times),local_fixture_only=True,chrome_launched=False,ram_comparison=False,remote_provisioned=False)
+              (root/"report.json").write_text(json.dumps(report,indent=2))
+              print("JABESENGINE_OBSCURA "+json.dumps(report))
+          finally:server.shutdown();server.server_close()
+          '@ | Set-Content qualify.py -Encoding utf8
+          python qualify.py
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: obscura-evidence-${{ matrix.os }}
+          path: evidence/
+          if-no-files-found: warn
