@@ -45,6 +45,7 @@ cfg=root/"config.json"
 cfg.write_text(json.dumps(dict(folder="apt-br",kind="apt-br",g2p="espeak-ng")))
 t=time.perf_counter()
 e=Evidence(cfg,lines)
+print("V113_G2P",sorted(e.g2p.unsupported),e.g2p.empty,flush=True)
 result=dict(source="MEC" if mec else "Harpa3",preparation=time.perf_counter()-t,
             lines=len(lines),usable=list(e.usable),windows=[],projection=False)
 print("V113_START",result)

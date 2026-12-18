@@ -58,6 +58,8 @@ class Pronunciation:
         self.phones = {clean(x):i for x,i in labels.items()
                        if x and not x.startswith("<") and x not in ("|"," ")}
         self.lexicon = {}
+        self.unsupported=set()
+        self.empty=0
         if dictionary:
             for row in Path(dictionary).read_text(encoding="utf-8-sig").splitlines():
                 if not row.strip() or row.startswith("#"):
@@ -75,17 +77,22 @@ class Pronunciation:
 
     def convert(self, ipa):
         # Explicit approximate dialect folding. Preserve open vowels and nasalization.
-        text=clean(ipa)
+        text=clean(ipa).strip()
+        if not text:
+            self.empty+=1
+            return None
         for char in ("ˈ","ˌ","ː","_"," ","\n","\t","\u0361","\u200d","\u200c"):
             text=text.replace(char,"")
         if self.apt:
             for a,b in (("ɐ̃","ã"),("ɐ","a"),("ɪ","i"),("ʊ","u"),("ɾ","r"),
-                        ("ʁ","χ"),("x","χ"),("h","χ"),("g","ɡ")):
+                        ("ʁ","χ"),("x","χ"),("h","χ"),("g","ɡ"),("ɹ","r"),("ʀ","χ"),("ɣ","χ"),("ɦ","χ"),
+                        ("ɜ","ɛ"),("ɫ","w"),("i̯","j"),("u̯","w")):
                 text=text.replace(a,b)
         result=[]
         while text:
             sym=next((v for v in self.symbols if text.startswith(v)),None)
             if sym is None:
+                self.unsupported.add("U+%04X" % ord(text[0]))
                 return None
             result.append(self.phones[sym])
             text=text[len(sym):]
@@ -99,7 +106,7 @@ class Pronunciation:
                 return None
             if self.backend=="espeak-ng":
                 ipa=subprocess.run(["espeak-ng","-q","-v","pt-br","--ipa","--stdin"],
-                    input=word,encoding="utf-8",capture_output=True,check=True,timeout=5).stdout
+                    input=word+"\n",encoding="utf-8",capture_output=True,check=True,timeout=5).stdout
             else:
                 from phonemizer import phonemize
                 ipa=phonemize(word,language="pt-br",backend="espeak",strip=True,
@@ -225,7 +232,8 @@ class Evidence:
             self.seq=[self.ctc.spell(line) for line in lines]
         self.usable={i:s for i,s in enumerate(self.seq,1) if s and 6<=len(s)<=144 and self.seq.count(s)==1}
         if not self.usable:
-            raise ValueError("no reliable unique pronunciation in the selected vocabulary")
+            info=(sorted(self.g2p.unsupported),self.g2p.empty) if self.ctc.phone_mode else "orthography"
+            raise ValueError(f"no unique pronunciations; unknown codepoints and empty count: {info}")
         self.blocked=set()
         self.votes={i:[] for i in self.usable}
         self.conflicts=set()
