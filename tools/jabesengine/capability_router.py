@@ -43,8 +43,145 @@ def research_candidates(text, sync=False):
 
 # V103: keep executable local entry points separate from catalog suggestions.
 LOCAL_TRACKS = {
+
+  "letra": [
+    "alinhamento de canto|letra|karaoke|lrc\\b",
+    [
+      "LRCLIB"
+    ],
+    [
+      "Real-Time Lyrics Alignment (KAIST)",
+      "winterreise_rt",
+      "lyrics-aligner",
+      "lyric-align",
+      "WhisperX",
+      "whisper-timestamped",
+      "stable-ts",
+      "Montreal Forced Aligner",
+      "Wav2Karaoke",
+      "wav2vec 2.0",
+      "Low-Resource Audio-to-Lyrics Alignment",
+      "lrcup",
+      "lrclibapi",
+      "lrclib-api"
+    ]
+  ],
+  "separacao": [
+    "separar voz|separacao vocal",
+    [],
+    [
+      "Spleeter",
+      "Demucs (HT-Demucs)"
+    ]
+  ],
+  "partitura": [
+    "partitura|tempo real|transposicao|tom musical|playback",
+    [
+      "DTW",
+      "Subsequence DTW",
+      "Smith-Waterman",
+      "OTI (Optimal Transposition Index)"
+    ],
+    [
+      "Matchmaker",
+      "ConcertCue",
+      "Online Time Warping (OLTW)",
+      "TA-DTW",
+      "Intervalgram",
+      "Audiveris",
+      "librosa",
+      "Essentia"
+    ]
+  ],
+  "estrutura": [
+    "harmonia|melodia|estrutura musical",
+    [],
+    [
+      "madmom",
+      "CREPE",
+      "ChordMini",
+      "Chord-CNN-LSTM",
+      "Deep Chroma Extractor",
+      "Sheet Sage",
+      "chorder",
+      "All-In-One Music Structure Analyzer",
+      "Beat-Transformer",
+      "Basic Pitch"
+    ]
+  ],
+  "locutor": [
+    "locutor|fonetica|diarizacao",
+    [
+      "faster-whisper"
+    ],
+    [
+      "pyannote.audio",
+      "ECAPA-TDNN",
+      "SpeechBrain",
+      "Streaming Sortformer",
+      "NeMo",
+      "Diart",
+      "Silero VAD",
+      "Whisper",
+      "Qwen3-ASR"
+    ]
+  ],
+  "simultaneo": [
+    "streaming|traducao simultanea|legendas? ao vivo",
+    [],
+    [
+      "wait-k",
+      "Monotonic Multihead Attention (MMA)",
+      "ITST",
+      "fairseq SimulST",
+      "Whisper-Streaming (whisper_streaming)",
+      "SimulStreaming",
+      "AlignAtt",
+      "AlignAtt4LLM",
+      "WhisperLiveKit",
+      "NLLW",
+      "NLLB",
+      "Voxtral",
+      "speech-to-speech (liamdugan)"
+    ]
+  ],
+  "tela": [
+    "leitura de tela|ocr\\b|legenda de video",
+    [
+      "Tesseract"
+    ],
+    [
+      "screenpipe",
+      "OmniParser",
+      "OmniTool",
+      "UI-TARS",
+      "autoMate",
+      "Qwen-VL",
+      "Rewind / Limitless",
+      "Microsoft Recall",
+      "Windows OCR",
+      "OneOCR",
+      "PaddleOCR",
+      "EasyOCR",
+      "RapidOCR",
+      "TrOCR",
+      "Keras-OCR",
+      "doctr",
+      "Surya OCR",
+      "Umi-OCR",
+      "ShareX",
+      "Text-Grab",
+      "NormCap",
+      "tesseract.js",
+      "Translumo",
+      "RSTGameTranslation",
+      "LunaTranslator",
+      "Easydict",
+      "xrem"
+    ]
+  ],
   "sincronismo": [
-    "sincron|playback|transcri|acustic|vozguia|instrumental|fonetic|fastsync",
+    "legenda|sincron|playback|transcri|acustic|vozguia|instrumental|fonetic|fastsync",
     [
       "FastSync VozGuia",
       "FFmpeg",
@@ -208,7 +345,9 @@ def local_plan(text):
                 for tool in available+research)):
             continue
         entry = {"audio":"local_project.py","documentos":"local_project.py",
-                 "sincronismo":"candidates/v102_vozguia.py"}.get(topic)
+                 "sincronismo":"candidates/vozguia_local.py",
+                 "partitura":"candidates/v107_chroma.py","tela":"local_project.py",
+                 "letra":"candidates/v108_lrc.py"}.get(topic)
         result.append(dict(topic=topic,entry=entry,lab_tools=available,
                            research_only=research,paid_fallback=False,
                            automatic_install=False,automatic_network=False))
