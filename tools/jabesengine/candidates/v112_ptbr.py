@@ -223,17 +223,21 @@ class Evidence:
         for field in ("folder","dictionary"):
             if cfg.get(field):
                 cfg[field]=str((config.parent/Path(cfg[field]).expanduser()).resolve(strict=True))
-        self.ctc=OfflineCTC(cfg["kind"],cfg["folder"],cfg.get("sha256",""))
-        if self.ctc.phone_mode:
-            self.g2p=Pronunciation(self.ctc.labels,cfg.get("g2p","auto"),
-                                   cfg.get("dictionary"),self.ctc.kind=="apt-br")
+        phone_mode=cfg["kind"] in ("apt-br","espeak-multi")
+        if phone_mode:
+            labels=json.loads((Path(cfg["folder"])/"vocab.json").read_text(encoding="utf-8"))
+            self.g2p=Pronunciation(labels,cfg.get("g2p","auto"),
+                                   cfg.get("dictionary"),cfg["kind"]=="apt-br")
             self.seq=[self.g2p.line(line) for line in lines]
         else:
+            self.ctc=OfflineCTC(cfg["kind"],cfg["folder"],cfg.get("sha256",""))
             self.seq=[self.ctc.spell(line) for line in lines]
         self.usable={i:s for i,s in enumerate(self.seq,1) if s and 6<=len(s)<=144 and self.seq.count(s)==1}
         if not self.usable:
-            info=(sorted(self.g2p.unsupported),self.g2p.empty) if self.ctc.phone_mode else "orthography"
+            info=(sorted(self.g2p.unsupported),self.g2p.empty) if phone_mode else "orthography"
             raise ValueError(f"no unique pronunciations; unknown codepoints and empty count: {info}")
+        if phone_mode:
+            self.ctc=OfflineCTC(cfg["kind"],cfg["folder"],cfg.get("sha256",""))
         self.blocked=set()
         self.votes={i:[] for i in self.usable}
         self.conflicts=set()
