@@ -5,7 +5,6 @@ on:
     paths: ['.github/workflows/jabesengine-v119.yml','tools/jabesengine/activate119.py']
 permissions:
   contents: read
-  actions: read
 jobs:
   activate:
     runs-on: ubuntu-24.04
@@ -20,25 +19,14 @@ jobs:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.11'
-      - name: Read only project benchmark logs
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for job in 154822768173 154917751321; do
-            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" > "$RUNNER_TEMP/$job.log"
-          done
-      - name: Measure preview tokens without publishing log contents
-        if: always()
-        run: |
-          python -m pip install -q tiktoken==0.11.0
-          python tools/jabesengine/activate119.py tokens --logs "$RUNNER_TEMP/154822768173.log" "$RUNNER_TEMP/154917751321.log"
       - name: Activate offline labs
         if: always()
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-dejavu-core tesseract-ocr tesseract-ocr-por espeak-ng libespeak-ng1
-          python -m pip install -q numpy==2.2.6 scipy==1.15.3 phonemizer==3.3.0 praatio==6.2.0 faster-whisper==1.2.1 onnxruntime==1.22.1 huggingface-hub==0.34.4
-          python tools/jabesengine/activate119.py local
+          python -m pip install -q tiktoken==0.11.0 numpy==2.2.6 scipy==1.15.3 phonemizer==3.3.0 praatio==6.2.0 faster-whisper==1.2.1 onnxruntime==1.22.1 huggingface-hub==0.34.4
+          set -o pipefail
+          python tools/jabesengine/activate119.py local 2>&1 | tee "$RUNNER_TEMP/local.log"
       - name: Verify local ASR
         if: always()
         env:
@@ -52,4 +40,10 @@ jobs:
           out=snapshot_download(repo_id="Systran/faster-whisper-small",revision="536b0662742c02347bc0e980a01041f333bce120",local_dir=root/"small",allow_patterns=["model.bin","config.json","tokenizer.json","vocabulary.txt"])
           with (pathlib.Path(out)/"model.bin").open("rb") as f:assert hashlib.file_digest(f,"sha256").hexdigest()=="3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"
           PY
-          HF_HUB_OFFLINE=1 python tools/jabesengine/activate119.py speech --model "$RUNNER_TEMP/v48/small"
+          set -o pipefail
+          HF_HUB_OFFLINE=1 python tools/jabesengine/activate119.py speech --model "$RUNNER_TEMP/v48/small" 2>&1 | tee "$RUNNER_TEMP/speech.log"
+      - name: Audit the actual run locally without remote log access
+        if: always()
+        run: |
+          cat "$RUNNER_TEMP/local.log" "$RUNNER_TEMP/speech.log" > "$RUNNER_TEMP/audit.log"
+          python tools/jabesengine/activate119.py tokens --logs "$RUNNER_TEMP/audit.log"

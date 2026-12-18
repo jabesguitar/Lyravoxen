@@ -16,7 +16,10 @@ def tokens(log, encoding):
             raise ValueError("missing or unrecoverable log")
         before=len(encoding.encode_ordinary(raw.decode("utf8","replace")))
         after=len(encoding.encode_ordinary(preview.decode()))
-        return dict(original=before,preview=after,reduction=round(100*(1-after/before),2),
+        # Prefer the original if a short log or missing critical entries make a preview unhelpful.
+        full=after>=before or stats["omitted_errors"] or stats["omitted_results"]
+        selected=before if full else after
+        return dict(original=before,preview=after,selected=selected,reduction=round(100*(1-selected/before),2),
                     omitted_errors=stats["omitted_errors"],omitted_results=stats["omitted_results"])
 
 def speech(model):
