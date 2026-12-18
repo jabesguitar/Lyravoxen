@@ -1,0 +1,94 @@
+{
+  "schema": "jabesengine-provider-research-v131",
+  "automaticActivation": false,
+  "paidFallback": false,
+  "externalInputs": "synthetic-only until explicit privacy qualification",
+  "policy": "No card, purchased credits, paid plan or paid fallback. A documented free plan is not an authenticated runtime. Reject unknown pricing or quota.",
+  "candidates": [
+    {
+      "provider": "openrouter",
+      "url": "https://openrouter.ai/collections/free-models",
+      "state": "qualification",
+      "gate": "explicit :free ID; live zero prices; max_price zero; verified key and response"
+    },
+    {
+      "provider": "google-gemini",
+      "url": "https://aistudio.google.com/api-keys",
+      "state": "research",
+      "gate": "free project without billing; eligible model and data-use acceptance; synthetic only"
+    },
+    {
+      "provider": "cloudflare-workers-ai",
+      "url": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+      "state": "research",
+      "gate": "Workers Free only; 10000 daily neurons, exclude paid-only models"
+    },
+    {
+      "provider": "nvidia-nim",
+      "url": "https://build.nvidia.com/explore/discover",
+      "state": "research",
+      "gate": "development entitlement and actual quota verified"
+    },
+    {
+      "provider": "cohere",
+      "url": "https://docs.cohere.com/docs/rate-limits",
+      "state": "research",
+      "gate": "trial key only; evaluation not production"
+    },
+    {
+      "provider": "cerebras",
+      "url": "https://inference-docs.cerebras.ai/support/rate-limits",
+      "state": "blocked-until-free-no-payment-confirmed"
+    },
+    {
+      "provider": "mistral",
+      "url": "https://docs.mistral.ai/admin/billing-usage/usage-limits",
+      "state": "blocked-free-mode-no-api"
+    },
+    {
+      "provider": "sambanova",
+      "url": "https://cloud.sambanova.ai",
+      "state": "blocked-until-free-no-payment-confirmed"
+    },
+    {
+      "provider": "huggingface-inference",
+      "url": "https://huggingface.co/docs/inference-providers/main/pricing",
+      "state": "blocked-free-users-no-included-credit"
+    },
+    {
+      "provider": "groq",
+      "url": "https://console.groq.com",
+      "state": "authentication-pending"
+    },
+    {
+      "provider": "ollama",
+      "state": "local-inference-qualified"
+    },
+    {
+      "provider": "freellmapi",
+      "state": "local-authenticated-gateway-qualified"
+    },
+    {
+      "provider": "llama.cpp",
+      "url": "https://github.com/ggml-org/llama.cpp",
+      "state": "local-research"
+    },
+    {
+      "provider": "vllm",
+      "url": "https://github.com/vllm-project/vllm",
+      "state": "local-research",
+      "gate": "existing free hardware only"
+    },
+    {
+      "provider": "LocalAI",
+      "url": "https://localai.io",
+      "state": "local-research"
+    },
+    {
+      "provider": "LM Studio",
+      "url": "https://lmstudio.ai",
+      "state": "local-research",
+      "gate": "local runtime and license"
+    }
+  ]
+}

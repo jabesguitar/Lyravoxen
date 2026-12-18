@@ -3,7 +3,7 @@ on:
   push:
     branches: [lab/v126-engine-activation]
     paths:
-      - '.github/workflows/jabesengine-v131-components.yml'
+      - '.github/workflows/jabesengine-v131-recovery.yml'
   workflow_dispatch:
 permissions:
   contents: read
