@@ -3,7 +3,7 @@
 Source https://github.com/TheJoeFin/Text-Grab#command-line-interface
 Text-Grab.exe --windowless copies its result. The README does not specify
 OCR on stdout. For machine-readable results use the local Tesseract engine,
-also supported by Text Grab. No implicit clipboard access, downloads or
+also supported by Text Grab, or the explicit headless textgrab-core bridge. No implicit clipboard access, downloads or
 automatic fallback. Only use trusted locally installed applications.
 Text Grab may have its own user-configured integrations and clipboard sync.
 """
@@ -54,6 +54,12 @@ def read_image(image, binary, *, enabled=False, engine="tesseract",
         if not _windows():
             raise OSError("Text Grab requires Windows")
         names = {"text-grab.exe"}
+    elif engine == "textgrab-core":
+        if not _windows():
+            raise OSError("Text Grab Core requires Windows")
+        if lang not in ("por", "eng"):
+            raise ValueError("choose one installed language")
+        names = {"jabes-textgrab.exe"}
     elif engine == "tesseract":
         if lang not in ("por", "eng", "por+eng"):
             raise ValueError("choose an installed Portuguese or English language")
@@ -79,6 +85,13 @@ def read_image(image, binary, *, enabled=False, engine="tesseract",
                        stdout=subprocess.DEVNULL, **opts)
         # No clipboard read: an unrelated app could have copied sensitive content.
         result["status"] = "submitted_unverified"
+    elif engine == "textgrab-core":
+        output = subprocess.run([str(tool), {"por":"pt-BR","eng":"en-US"}[lang]],
+                                input=data, stdout=subprocess.PIPE, **opts)
+        if len(output.stdout)>1024*1024:
+            raise ValueError("OCR output exceeds limit")
+        result["text"] = output.stdout.decode("utf-8").strip()
+        result["status"] = "review" if result["text"] else "empty"
     else:
         output = subprocess.run([str(tool), "stdin", "stdout", "-l", lang, "--psm", "6"],
                                 input=data, stdout=subprocess.PIPE, **opts)
@@ -92,7 +105,7 @@ if __name__ == "__main__":
     parser.add_argument("image")
     parser.add_argument("binary")
     parser.add_argument("--enable-ocr", action="store_true", required=True)
-    parser.add_argument("--engine", choices=("textgrab", "tesseract"), default="tesseract")
+    parser.add_argument("--engine", choices=("textgrab", "textgrab-core", "tesseract"), default="tesseract")
     parser.add_argument("--allow-clipboard", action="store_true", help="Allow Text Grab to replace clipboard content")
     parser.add_argument("--lang", default="por")
     args = parser.parse_args()

@@ -1,0 +1,165 @@
+name: V129 engine component qualification (isolated)
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths:
+      - '.github/workflows/jabesengine-v129-components.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ufpalign:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Verify adapter contracts and official UFPAlign CPU runtime in disposable container
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd tools/jabesengine && PYTHONPATH=.:candidates python -m unittest test_mfa126)
+          python -m pip install 'praatio==6.2.0'
+          upstream="$RUNNER_TEMP/ufpalign"
+          git init "$upstream"
+          git -C "$upstream" remote add origin https://github.com/falabrasil/ufpalign.git
+          git -C "$upstream" fetch --depth=1 origin 15713ad583a94804cae59358b8d744a3492499b3
+          git -C "$upstream" checkout --detach FETCH_HEAD
+          test "$(git -C "$upstream" rev-parse HEAD)" = 15713ad583a94804cae59358b8d744a3492499b3
+          base=kaldiasr/kaldi@sha256:335fa60ff1b70d5145dfea83bb6e4cd7b9b8e40bfbf11b8688cd04b358f952f2
+          docker pull "$base"
+          echo "V129_KALDI_BASE $base"
+          sed -e "s|^FROM kaldiasr/kaldi:latest$|FROM $base|" -e "s/openjdk-8-jdk/openjdk-17-jdk python3-venv python3-dev libicu-dev pkg-config build-essential/" -e "s/pip3 install pip -U/python3 -m venv \/opt\/ufp-venv \&\& \/opt\/ufp-venv\/bin\/pip install pip -U/" -e "s/pip3 install gdown/\/opt\/ufp-venv\/bin\/pip install gdown/" "$upstream/docker/execution/Dockerfile" > "$upstream/Dockerfile.lyravoxen"
+          printf '\nENV PATH="/opt/ufp-venv/bin:$PATH"\n' >> "$upstream/Dockerfile.lyravoxen"
+          docker build -t jabes-ufpalign-v129 -f "$upstream/Dockerfile.lyravoxen" "$upstream"
+          docker create --name jabes-ufpalign-v129 -e KALDI_ROOT=/opt/kaldi jabes-ufpalign-v129 bash ufpalign.sh demo/ex.wav demo/ex.txt mono
+          trap 'docker rm -f jabes-ufpalign-v129 >/dev/null 2>&1 || true' EXIT
+          docker start -a jabes-ufpalign-v129
+          test "$(docker inspect -f '{{.State.ExitCode}}' jabes-ufpalign-v129)" = 0
+          docker cp jabes-ufpalign-v129:/opt/kaldi/egs/UFPAlign/s5/data/tg/ex.TextGrid "$RUNNER_TEMP/ex.TextGrid"
+          PYTHONPATH=tools/jabesengine/candidates python - <<'PY'
+          import os,json,pathlib
+          from v112_forced import intervals
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])/"ex.TextGrid"
+          words=intervals(p,"grafemas")
+          phones=intervals(p,"fonemas")
+          assert any(x[2].strip() not in ("<eps>","sil") for x in words)
+          assert phones and all(0<=a<b for a,b,_ in words+phones)
+          print("V129_UFPALIGN_UPSTREAM_REAL",json.dumps(dict(words=len(words),phones=len(phones),automaticProjection=False)))
+          PY
+  textgrab-adapter:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: TheJoeFin/Text-Grab
+          ref: ad2b9c67c1186ae298d52a2291b41810034abc5f
+          path: textgrab-upstream
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.100'
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Build headless bridge and validate real Python OCR adapter
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=(Get-Location).Path
+          Copy-Item tools/jabesengine/textgrab-core-bridge textgrab-upstream/JabesBridge -Recurse
+          Push-Location textgrab-upstream
+          dotnet publish JabesBridge/JabesBridge.csproj -c Release -r win-x64 --self-contained false -p:Platform=x64 -o "$env:RUNNER_TEMP/jabes-ocr"
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          Pop-Location
+          $env:PYTHONPATH="$root/tools/jabesengine"
+          python -m unittest discover -s tools/jabesengine -p test_textgrab118.py
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          $env:OCR_EXE="$env:RUNNER_TEMP/jabes-ocr/jabes-textgrab.exe"
+          $env:OCR_IMAGE="$root/textgrab-upstream/Tests/Images/font_sample.png"
+          @'
+          import os,json
+          from textgrab118 import read_image
+          r=read_image(os.environ["OCR_IMAGE"],os.environ["OCR_EXE"],enabled=True,engine="textgrab-core",lang="eng")
+          assert "Helvetica" in r["text"] and "Courier" in r["text"],r
+          assert not r["clipboardRequested"] and not r["automaticProjection"]
+          print("V129_TEXTGRAB_BRIDGE_REAL",json.dumps(r))
+          '@ | python -
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+  semantic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Resolve overloads and same-named methods using SDK Roslyn
+        run: |
+          mkdir -p lab
+          sdk="$(dotnet --list-sdks | awk '$1 ~ /^8\.0\.[0-9]+$/ {print $1}' | sort -V | tail -1)"
+          test -n "$sdk"
+          printf '{"sdk":{"version":"%s","rollForward":"disable"}}\n' "$sdk" > global.json
+          test "$(dotnet --version)" = "$sdk"
+          echo "ROSLYN_SDK_PINNED $sdk"
+          cat > lab/lab.csproj <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+            <ItemGroup>
+              <Reference Include="Microsoft.CodeAnalysis"><HintPath>$(MSBuildSDKsPath)/../Roslyn/bincore/Microsoft.CodeAnalysis.dll</HintPath></Reference>
+              <Reference Include="Microsoft.CodeAnalysis.CSharp"><HintPath>$(MSBuildSDKsPath)/../Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll</HintPath></Reference>
+            </ItemGroup>
+          </Project>
+          EOF
+          cat > lab/Program.cs <<'EOF'
+          using Microsoft.CodeAnalysis;
+          using Microsoft.CodeAnalysis.CSharp;
+          using Microsoft.CodeAnalysis.CSharp.Syntax;
+          using System.Text.Json;
+          var text="""
+          namespace Fixture;
+          class Clock {
+              public int Position(int n) => n;
+              public int Position(string n) => 0;
+          }
+          class OtherClock { public int Position(int n) => n; }
+          class Projection {
+              public int Evaluate(Clock c, OtherClock o) {
+                  return c.Position(1)+c.Position("x")+o.Position(1);
+              }
+          }
+          """;
+          var tree=CSharpSyntaxTree.ParseText(text);
+          var reference=MetadataReference.CreateFromFile(typeof(object).Assembly.Location);
+          var compilation=CSharpCompilation.Create("fixture",new[]{tree},new[]{reference},new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+          var errors=compilation.GetDiagnostics().Where(d=>d.Severity==DiagnosticSeverity.Error).ToArray();
+          if(errors.Length>0)throw new InvalidOperationException("Fixture compilation failed");
+          var model=compilation.GetSemanticModel(tree);
+          var edges=tree.GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>().Select(call=>{
+              var caller=model.GetEnclosingSymbol(call.SpanStart) as IMethodSymbol;
+              var target=model.GetSymbolInfo(call).Symbol as IMethodSymbol;
+              return new{caller=caller?.ToDisplayString(),target=target?.ToDisplayString()};
+          }).ToArray();
+          var targets=edges.Select(x=>x.target).ToArray();
+          var expected=new[]{"Fixture.Clock.Position(int)","Fixture.Clock.Position(string)","Fixture.OtherClock.Position(int)"};
+          bool verified=edges.Length==3&&targets.SequenceEqual(expected)&&edges.All(e=>e.caller=="Fixture.Projection.Evaluate(Fixture.Clock, Fixture.OtherClock)");
+          var result=new{compilerAssembly=typeof(CSharpCompilation).Assembly.GetName().Version?.ToString(),syntheticOnly=true,externalModel=false,semanticEdges=edges,distinctTargets=targets.Distinct().Count(),verified};
+          var json=JsonSerializer.Serialize(result);
+          File.WriteAllText("roslyn-semantic-report.json",json);
+          Console.WriteLine("JABESENGINE_ROSLYN_SEMANTIC "+json);
+          return verified?0:1;
+          EOF
+          dotnet run --project lab/lab.csproj -c Release
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: roslyn-semantic-qualification
+          path: roslyn-semantic-report.json
+          if-no-files-found: warn

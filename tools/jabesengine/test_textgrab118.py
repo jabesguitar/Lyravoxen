@@ -64,3 +64,16 @@ class LocalOCR(unittest.TestCase):
         with self.assertRaises(subprocess.TimeoutExpired):
             adapter.read_image(self.img, self.tess, enabled=True)
         self.run.assert_called_once()
+
+    @patch("textgrab118._windows", return_value=True)
+    def test_headless_core_explicit_no_clipboard(self, _):
+        bridge=self.img.parent/"jabes-textgrab.exe"
+        bridge.touch()
+        self.run.return_value.stdout="Canção".encode()
+        with self.assertRaises(PermissionError):
+            adapter.read_image(self.img,bridge,engine="textgrab-core")
+        out=adapter.read_image(self.img,bridge,enabled=True,engine="textgrab-core",lang="por")
+        self.assertEqual(out["text"],"Canção")
+        self.assertFalse(out["clipboardRequested"] or out["automaticProjection"])
+        self.assertEqual(self.run.call_args.args[0],[str(bridge),"pt-BR"])
+        self.assertEqual(self.run.call_args.kwargs["input"],self.img.read_bytes())
