@@ -349,10 +349,25 @@ public static class SyncProfileStore
     public static Task<SyncProfile?> LoadAsync(string profileId, CancellationToken cancellationToken = default) =>
         LoadAsync(DefaultDirectory, profileId, cancellationToken);
 
+    // Serialize read/validate/replace transactions within one application process.
+    // An atomic file move alone cannot prevent concurrent writers from both
+    // passing the identity guard on the same previous revision.
+    private static readonly SemaphoreSlim SaveGate = new(1,1);
+
     public static async Task SaveAsync(
         string directory,
         SyncProfile profile,
         CancellationToken cancellationToken = default)
+    {
+        await SaveGate.WaitAsync(cancellationToken);
+        try { await SaveCoreAsync(directory,profile,cancellationToken); }
+        finally { SaveGate.Release(); }
+    }
+
+    private static async Task SaveCoreAsync(
+        string directory,
+        SyncProfile profile,
+        CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         ArgumentNullException.ThrowIfNull(profile);

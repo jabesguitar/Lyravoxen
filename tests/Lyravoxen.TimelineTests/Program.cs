@@ -1,6 +1,53 @@
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
+if (args.Length == 1 && args[0] == "--v159-concurrent")
+{
+    string root=Path.Combine(Path.GetTempPath(),"v159-"+Guid.NewGuid().ToString("N"));
+    int passed=0, total=0, errors=0;
+    var failures=new List<string>();
+    try
+    {
+        for(int round=0;round<12;round++)
+        {
+            string dir=Path.Combine(root,round.ToString()),pid=Guid.NewGuid().ToString("N");
+            SyncProfile Make(int index)=>new(){ProfileId=pid,SourceVideoId="race"+index.ToString("D7"),SourceDurationSeconds=16d,
+                CompositionKey=SyncProfileStore.BuildCompositionKey("Controle "+index,"Intérprete controle"),
+                LyricsRevision=SyncProfileStore.ComputeLyricsRevision("marca alfa ponto beta"),ExpectedWordCount=4,Confidence=.99d,Status=SyncProfileStatus.Validated,
+                Words=new[]{"marca","alfa","ponto","beta"}.Select((t,j)=>new WordCue{Text=t,StartSeconds=2+j,EndSeconds=2.4+j,Confidence=.99}).ToList()};
+            var gate=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var writers=Enumerable.Range(0,8).Select(async i=>{
+                await gate.Task;
+                try { await SyncProfileStore.SaveAsync(dir,Make(i));return (index:i,status:"accepted"); }
+                catch(InvalidOperationException){return (index:i,status:"rejected");}
+                catch(Exception ex){return (index:i,status:ex.GetType().Name);}
+            }).ToArray();
+            gate.SetResult(true);
+            var outcomes=await Task.WhenAll(writers);
+            var accepted=outcomes.Where(x=>x.status=="accepted").ToArray();
+            var final=await SyncProfileStore.LoadAsync(dir,pid);
+            var path=Path.Combine(dir,pid+".sync.json");
+            var before=File.ReadAllBytes(path);
+            bool one=accepted.Length==1&&outcomes.Count(x=>x.status=="rejected")==7;
+            bool bound=one&&final?.SourceVideoId==Make(accepted[0].index).SourceVideoId;
+            bool noTemp=!Directory.EnumerateFiles(dir,"*.tmp").Any();
+            total+=3;passed+=(one?1:0)+(bound?1:0)+(noTemp?1:0);
+            if(!one||!bound||!noTemp)failures.Add("round="+round+" accepted="+accepted.Length+" rejected="+outcomes.Count(x=>x.status=="rejected")+" bound="+bound+" noTemp="+noTemp);
+            errors+=outcomes.Count(x=>x.status!="accepted"&&x.status!="rejected");
+            if(bound)
+            {
+                bool refused=false;
+                try{await SyncProfileStore.SaveAsync(dir,Make((accepted[0].index+1)%8));}catch(InvalidOperationException){refused=true;}
+                total++;if(refused&&File.ReadAllBytes(path).SequenceEqual(before))passed++;else failures.Add("post-race identity");
+            }
+        }
+        Console.WriteLine("V159_CONCURRENCY "+System.Text.Json.JsonSerializer.Serialize(new{passed,total,errors,failures,writerAttempts=96,processScopeOnly=true}));
+        Check(passed==48&&total==48&&errors==0,"concurrent profile identity");
+    }
+    finally{if(Directory.Exists(root))Directory.Delete(root,true);}
+    return;
+}
+
 if (args.Length == 1 && args[0] == "--v152-profile-identity")
 {
     var root = Path.Combine(Path.GetTempPath(), "v152-" + Guid.NewGuid().ToString("N"));

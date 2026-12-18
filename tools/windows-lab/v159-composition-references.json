@@ -1,0 +1,31 @@
+{
+  "status": "reference_candidates_only",
+  "entries": [
+    {
+      "videoId": "M0phH2a8iFw",
+      "composition": "Chuva de Verão",
+      "candidateComposer": "Cícero Nogueira",
+      "referenceRecording": "https://www.youtube.com/watch?v=VCYKcIphGb4",
+      "referencePages": [
+        "https://www.vagalume.com.br/cicero-nogueira/chuva-de-verao.html",
+        "https://www.cifraclub.com.br/cicero-nogueira/chuvas-de-verao/letra/"
+      ],
+      "recordingVerified": false,
+      "lyricsLicensedForImport": false,
+      "automaticProjection": false
+    },
+    {
+      "videoId": "4zIwbXuygkY",
+      "composition": "Face a Face",
+      "hymnal": "Harpa Cristã",
+      "number": 118,
+      "referencePages": [
+        "https://harpacrista.digital/hinos/118-face-a-face",
+        "https://biblia.teo.br/harpa/hino/118/face-a-face"
+      ],
+      "recordingVerified": false,
+      "lyricsLicensedForImport": false,
+      "automaticProjection": false
+    }
+  ]
+}
