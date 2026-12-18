@@ -1,0 +1,290 @@
+[
+  {
+    "replica": 1,
+    "caseId": "r1-c1",
+    "lane": "requests",
+    "id": "Yd1QaMhz6ac",
+    "title": "Nossa Canção — Shirley Carvalhaes",
+    "kind": "playback"
+  },
+  {
+    "replica": 1,
+    "caseId": "r1-c2",
+    "lane": "next",
+    "id": "NSeFBGOv_X8",
+    "title": "Harpa 3 — Plena Paz",
+    "kind": "instrumental"
+  },
+  {
+    "replica": 1,
+    "caseId": "r1-c3",
+    "lane": "live",
+    "id": "q7aXxZZ-jQQ",
+    "title": "Deixa",
+    "kind": "official playback"
+  },
+  {
+    "replica": 1,
+    "caseId": "r1-c4",
+    "lane": "requests",
+    "id": "j0dCk_abyCA",
+    "title": "De Coração Pra Coração (1993)",
+    "kind": "playback"
+  },
+  {
+    "replica": 1,
+    "caseId": "r1-c5",
+    "lane": "next",
+    "id": "gbekbIG-f5A",
+    "title": "O Rei Está Voltando — Harpa 547",
+    "kind": "instrumental"
+  },
+  {
+    "replica": 1,
+    "caseId": "r1-c6",
+    "lane": "live",
+    "id": "yUmjpSnmMJA",
+    "title": "Bênçãos Que Não Têm Fim",
+    "kind": "playback"
+  },
+  {
+    "replica": 2,
+    "caseId": "r2-c1",
+    "lane": "next",
+    "id": "j0dCk_abyCA",
+    "title": "De Coração Pra Coração (1993)",
+    "kind": "playback"
+  },
+  {
+    "replica": 2,
+    "caseId": "r2-c2",
+    "lane": "live",
+    "id": "gbekbIG-f5A",
+    "title": "O Rei Está Voltando — Harpa 547",
+    "kind": "instrumental"
+  },
+  {
+    "replica": 2,
+    "caseId": "r2-c3",
+    "lane": "requests",
+    "id": "yUmjpSnmMJA",
+    "title": "Bênçãos Que Não Têm Fim",
+    "kind": "playback"
+  },
+  {
+    "replica": 2,
+    "caseId": "r2-c4",
+    "lane": "next",
+    "id": "61LfgEmczBg",
+    "title": "Não Há Barreiras",
+    "kind": "labelled playback with lyrics"
+  },
+  {
+    "replica": 2,
+    "caseId": "r2-c5",
+    "lane": "live",
+    "id": "DnTc_3RiVJw",
+    "title": "Com Muito Louvor",
+    "kind": "playback"
+  },
+  {
+    "replica": 2,
+    "caseId": "r2-c6",
+    "lane": "requests",
+    "id": "dzpfSm0Xr2E",
+    "title": "Santo, Santo, Santo — violino e piano",
+    "kind": "cover"
+  },
+  {
+    "replica": 3,
+    "caseId": "r3-c1",
+    "lane": "live",
+    "id": "61LfgEmczBg",
+    "title": "Não Há Barreiras",
+    "kind": "labelled playback with lyrics"
+  },
+  {
+    "replica": 3,
+    "caseId": "r3-c2",
+    "lane": "requests",
+    "id": "DnTc_3RiVJw",
+    "title": "Com Muito Louvor",
+    "kind": "playback"
+  },
+  {
+    "replica": 3,
+    "caseId": "r3-c3",
+    "lane": "next",
+    "id": "dzpfSm0Xr2E",
+    "title": "Santo, Santo, Santo — violino e piano",
+    "kind": "cover"
+  },
+  {
+    "replica": 3,
+    "caseId": "r3-c4",
+    "lane": "live",
+    "id": "EVdvQ2Jzy0Q",
+    "title": "Harpa Cristã — Shirley Carvalhaes (2001)",
+    "kind": "playback"
+  },
+  {
+    "replica": 3,
+    "caseId": "r3-c5",
+    "lane": "requests",
+    "id": "JnbCKGdBm_Y",
+    "title": "Sou um Soldado — Harpa 418",
+    "kind": "instrumental"
+  },
+  {
+    "replica": 3,
+    "caseId": "r3-c6",
+    "lane": "next",
+    "id": "awD0R5YION8",
+    "title": "Harpa 305 — Campeões da Luz",
+    "kind": "instrumental"
+  },
+  {
+    "replica": 4,
+    "caseId": "r4-c1",
+    "lane": "requests",
+    "id": "EVdvQ2Jzy0Q",
+    "title": "Harpa Cristã — Shirley Carvalhaes (2001)",
+    "kind": "playback"
+  },
+  {
+    "replica": 4,
+    "caseId": "r4-c2",
+    "lane": "next",
+    "id": "JnbCKGdBm_Y",
+    "title": "Sou um Soldado — Harpa 418",
+    "kind": "instrumental"
+  },
+  {
+    "replica": 4,
+    "caseId": "r4-c3",
+    "lane": "live",
+    "id": "awD0R5YION8",
+    "title": "Harpa 305 — Campeões da Luz",
+    "kind": "instrumental"
+  },
+  {
+    "replica": 4,
+    "caseId": "r4-c4",
+    "lane": "requests",
+    "id": "jOOwj-Ki4-Q",
+    "title": "Para Sempre — Cassiane (1998)",
+    "kind": "playback"
+  },
+  {
+    "replica": 4,
+    "caseId": "r4-c5",
+    "lane": "next",
+    "id": "nSy4aH6PPG8",
+    "title": "Harpa 304 — A Face Adorada de Jesus",
+    "kind": "instrumental"
+  },
+  {
+    "replica": 4,
+    "caseId": "r4-c6",
+    "lane": "live",
+    "id": "b2J_R3rIarY",
+    "title": "Mar Bravio",
+    "kind": "labelled playback"
+  },
+  {
+    "replica": 5,
+    "caseId": "r5-c1",
+    "lane": "next",
+    "id": "jOOwj-Ki4-Q",
+    "title": "Para Sempre — Cassiane (1998)",
+    "kind": "playback"
+  },
+  {
+    "replica": 5,
+    "caseId": "r5-c2",
+    "lane": "live",
+    "id": "nSy4aH6PPG8",
+    "title": "Harpa 304 — A Face Adorada de Jesus",
+    "kind": "instrumental"
+  },
+  {
+    "replica": 5,
+    "caseId": "r5-c3",
+    "lane": "requests",
+    "id": "b2J_R3rIarY",
+    "title": "Mar Bravio",
+    "kind": "labelled playback"
+  },
+  {
+    "replica": 5,
+    "caseId": "r5-c4",
+    "lane": "next",
+    "id": "E-mQNmvhGA0",
+    "title": "Faz um Milagre em Mim",
+    "kind": "playback"
+  },
+  {
+    "replica": 5,
+    "caseId": "r5-c5",
+    "lane": "live",
+    "id": "zv9_FyyrTDs",
+    "title": "Passar pela Moenda",
+    "kind": "official lyric playback"
+  },
+  {
+    "replica": 5,
+    "caseId": "r5-c6",
+    "lane": "requests",
+    "id": "PtJRxq4-0o0",
+    "title": "Faraó ou Deus",
+    "kind": "playback"
+  },
+  {
+    "replica": 6,
+    "caseId": "r6-c1",
+    "lane": "live",
+    "id": "E-mQNmvhGA0",
+    "title": "Faz um Milagre em Mim",
+    "kind": "playback"
+  },
+  {
+    "replica": 6,
+    "caseId": "r6-c2",
+    "lane": "requests",
+    "id": "zv9_FyyrTDs",
+    "title": "Passar pela Moenda",
+    "kind": "official lyric playback"
+  },
+  {
+    "replica": 6,
+    "caseId": "r6-c3",
+    "lane": "next",
+    "id": "PtJRxq4-0o0",
+    "title": "Faraó ou Deus",
+    "kind": "playback"
+  },
+  {
+    "replica": 6,
+    "caseId": "r6-c4",
+    "lane": "live",
+    "id": "Yd1QaMhz6ac",
+    "title": "Nossa Canção — Shirley Carvalhaes",
+    "kind": "playback"
+  },
+  {
+    "replica": 6,
+    "caseId": "r6-c5",
+    "lane": "requests",
+    "id": "NSeFBGOv_X8",
+    "title": "Harpa 3 — Plena Paz",
+    "kind": "instrumental"
+  },
+  {
+    "replica": 6,
+    "caseId": "r6-c6",
+    "lane": "next",
+    "id": "q7aXxZZ-jQQ",
+    "title": "Deixa",
+    "kind": "official playback"
+  }
+]
