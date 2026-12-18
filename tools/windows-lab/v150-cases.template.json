@@ -1,0 +1,101 @@
+[
+  {
+    "recording_id": "case-1",
+    "song_identity": "",
+    "arrangement_identity": "",
+    "split": "train",
+    "vocal_audio_path": "case-1/vocal.wav",
+    "instrumental_audio_path": "case-1/playback.wav",
+    "lyrics_path": "case-1/lyrics.txt",
+    "rights_reference": "",
+    "consent_reference": "",
+    "rights_evidence_path": "case-1/rights.pdf",
+    "consent_evidence_path": "case-1/consent.pdf",
+    "annotations": [
+      {
+        "annotator_id": "",
+        "annotation_revision": "",
+        "is_adjudicated": false,
+        "path": "case-1/a.csv"
+      },
+      {
+        "annotator_id": "",
+        "annotation_revision": "",
+        "is_adjudicated": false,
+        "path": "case-1/b.csv"
+      },
+      {
+        "annotator_id": "",
+        "annotation_revision": "",
+        "is_adjudicated": true,
+        "path": "case-1/adjudicated.csv"
+      }
+    ]
+  },
+  {
+    "recording_id": "case-2",
+    "song_identity": "",
+    "arrangement_identity": "",
+    "split": "calibration",
+    "vocal_audio_path": "case-2/vocal.wav",
+    "instrumental_audio_path": "case-2/playback.wav",
+    "lyrics_path": "case-2/lyrics.txt",
+    "rights_reference": "",
+    "consent_reference": "",
+    "rights_evidence_path": "case-2/rights.pdf",
+    "consent_evidence_path": "case-2/consent.pdf",
+    "annotations": [
+      {
+        "annotator_id": "",
+        "annotation_revision": "",
+        "is_adjudicated": false,
+        "path": "case-2/a.csv"
+      },
+      {
+        "annotator_id": "",
+        "annotation_revision": "",
+        "is_adjudicated": false,
+        "path": "case-2/b.csv"
+      },
+      {
+        "annotator_id": "",
+        "annotation_revision": "",
+        "is_adjudicated": true,
+        "path": "case-2/adjudicated.csv"
+      }
+    ]
+  },
+  {
+    "recording_id": "case-3",
+    "song_identity": "",
+    "arrangement_identity": "",
+    "split": "holdout",
+    "vocal_audio_path": "case-3/vocal.wav",
+    "instrumental_audio_path": "case-3/playback.wav",
+    "lyrics_path": "case-3/lyrics.txt",
+    "rights_reference": "",
+    "consent_reference": "",
+    "rights_evidence_path": "case-3/rights.pdf",
+    "consent_evidence_path": "case-3/consent.pdf",
+    "annotations": [
+      {
+        "annotator_id": "",
+        "annotation_revision": "",
+        "is_adjudicated": false,
+        "path": "case-3/a.csv"
+      },
+      {
+        "annotator_id": "",
+        "annotation_revision": "",
+        "is_adjudicated": false,
+        "path": "case-3/b.csv"
+      },
+      {
+        "annotator_id": "",
+        "annotation_revision": "",
+        "is_adjudicated": true,
+        "path": "case-3/adjudicated.csv"
+      }
+    ]
+  }
+]
