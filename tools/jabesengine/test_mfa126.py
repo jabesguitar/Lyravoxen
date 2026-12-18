@@ -74,8 +74,9 @@ class MFAContract(unittest.TestCase):
                 (data/"tg").mkdir(parents=True)
                 (data/"tg"/"clip.TextGrid").write_text("fixture")
             cfg["disposable_kaldi"]=True
-            with patch("candidates.v112_forced.subprocess.run",side_effect=simulate) as run, patch("candidates.v112_forced.intervals",return_value=[(.1,.9,"hoje")]):
+            with patch("candidates.v112_forced.subprocess.run",side_effect=simulate) as run, patch("candidates.v112_forced.intervals",return_value=[(.1,.9,"hoje")]) as read_grid:
                 self.assertEqual(forced(wav,txt,cfg)["intervals"],[(.1,.9,"hoje")])
+                self.assertEqual(read_grid.call_args.args[1],"grafemas")
                 run.reset_mock()
                 with self.assertRaisesRegex(ValueError,"already exists"):
                     forced(wav,txt,cfg)

@@ -1,0 +1,70 @@
+name: V128 isolated UFPAlign and Text Grab qualification
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths:
+      - '.github/workflows/jabesengine-v128-optional.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ufpalign:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Verify adapter contracts and official UFPAlign CPU runtime in disposable container
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd tools/jabesengine && PYTHONPATH=.:candidates python -m unittest test_mfa126)
+          python -m pip install 'praatio==6.2.0'
+          upstream="$RUNNER_TEMP/ufpalign"
+          git init "$upstream"
+          git -C "$upstream" remote add origin https://github.com/falabrasil/ufpalign.git
+          git -C "$upstream" fetch --depth=1 origin 15713ad583a94804cae59358b8d744a3492499b3
+          git -C "$upstream" checkout --detach FETCH_HEAD
+          test "$(git -C "$upstream" rev-parse HEAD)" = 15713ad583a94804cae59358b8d744a3492499b3
+          docker pull kaldiasr/kaldi:latest
+          base=$(docker image inspect --format '{{index .RepoDigests 0}}' kaldiasr/kaldi:latest)
+          echo "V128_KALDI_BASE $base"
+          sed "s|^FROM kaldiasr/kaldi:latest$|FROM $base|" "$upstream/docker/execution/Dockerfile" > "$upstream/Dockerfile.lyravoxen"
+          docker build -t jabes-ufpalign-v128 -f "$upstream/Dockerfile.lyravoxen" "$upstream"
+          docker create --name jabes-ufpalign-v128 -e KALDI_ROOT=/opt/kaldi jabes-ufpalign-v128 bash ufpalign.sh demo/ex.wav demo/ex.txt mono
+          trap 'docker rm -f jabes-ufpalign-v128 >/dev/null 2>&1 || true' EXIT
+          docker start -a jabes-ufpalign-v128
+          test "$(docker inspect -f '{{.State.ExitCode}}' jabes-ufpalign-v128)" = 0
+          docker cp jabes-ufpalign-v128:/opt/kaldi/egs/UFPAlign/s5/data/tg/ex.TextGrid "$RUNNER_TEMP/ex.TextGrid"
+          PYTHONPATH=tools/jabesengine/candidates python - <<'PY'
+          import os,json,pathlib
+          from v112_forced import intervals
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])/"ex.TextGrid"
+          words=intervals(p,"grafemas")
+          phones=intervals(p,"fonemas")
+          assert any(x[2].strip() not in ("<eps>","sil") for x in words)
+          assert phones and all(0<=a<b for a,b,_ in words+phones)
+          print("V128_UFPALIGN_UPSTREAM_REAL",json.dumps(dict(words=len(words),phones=len(phones),automaticProjection=False)))
+          PY
+  textgrab-core:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: TheJoeFin/Text-Grab
+          ref: ad2b9c67c1186ae298d52a2291b41810034abc5f
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.100'
+      - name: Verify native headless OCR without clipboard or WPF session
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          dotnet test --project Tests.Core.Windows/Tests.Core.Windows.csproj -r win-x64 -p:Platform=x64 -- --filter-class "*OcrServiceTests"
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}

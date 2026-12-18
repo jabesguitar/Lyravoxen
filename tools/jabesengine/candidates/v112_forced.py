@@ -118,7 +118,10 @@ def forced(clip,transcript,config):
         else:
             raise ValueError("unknown forced provider")
         if engine!="qwen3-forced":
-            rows=intervals(grid,config["tier"])
+            tier=config["tier"]
+            if engine=="ufpalign":
+                tier={"words":"grafemas","phones":"fonemas"}.get(tier,tier)
+            rows=intervals(grid,tier)
     if not rows:
         raise ValueError("empty alignment")
     end=0.
@@ -129,13 +132,14 @@ def forced(clip,transcript,config):
     result=dict(provider=engine,unit=config.get("tier","word"),seconds=duration,
                 intervals=rows,textSupplied=True,independentRecognition=False,
                 automaticProjection=False)
-    if engine=="mfa" and config.get("tier")=="words":
+    if engine in ("mfa","ufpalign") and config.get("tier") in ("words","grafemas"):
         # Kaldi epsilon is a nonlexical interval, not a transcript word.
         # Validate the original clock above; retain the gaps and original timestamps.
-        result["nonLexicalIntervals"]=[row for row in rows if row[2].strip()=="<eps>"]
-        result["intervals"]=[row for row in rows if row[2].strip()!="<eps>"]
+        reserved={"<eps>"} if engine=="mfa" else {"<eps>","sil"}
+        result["nonLexicalIntervals"]=[row for row in rows if row[2].strip() in reserved]
+        result["intervals"]=[row for row in rows if row[2].strip() not in reserved]
         if not result["intervals"]:
-            raise ValueError("MFA returned no lexical intervals")
+            raise ValueError(engine+" returned no lexical intervals")
     return result
 
 
