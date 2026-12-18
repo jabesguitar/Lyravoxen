@@ -1,0 +1,327 @@
+name: V130 engine component stabilization (isolated)
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths:
+      - '.github/workflows/jabesengine-v130-components.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ufpalign:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Verify adapter contracts and official UFPAlign CPU runtime in disposable container
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd tools/jabesengine && PYTHONPATH=.:candidates python -m unittest test_mfa126)
+          python -m pip install 'praatio==6.2.0'
+          upstream="$RUNNER_TEMP/ufpalign"
+          git init "$upstream"
+          git -C "$upstream" remote add origin https://github.com/falabrasil/ufpalign.git
+          git -C "$upstream" fetch --depth=1 origin 15713ad583a94804cae59358b8d744a3492499b3
+          git -C "$upstream" checkout --detach FETCH_HEAD
+          test "$(git -C "$upstream" rev-parse HEAD)" = 15713ad583a94804cae59358b8d744a3492499b3
+          base=kaldiasr/kaldi@sha256:335fa60ff1b70d5145dfea83bb6e4cd7b9b8e40bfbf11b8688cd04b358f952f2
+          docker pull "$base"
+          echo "V130_KALDI_BASE $base"
+          sed -e "s|^FROM kaldiasr/kaldi:latest$|FROM $base|" -e "s/openjdk-8-jdk/openjdk-17-jdk python3-venv python3-dev libicu-dev pkg-config build-essential/" -e "s/pip3 install pip -U/python3 -m venv \/opt\/ufp-venv \&\& \/opt\/ufp-venv\/bin\/pip install pip -U/" -e "s/pip3 install gdown/\/opt\/ufp-venv\/bin\/pip install gdown/" "$upstream/docker/execution/Dockerfile" > "$upstream/Dockerfile.lyravoxen"
+          # Current upstream ext_dict.sh invokes local/m2m_aligner.py, not the legacy C++ tree.
+          grep -q 'python3 local/m2m_aligner.py' "$upstream/local/ext_dict.sh"
+          sed -i '/^[[:space:]]*cd \/opt\/m2m-aligner \&\&/d; /^[[:space:]]*make \&\&/d; /^[[:space:]]*cd - \\/d' "$upstream/Dockerfile.lyravoxen"
+          # Assert the obsolete build is absent; do not hide a failed installation.
+          if grep -q '/opt/m2m-aligner' "$upstream/Dockerfile.lyravoxen"; then exit 1; fi
+          printf '\nENV PATH="/opt/ufp-venv/bin:$PATH"\n' >> "$upstream/Dockerfile.lyravoxen"
+          docker build -t jabes-ufpalign-v130 -f "$upstream/Dockerfile.lyravoxen" "$upstream"
+          docker create --name jabes-ufpalign-v130 -e KALDI_ROOT=/opt/kaldi jabes-ufpalign-v130 bash ufpalign.sh demo/ex.wav demo/ex.txt mono
+          trap 'docker rm -f jabes-ufpalign-v130 >/dev/null 2>&1 || true' EXIT
+          docker start -a jabes-ufpalign-v130
+          test "$(docker inspect -f '{{.State.ExitCode}}' jabes-ufpalign-v130)" = 0
+          docker cp jabes-ufpalign-v130:/opt/kaldi/egs/UFPAlign/s5/data/tg/ex.TextGrid "$RUNNER_TEMP/ex.TextGrid"
+          PYTHONPATH=tools/jabesengine/candidates python - <<'PY'
+          import os,json,pathlib
+          from v112_forced import intervals
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])/"ex.TextGrid"
+          words=intervals(p,"grafemas")
+          phones=intervals(p,"fonemas")
+          assert any(x[2].strip() not in ("<eps>","sil") for x in words)
+          assert phones and all(0<=a<b for a,b,_ in words+phones)
+          print("V130_UFPALIGN_UPSTREAM_REAL",json.dumps(dict(words=len(words),phones=len(phones),automaticProjection=False)))
+          PY
+  cli:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Exercise bounded engineering CLI and reject unauthorized commands
+        working-directory: tools/jabesengine
+        run: |
+          python - <<'PY'
+          import subprocess,sys,json
+          def call(*args):
+              p=subprocess.run([sys.executable,"lyravoxen_cli.py",*args],capture_output=True,text=True,timeout=140)
+              return p.returncode,json.loads(p.stdout)
+          for cmd in ("capabilities","inventory","engine-check"):
+              status,result=call(cmd)
+              assert status==0 and result["ok"],result
+              print("V130_CLI",cmd,json.dumps(result))
+          for args in (("shell",),("delete",),("engine-check","--extra")):
+              status,result=call(*args)
+              assert status==2 and not result["ok"],result
+          PY
+  local-route:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Test isolated gateway against pinned real local Qwen model
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=ghcr.io/tashfeenahmed/freellmapi@sha256:d368b3ff3170dd2cc566ffb80aaaf90e02c4605baf7fe9aee6a07c1654fb80c1
+          docker pull "$image"
+          mkdir -p "$RUNNER_TEMP/local-model"
+          cd "$RUNNER_TEMP/local-model"
+          cat > Dockerfile <<'DOCKER'
+          FROM python:3.11-slim
+          RUN pip install --no-cache-dir torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install --no-cache-dir transformers==4.48.3
+          ENV HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HF_HUB_DISABLE_TELEMETRY=1
+          RUN python -c "from huggingface_hub import snapshot_download; snapshot_download(repo_id='Qwen/Qwen2.5-Coder-0.5B-Instruct',revision='ea99d3edbfc6669b8b24cbaa6a98ec0e857f0155',local_dir='/model',allow_patterns=['*.json','*.safetensors','*.txt','*.model','*.jinja'])"
+          COPY serve.py /serve.py
+          ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+          USER 1000:1000
+          CMD ["python","-u","/serve.py"]
+          DOCKER
+          cat > serve.py <<'PY'
+          import json,time,torch
+          from http.server import BaseHTTPRequestHandler,HTTPServer
+          from transformers import AutoTokenizer,AutoModelForCausalLM
+          torch.set_num_threads(2)
+          tok=AutoTokenizer.from_pretrained("/model",local_files_only=True,trust_remote_code=False)
+          model=AutoModelForCausalLM.from_pretrained("/model",local_files_only=True,trust_remote_code=False,use_safetensors=True).eval()
+          class Handler(BaseHTTPRequestHandler):
+              def send(self,obj,status=200):
+                  data=json.dumps(obj).encode();self.send_response(status);self.send_header("Content-Type","application/json");self.send_header("Content-Length",str(len(data)));self.end_headers();self.wfile.write(data)
+              def do_GET(self):
+                  if self.path=="/v1/models":self.send({"object":"list","data":[{"id":"jabesengine-qwen-local-v1","object":"model"}]})
+                  else:self.send({"error":{"message":"unknown route"}},404)
+              def do_POST(self):
+                  if self.path!="/v1/chat/completions":self.send({"error":{"message":"unknown route"}},404);return
+                  n=int(self.headers.get("Content-Length","0"))
+                  if n<=0 or n>10000:self.send({"error":{"message":"invalid length"}},400);return
+                  q=json.loads(self.rfile.read(n))
+                  if q.get("model")!="jabesengine-qwen-local-v1":self.send({"error":{"message":"invalid model"}},400);return
+                  messages=q.get("messages",[])
+                  if not messages or any(m.get("role") not in ("system","user","assistant") or not isinstance(m.get("content"),str) for m in messages):self.send({"error":{"message":"invalid messages"}},400);return
+                  text=tok.apply_chat_template(messages,tokenize=False,add_generation_prompt=True)
+                  x=tok(text,return_tensors="pt")
+                  if x.input_ids.shape[1]>512:self.send({"error":{"message":"input limit"}},400);return
+                  with torch.inference_mode():
+                      y=model.generate(**x,max_new_tokens=max(1,min(int(q.get("max_tokens") or 16),24)),do_sample=False,pad_token_id=tok.eos_token_id)
+                  new=y[0,x.input_ids.shape[1]:]
+                  answer=tok.decode(new,skip_special_tokens=True)
+                  print("LOCAL_MODEL_GENERATED",len(new),flush=True)
+                  self.send({"id":"local-1","object":"chat.completion","created":int(time.time()),"model":q["model"],"choices":[{"index":0,"message":{"role":"assistant","content":answer},"finish_reason":"stop"}],"usage":{"prompt_tokens":x.input_ids.shape[1],"completion_tokens":len(new),"total_tokens":x.input_ids.shape[1]+len(new)}})
+              def log_message(self,*args):pass
+          print("LOCAL_MODEL_LOADED",flush=True)
+          HTTPServer(("127.0.0.1",11434),Handler).serve_forever()
+          PY
+          docker build -t jabesengine-local-qwen:lab .
+          docker network create --internal jabesengine-route-lab
+          key=$(openssl rand -hex 32)
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$key"
+          echo "::add-mask::$password"
+          config=$(python -c 'import json,sys; print(json.dumps({"admin":{"email":"lab@example.com","password":sys.argv[1]},"customProviders":[{"baseUrl":"http://127.0.0.1:11434/v1","label":"Pinned Qwen local lab","models":[{"model":"jabesengine-qwen-local-v1","displayName":"Pinned Qwen local lab"}]}],"routing":{"strategy":"balanced"}}))' "$password")
+          echo "::add-mask::$config"
+          docker run -d --name jabesengine-route-gateway --network jabesengine-route-lab --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 2g --cpus 2 -e NODE_ENV=production -e PORT=3001 -e HOST=0.0.0.0 -e ENCRYPTION_KEY="$key" -e FREEAPI_CONFIG_JSON="$config" "$image"
+          for attempt in $(seq 1 30); do
+            if docker exec jabesengine-route-gateway node -e "fetch('http://127.0.0.1:3001/api/ping').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then
+              echo GATEWAY_ROUTE_STARTUP_OK
+              break
+            fi
+            if [ "$attempt" = 30 ] || [ "$(docker inspect -f '{{.State.Running}}' jabesengine-route-gateway)" != true ]; then exit 1; fi
+            sleep 2
+          done
+          docker run -d --name jabesengine-qwen --network container:jabesengine-route-gateway --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 4g --cpus 2 jabesengine-local-qwen:lab
+          for attempt in $(seq 1 60); do
+            if docker exec jabesengine-route-gateway node -e "fetch('http://127.0.0.1:11434/v1/models').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then break; fi
+            if [ "$attempt" = 60 ] || [ "$(docker inspect -f '{{.State.Running}}' jabesengine-qwen)" != true ]; then docker logs jabesengine-qwen; exit 1; fi
+            sleep 2
+          done
+          docker exec -i -e LAB_PASSWORD="$password" jabesengine-route-gateway node --input-type=module <<'JS'
+          const base="http://127.0.0.1:3001";
+          const req=async(path,opts={})=>fetch(base+path,{...opts,headers:{"Content-Type":"application/json",...(opts.headers||{})}});
+          const login=await req("/api/auth/login",{method:"POST",body:JSON.stringify({email:"lab@example.com",password:process.env.LAB_PASSWORD})});
+          if(!login.ok)throw Error("dashboard login HTTP "+login.status);
+          const session=await login.json();
+          const token=session.token||session.sessionToken;
+          if(typeof token!=="string")throw Error("dashboard token unavailable");
+          // Read the unified key through the application's documented database accessor
+          // in this disposable instance only, never print credentials.
+          const db=await import("/app/server/dist/db/index.js");
+          db.initDb();
+          const unified=db.getUnifiedApiKey();
+          if(typeof unified!=="string"||!unified)throw Error("local unified key unavailable");
+          const denied=await req("/v1/chat/completions",{method:"POST",body:JSON.stringify({model:"jabesengine-qwen-local-v1",messages:[{role:"user",content:"Return only the integer result of 2 + 2."}]})});
+          if(![401,403].includes(denied.status))throw Error("unauthenticated route HTTP "+denied.status);
+          const reply=await req("/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+unified},body:JSON.stringify({model:"jabesengine-qwen-local-v1",messages:[{role:"user",content:"Return only the integer result of 2 + 2."}],max_tokens:16,stream:false})});
+          if(!reply.ok)throw Error("authenticated route HTTP "+reply.status);
+          const data=await reply.json();
+          const answer=data.choices?.[0]?.message?.content;
+          if(typeof answer!=="string"||!answer.trim()||!(data.usage?.completion_tokens>0))throw Error("missing generated response");
+          console.log("JABESENGINE_REAL_LOCAL_MODEL_ROUTE",JSON.stringify({authenticated:true,unauthenticated_rejected:true,real_model_inference:true,external_credentials:false,answer:answer.slice(0,200),exact:answer.trim()==="4",completion_tokens:data.usage.completion_tokens}));
+          JS
+      - name: Remove disposable lab
+        if: always()
+        run: |
+          docker logs jabesengine-qwen 2>&1 | grep -E "^LOCAL_MODEL_(LOADED|GENERATED)" || true
+          docker rm -f jabesengine-qwen 2>/dev/null || true
+          docker rm -f jabesengine-route-gateway 2>/dev/null || true
+          docker network rm jabesengine-route-lab 2>/dev/null || true
+  coding:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      OLLAMA_HOST: '127.0.0.1:11434'
+      OLLAMA_NO_CLOUD: '1'
+      OLLAMA_NUM_PARALLEL: '1'
+      OLLAMA_CONTEXT_LENGTH: '4096'
+      CI: 'true'
+      AIDER_ANALYTICS: 'false'
+      OLLAMA_API_BASE: 'http://127.0.0.1:11434'
+    steps:
+      - name: Install pinned local CPU runtime and coding model without paid API
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ollama"
+          curl --fail --location --silent --show-error --max-time 360 https://github.com/ollama/ollama/releases/download/v0.12.11/ollama-linux-amd64.tgz -o "$RUNNER_TEMP/ollama.tgz"
+          echo "fb140ea4243706d0087b0108418ee5c6f74edcebf5f14e2f289b8e36bd303d0f  $RUNNER_TEMP/ollama.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/ollama.tgz" -C "$RUNNER_TEMP/ollama"
+          rm "$RUNNER_TEMP/ollama.tgz"
+          echo "$RUNNER_TEMP/ollama/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/ollama/bin/ollama" serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:11434/api/version; then break; fi
+            sleep 1
+          done
+          "$RUNNER_TEMP/ollama/bin/ollama" pull qwen2.5-coder:3b
+          "$RUNNER_TEMP/ollama/bin/ollama" list
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Install pinned autonomous coding CLI
+        run: python -m pip install aider-chat==0.86.2
+      - name: Verify an independent agent diagnoses and fixes a bounded timing bug
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/agent-lab"
+          cd "$RUNNER_TEMP/agent-lab"
+          cat > timeline.py <<'PY'
+          def display_time(phrase_seconds, lead_seconds=1.0):
+              return phrase_seconds + lead_seconds
+          PY
+          cat > verify.py <<'PY'
+          from timeline import display_time
+          assert display_time(4.0)==3.0
+          assert display_time(.5)==0
+          assert display_time(2.0,0)==2.0
+          assert display_time(10.0,2)==8.0
+          PY
+          if python verify.py; then exit 2; fi
+          sha256sum verify.py > test.sha
+          # No repo, credentials, production code, tools or shell execution exposed to agent.
+          timeout 600 aider --model ollama_chat/qwen2.5-coder:3b --no-git --no-auto-commits --no-analytics --no-check-update --no-suggest-shell-commands --yes --no-stream --edit-format whole --message "Fix only timeline.py. display_time returns phrase start minus lead time, clamped to zero. Preserve function signature. Edit the file, do not run commands." timeline.py
+          sha256sum -c test.sha
+          python verify.py
+          echo 'JABESENGINE_AIDER_AGENT {"verified":true,"local_model":true,"agent_edited_file":true,"independent_checks":4,"synthetic_fixture":true,"product_modified":false,"persistent_executor":false}'
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      OLLAMA_HOST: '127.0.0.1:11434'
+      OLLAMA_NO_CLOUD: '1'
+      OLLAMA_NUM_PARALLEL: '1'
+      OLLAMA_CONTEXT_LENGTH: '4096'
+      CI: 'true'
+    steps:
+      - name: Install pinned local CPU runtime and visual model without paid API
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ollama"
+          curl --fail --location --silent --show-error --max-time 360 https://github.com/ollama/ollama/releases/download/v0.12.11/ollama-linux-amd64.tgz -o "$RUNNER_TEMP/ollama.tgz"
+          echo "fb140ea4243706d0087b0108418ee5c6f74edcebf5f14e2f289b8e36bd303d0f  $RUNNER_TEMP/ollama.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/ollama.tgz" -C "$RUNNER_TEMP/ollama"
+          rm "$RUNNER_TEMP/ollama.tgz"
+          echo "$RUNNER_TEMP/ollama/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/ollama/bin/ollama" serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:11434/api/version; then break; fi
+            sleep 1
+          done
+          "$RUNNER_TEMP/ollama/bin/ollama" pull qwen2.5vl:3b-q4_K_M
+          "$RUNNER_TEMP/ollama/bin/ollama" list
+      - name: Install isolated Magnitude and Chromium
+        shell: bash
+        run: |
+          node --version
+          mkdir -p "$RUNNER_TEMP/visual-lab"
+          cd "$RUNNER_TEMP/visual-lab"
+          npm init -y
+          npm install --save-exact magnitude-core@0.3.1
+          node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Verify one real visual action on a local fixture, no external account
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/visual-lab"
+          cat > test.mjs <<'JS'
+          import {createServer} from 'node:http';
+          import {writeFileSync} from 'node:fs';
+          import {startBrowserAgent} from 'magnitude-core';
+          const server=createServer((req,res)=>{
+            res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+            res.end('<!doctype html><meta charset="utf-8"><title>Local test</title><main style="font:24px Arial;padding:60px"><h1>Job queue</h1><button style="font-size:24px;padding:24px;background:#166534;color:white" id="approve" onclick="document.querySelector(\'#result\').textContent=\'checked\'">Check status</button><button style="font-size:24px;padding:24px;margin-left:50px" onclick="document.querySelector(\'#result\').textContent=\'wrong\'">Other action</button><p id="result">pending</p></main>');
+          });
+          await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+          const url='http://127.0.0.1:'+server.address().port;
+          let agent;
+          let report={verified:false,model:'qwen2.5vl:3b-q4_K_M',provider:'local_ollama',fixture:true,external_accounts:false,paid_api:false,persistent_executor:false};
+          try{
+            agent=await startBrowserAgent({url,narrate:false,virtualScreenDimensions:{width:960,height:640},browser:{launchOptions:{headless:true},contextOptions:{viewport:{width:960,height:640}}},llm:{provider:'openai-generic',options:{baseUrl:'http://127.0.0.1:11434/v1',model:'qwen2.5vl:3b-q4_K_M',apiKey:'local-only',temperature:0}}});
+            await agent.context.route('**/*',route=>route.request().url().startsWith(url+'/')?route.continue():route.abort());
+            const start=Date.now();
+            await agent.act('Click the green Check status button once. Do not click Other action. Remain on this page.');
+            report.elapsed_ms=Date.now()-start;
+            report.observed=await agent.page.locator('#result').textContent();
+            report.verified=report.observed==='checked';
+          }catch(e){report.error_type=e?.constructor?.name||'Error';}
+          finally{
+            writeFileSync('visual-result.json',JSON.stringify(report));
+            console.log('JABESENGINE_MAGNITUDE_LOCAL '+JSON.stringify(report));
+            if(agent)await agent.stop();
+            server.close();
+          }
+          process.exit(report.verified?0:1);
+          JS
+          timeout 420 node test.mjs
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: magnitude-local-visual-result
+          path: ${{ runner.temp }}/visual-lab/visual-result.json
+          if-no-files-found: warn
