@@ -1,0 +1,209 @@
+name: V167 autonomous sync qualification - bounded offline matrix
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['tools/windows-lab/v167-autonomous-start.txt']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: jabesengine-v167-autonomous
+  cancel-in-progress: false
+jobs:
+  matrix:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50399547940
+          artifact-ids: 17272696029
+          path: app
+      - name: Run bounded matrix against actual V166 package and worker
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $deadline=[DateTimeOffset]::Parse('2026-12-19T00:50:00Z')
+          if([DateTimeOffset]::UtcNow -ge $deadline.AddMinutes(-25)){throw 'Outside authorized window or insufficient remaining time'}
+          $out=Join-Path $PWD 'evidence'
+          New-Item -ItemType Directory $out -Force | Out-Null
+          $app=(Resolve-Path app).Path
+          if(!(Test-Path "$app/Lyravoxen.dll")){throw 'V166 DLL missing'}
+          $test='tests/Lyravoxen.DesktopUiSmokeTests'
+          @'
+          using System.Reflection;
+          using System.Collections;
+          using System.Text.Json;
+          using System.Security.Cryptography;
+          internal static class V167Matrix
+          {
+              static Assembly A=null!;
+              const BindingFlags F=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static;
+              static Type T(string n)=>A.GetType("Lyravoxen."+n,true)!;
+              static object? Call(string t,string m,params object?[] args)=>T(t).GetMethods(F).Single(x=>x.Name==m&&x.GetParameters().Length==args.Length).Invoke(null,args);
+              static object? Prop(object o,string p)=>o.GetType().GetProperty(p)!.GetValue(o);
+              static string Str(object o,string p)=>Prop(o,p)?.ToString()??"";
+              static object[] Items(object? o)=>((IEnumerable)o!).Cast<object>().ToArray();
+              static object Make(string t,object o)=>JsonSerializer.Deserialize(JsonSerializer.Serialize(o),T(t))!;
+              static Array Cues(object o)=>(Array)JsonSerializer.Deserialize(JsonSerializer.Serialize(o),T("Models.LyricCue").MakeArrayType())!;
+              static object Candidate(string title,string artist,string plain,bool synced)=>new{trackName=title,artistName=artist,plainLyrics=plain,syncedLyrics=synced?"[00:02.00] "+plain.Replace("\n","\n[00:07.00] "):""};
+              internal static int Run(string app,string output)
+              {
+                  string dll=Path.Combine(Path.GetFullPath(app),"Lyravoxen.dll");
+                  A=Assembly.LoadFrom(dll);
+                  Directory.CreateDirectory(output);
+                  var groups=new Dictionary<string,int[]>();
+                  var failures=new List<object>();
+                  var sw=System.Diagnostics.Stopwatch.StartNew();
+                  void Case(string group,string id,Func<bool> fn)
+                  {
+                      if(!groups.TryGetValue(group,out var counts))groups[group]=counts=new int[3];
+                      counts[0]++;
+                      try{if(fn())counts[1]++;else{counts[2]++;if(failures.Count<600)failures.Add(new{group,id,reason="oracle mismatch"});}}
+                      catch(Exception ex){counts[2]++;if(failures.Count<600)failures.Add(new{group,id,reason=(ex.InnerException??ex).GetType().Name+": "+(ex.InnerException??ex).Message});}
+                  }
+                  string key=(string)Call("Services.SyncProfileStore","BuildCompositionKey","Composição controle","Intérprete controle","")!;
+                  string revision=(string)Call("Services.SyncProfileStore","ComputeLyricsRevision","marca alfa ponto beta")!;
+                  const string video="test0000000";
+                  foreach(int status in new[]{0,1,2})
+                  foreach(bool exactVideo in new[]{false,true})
+                  foreach(bool exactComp in new[]{false,true})
+                  foreach(bool exactRev in new[]{false,true})
+                  foreach(double delta in new[]{-.51,-.5,0,.5,.51,10})
+                  foreach(double confidence in new[]{0,.89,.9,.99,1,1.01})
+                  foreach(int wordMode in new[]{0,1,2,3})
+                  foreach(bool hasFingerprint in new[]{false,true})
+                  {
+                      string id=$"{status}/{exactVideo}/{exactComp}/{exactRev}/{delta}/{confidence}/{wordMode}/{hasFingerprint}";
+                      Case("T1_T2_exact_profile_gate",id,()=>{
+                          var words=Enumerable.Range(0,wordMode==2?0:4).Select(k=>new{Text="palavra"+k,StartSeconds=2d+k,EndSeconds=wordMode==3&&k==2?1d:2.4+k,Confidence=wordMode==1&&k==1?.81:.99}).ToArray();
+                          var profile=Make("Models.SyncProfile",new{SourceVideoId=exactVideo?video:"different00",CompositionKey=exactComp?key:"outra composicao",LyricsRevision=exactRev?revision:"changed",SourceDurationSeconds=16d+delta,Confidence=confidence,Status=status,ExpectedWordCount=4,ArrangementFingerprint=hasFingerprint?"other-audio":"",Words=words});
+                          bool actual=(bool)Call("Services.SyncProfileStore","IsExactValidatedSourceVideoProfile",profile,key,video,16d,revision,.90d)!;
+                          bool expect=status==2&&exactVideo&&exactComp&&exactRev&&Math.Abs(delta)<=.5&&confidence>=.9&&confidence<=1&&wordMode==0&&!hasFingerprint;
+                          return actual==expect;
+                      });
+                  }
+                  for(int seed=0;seed<64;seed++)
+                  {
+                      var rng=new Random(167000+seed);
+                      var times=new double[8];double sec=1+seed%4;
+                      for(int k=0;k<8;k++){sec+=.25+rng.Next(1,20)*.25;times[k]=sec;}
+                      var blocked=Enumerable.Range(0,8).Select(k=>((seed>>(k%6))&1)==1).ToArray();
+                      var manual=Enumerable.Range(0,8).Select(k=>(seed+k)%7==0).ToArray();
+                      var section=Enumerable.Range(0,8).Select(k=>k<2?"verse":"chorus").ToArray();
+                      var occ=Enumerable.Range(0,8).Select(k=>k<5?1:2).ToArray();
+                      var texts=Enumerable.Range(0,8).Select(k=>"linha_"+seed+"_"+k).ToArray();
+                      var cues=Cues(Enumerable.Range(0,8).Select(k=>new{Seconds=times[k],Text=texts[k],SectionId=section[k],OccurrenceIndex=occ[k],SourceLineIndex=k,NeedsReview=blocked[k],IsManual=manual[k]}).ToArray());
+                      var clocks=new[]{-1d,0d,times[0]-.01,times[0],times[1]-.5,times[3],times[7]+1,times[2],times[6],times[1],times[4]+.01,double.NaN};
+                      foreach(double clock in clocks)
+                      foreach(double lead in new[]{0d,.5,1d,1.5})
+                      {
+                          Case("T5_clock_seek_lead",$"{seed}/{clock}/{lead}",()=>{
+                              int actual=(int)Call("Models.CueTimeline","FindActiveIndex",cues,clock,lead)!;
+                              int expect=-1;
+                              if(double.IsFinite(clock))for(int k=0;k<times.Length;k++)if(times[k]<=Math.Max(0,clock)+lead)expect=k;
+                              return actual==expect;
+                          });
+                      }
+                      foreach(int active in Enumerable.Range(0,8))
+                      foreach(int lines in new[]{1,2,3,5,10})
+                      {
+                          Case("T3_T5_projection_occurrence_safety",$"{seed}/{active}/{lines}",()=>{
+                              var actual=(string)Call("Models.CueTimeline","BuildAutomaticProjectionBlock",cues,active,lines)!;
+                              bool Eligible(int k)=>!blocked[k]||manual[k];
+                              if(!Eligible(active))return actual.Length==0;
+                              int lo=active,hi=active;
+                              while(lo>0&&Eligible(lo-1)&&section[lo-1]==section[active]&&occ[lo-1]==occ[active])lo--;
+                              while(hi<7&&Eligible(hi+1)&&section[hi+1]==section[active]&&occ[hi+1]==occ[active])hi++;
+                              int start=lo+((active-lo)/lines)*lines;
+                              string expected=string.Join(Environment.NewLine,texts.Skip(start).Take(Math.Min(lines,hi-start+1)));
+                              return actual==expected;
+                          });
+                      }
+                  }
+                  string[] titles={"Esperança do amanhecer","Caminho da paz","Luz na jornada","Voz no silêncio","Fonte da vida","Canto de alegria","Rumo ao horizonte","Sinal de esperança"};
+                  string[] artists={"Grupo Controle Alfa","Coro Controle Beta","Voz Controle Gama","Cantor Controle Delta","Banda Controle Épsilon","Trio Controle Zeta","Coral Controle Eta","Artista Controle Teta"};
+                  const string pt="Meu coração tem esperança\nMinha vida tem alegria";
+                  const string foreign="The other test words\nYou never know this heart";
+                  const string ar="هذا نص تجريبي مختلف\nهذه كلمات اختبار أخرى";
+                  foreach(string title in titles)
+                  foreach(string artist in artists)
+                  foreach(int mode in new[]{0,1,2,3})
+                  foreach(int permutation in new[]{0,1,2,3})
+                  {
+                      Case("T1_catalogue_identity_rank_and_hold",$"{title}/{artist}/{mode}/{permutation}",()=>{
+                          var list=new List<object>();
+                          if(mode!=3)list.Add(Candidate(title,artist,pt,false));
+                          if(mode==0)list.Add(Candidate(title,"Outro intérprete",foreign,true));
+                          if(mode==1){list.Add(Candidate(title,artist,foreign,true));list.Add(Candidate(title,artist,ar,true));}
+                          if(mode==2)for(int k=0;k<5;k++)list.Add(Candidate(title,"Outro "+k,k%2==0?ar:foreign,true));
+                          list.Add(Candidate("Composição totalmente alheia","Outro intérprete",foreign,true));
+                          if(mode==3)list.Add(Candidate("Outra música sem relação","Outro grupo",ar,false));
+                          var ordered=list.Skip(permutation%list.Count).Concat(list.Take(permutation%list.Count)).ToArray();
+                          var data=JsonSerializer.SerializeToElement(ordered).EnumerateArray().Select(x=>x.Clone()).ToArray();
+                          var byNames=Call("Services.LyricsPreviewService","PickByNames",data,title,artist)!;
+                          var byVideo=Call("Services.LyricsPreviewService","Pick",data,title+" - "+artist,artist)!;
+                          var candidates=Items(Call("Services.LyricsPreviewService","CandidatesByNames",data,title,artist));
+                          bool safe=new[]{byNames,byVideo}.Concat(candidates).All(x=>!(bool)Call("Services.LyricsPreviewService","IsSafeAutomaticMatch",x,video)!);
+                          return safe&&(mode==3?candidates.Length==0&&Str(byNames,"Availability")=="NotFound":Str(byNames,"PlainText")==pt&&Str(byVideo,"PlainText")==pt&&candidates.Length>0&&Str(candidates[0],"PlainText")==pt);
+                      });
+                  }
+                  var summary=groups.ToDictionary(x=>x.Key,x=>new{executed=x.Value[0],passed=x.Value[1],failed=x.Value[2]});
+                  int executed=groups.Values.Sum(x=>x[0]),passed=groups.Values.Sum(x=>x[1]),failed=groups.Values.Sum(x=>x[2]);
+                  var report=new{actualDeliveredDll=true,dllSha256=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(dll))),synthetic=true,realAcousticVerified=false,livePlaybackVerified=false,automaticPipelineVerified=false,executed,passed,failed,elapsedSeconds=sw.Elapsed.TotalSeconds,groups=summary,failureSample=failures};
+                  File.WriteAllText(Path.Combine(output,"matrix.json"),JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));
+                  Console.WriteLine("V167_MATRIX "+JsonSerializer.Serialize(new{executed,passed,failed,groups=summary,actualDeliveredDll=true,synthetic=true,realAcousticVerified=false}));
+                  return failed==0?0:1;
+              }
+          }
+          '@ | Set-Content "$test/V167Matrix.cs" -Encoding utf8
+          Copy-Item candidate-tooling/tools/windows-lab/V159Occurrence.cs "$test/"
+          Copy-Item candidate-tooling/tools/windows-lab/V150Persistence.cs "$test/"
+          Copy-Item candidate-tooling/tools/windows-lab/V163Concurrent.cs "$test/"
+          $p="$test/Program.cs";$s=Get-Content $p -Raw
+          $a='if (args.Length == 1 && args[0] == "--projection-evidence-selftest")'
+          if(!$s.Contains($a)){throw 'Harness anchor absent'}
+          $s=$s.Replace($a,'if (args.Length == 3 && args[0] == "--v167-matrix") return V167Matrix.Run(args[1],args[2]);'+[Environment]::NewLine+'if (args.Length == 4 && args[0] == "--v159-occurrence") return await V159Occurrence.Run(args[1],args[2],args[3]);'+[Environment]::NewLine+'if (args.Length == 3 && args[0] == "--v150-persistence") return await V150Persistence.Run(args[1],args[2]);'+[Environment]::NewLine+'if (args.Length == 3 && args[0] == "--v163-concurrent") return await V163Concurrent.Run(args[1],args[2]);'+[Environment]::NewLine+$a)
+          Set-Content $p $s -Encoding utf8
+          dotnet build "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release
+          if($LASTEXITCODE -ne 0){throw 'Harness build failed'}
+          dotnet run --no-build --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- --v167-matrix $app $out
+          $matrix=$LASTEXITCODE
+          dotnet run --no-build --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- --v150-persistence $app $out
+          $persist=$LASTEXITCODE
+          dotnet run --no-build --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- --v163-concurrent $app $out
+          $concurrent=$LASTEXITCODE
+          $data=Join-Path $env:RUNNER_TEMP 'v167-occurrence'
+          & "$app/ai/acoustic-worker/runtime/python.exe" -E -s -B candidate-tooling/tools/jabesengine/candidates/blind_pipeline_fixture.py $data
+          $occ=$LASTEXITCODE
+          if($occ -eq 0){
+            dotnet run --no-build --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- --v159-occurrence $app $data $out
+            $occ=$LASTEXITCODE
+          }
+          @{matrixExit=$matrix;persistenceExit=$persist;concurrencyExit=$concurrent;occurrenceExit=$occ;realAcousticVerified=$false;productionPublished=$false} | ConvertTo-Json | Set-Content "$out/summary.json"
+          if($matrix -ne 0 -or $persist -ne 0 -or $concurrent -ne 0 -or $occ -ne 0){throw 'V167 detected failures; consult evidence'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V167-autonomous-evidence
+          path: |
+            evidence/matrix.json
+            evidence/persistence.json
+            evidence/concurrency.json
+            evidence/occurrences.json
+            evidence/summary.json
+          retention-days: 7
+          if-no-files-found: warn
