@@ -38,7 +38,7 @@ jobs:
           $ErrorActionPreference='Stop'
           $PSNativeCommandUseErrorActionPreference=$false
           $deadline=[DateTimeOffset]::Parse('2026-12-19T00:50:00Z')
-          if([DateTimeOffset]::UtcNow -ge $deadline.AddMinutes(-25)){throw 'Outside authorized window or insufficient remaining time'}
+          if([DateTimeOffset]::UtcNow -lt [DateTimeOffset]::Parse('2026-12-18T22:30:00Z') -or [DateTimeOffset]::UtcNow -ge $deadline.AddMinutes(-25)){throw 'Outside authorized window or insufficient remaining time'}
           $out=Join-Path $PWD 'evidence'
           New-Item -ItemType Directory $out -Force | Out-Null
           $app=(Resolve-Path app).Path
@@ -96,6 +96,15 @@ jobs:
                           bool expect=status==2&&exactVideo&&exactComp&&exactRev&&Math.Abs(delta)<=.5&&confidence>=.9&&confidence<=1&&wordMode==0&&!hasFingerprint;
                           return actual==expect;
                       });
+                      Case("T2_draft_validation_and_immutability",id,()=>{
+                          var words=Enumerable.Range(0,wordMode==2?0:4).Select(k=>new{Text="palavra"+k,StartSeconds=2d+k,EndSeconds=wordMode==3&&k==2?1d:2.4+k,Confidence=wordMode==1&&k==1 ? .81 : .99}).ToArray();
+                          var profile=Make("Models.SyncProfile",new{SourceVideoId=exactVideo?video:"different00",CompositionKey=exactComp?key:"outra composicao",LyricsRevision=exactRev?revision:"changed",SourceDurationSeconds=16d+delta,Confidence=confidence,Status=status,ExpectedWordCount=4,ArrangementFingerprint=hasFingerprint?"other-audio":"",Words=words});
+                          string before=JsonSerializer.Serialize(profile,profile.GetType());
+                          object?[] args={profile,key,video,16d,revision,.90d,null};
+                          bool actual=(bool)Call("Services.SyncProfileStore","CanValidateDraftForSourceVideo",args)!;
+                          bool expect=status==1&&exactVideo&&exactComp&&exactRev&&Math.Abs(delta)<=.5&&confidence>=.9&&confidence<=1&&wordMode==0&&!hasFingerprint;
+                          return actual==expect&&before==JsonSerializer.Serialize(profile,profile.GetType())&&!string.IsNullOrWhiteSpace(args[6] as string);
+                      });
                   }
                   for(int seed=0;seed<64;seed++)
                   {
@@ -108,6 +117,45 @@ jobs:
                       var occ=Enumerable.Range(0,8).Select(k=>k<5?1:2).ToArray();
                       var texts=Enumerable.Range(0,8).Select(k=>"linha_"+seed+"_"+k).ToArray();
                       var cues=Cues(Enumerable.Range(0,8).Select(k=>new{Seconds=times[k],Text=texts[k],SectionId=section[k],OccurrenceIndex=occ[k],SourceLineIndex=k,NeedsReview=blocked[k],IsManual=manual[k]}).ToArray());
+                      var sparse=times.Select((t,k)=>(seed+k)%5==0?(double?)null:t).ToArray();
+                      foreach(int anchor in Enumerable.Range(0,8))
+                      foreach(double factor in new[]{.1,.5,1d,1.5,3d})
+                      {
+                          Case("T2_T3_scale_anchor_sparse", $"{seed}/{anchor}/{factor}",()=>{
+                              var original=sparse.ToArray();
+                              var got=(double?[])Call("Models.CueTimeline","ScaleAfterAnchor",sparse,anchor,factor,.05d)!;
+                              if(got.Length!=sparse.Length||!sparse.SequenceEqual(original))return false;
+                              if(!original[anchor].HasValue)return got.SequenceEqual(original);
+                              double fixedTime=original[anchor]!.Value, prev=fixedTime;
+                              for(int i=0;i<got.Length;i++){
+                                  if(i<=anchor||!original[i].HasValue){if(got[i]!=original[i])return false;continue;}
+                                  double expected=Math.Max(fixedTime+(original[i]!.Value-fixedTime)*factor,prev+.05);
+                                  if(!got[i].HasValue||Math.Abs(got[i]!.Value-expected)>1e-8)return false;
+                                  prev=expected;
+                              }
+                              return true;
+                          });
+                      }
+                      foreach(int anchor in Enumerable.Range(0,8))
+                      foreach(double delta in new[]{-100d,-2d,-.05,0d,5d})
+                      {
+                          Case("T2_T3_shift_anchor_sparse", $"{seed}/{anchor}/{delta}",()=>{
+                              var original=sparse.ToArray();
+                              double request=(original[anchor]??0)+delta;
+                              var got=(double?[])Call("Models.CueTimeline","PreviewShiftAfterAnchor",sparse,anchor,request,.05d)!;
+                              if(got.Length!=sparse.Length||!sparse.SequenceEqual(original))return false;
+                              if(!original[anchor].HasValue)return got.SequenceEqual(original);
+                              double min=0;
+                              for(int k=anchor-1;k>=0;k--)if(original[k].HasValue){min=original[k]!.Value+.05;break;}
+                              double allowed=Math.Max(delta,min-original[anchor]!.Value);
+                              for(int i=0;i<got.Length;i++){
+                                  if(i<anchor||!original[i].HasValue){if(got[i]!=original[i])return false;continue;}
+                                  double expected=Math.Max(0,original[i]!.Value+allowed);
+                                  if(!got[i].HasValue||Math.Abs(got[i]!.Value-expected)>1e-8)return false;
+                              }
+                              return true;
+                          });
+                      }
                       var clocks=new[]{-1d,0d,times[0]-.01,times[0],times[1]-.5,times[3],times[7]+1,times[2],times[6],times[1],times[4]+.01,double.NaN};
                       foreach(double clock in clocks)
                       foreach(double lead in new[]{0d,.5,1d,1.5})
