@@ -1,0 +1,77 @@
+name: V161 targeted occurrence harness recovery
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v161-occurrence.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  candidate:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        lane: [occurrence]
+    runs-on: windows-2025
+    timeout-minutes: 10
+    env:
+      V159_LANE: ${{ matrix.lane }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50384295272
+          artifact-ids: 17265018000
+          path: app
+      - name: Native candidate tests in disposable profile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if(Test-Path (Join-Path $env:LOCALAPPDATA 'Lyravoxen')){throw 'Existing user profile'}
+          $out=Join-Path $PWD 'evidence'
+          New-Item -ItemType Directory $out | Out-Null
+          $test='tests/Lyravoxen.DesktopUiSmokeTests'
+          $p="$test/Program.cs";$s=Get-Content $p -Raw
+          if($env:V159_LANE -eq 'occurrence'){
+            $app=(Resolve-Path app).Path
+            $data=Join-Path $env:RUNNER_TEMP 'v159-fixture'
+            & "$app/ai/acoustic-worker/runtime/python.exe" -E -s -B candidate-tooling/tools/jabesengine/candidates/blind_pipeline_fixture.py $data
+            if($LASTEXITCODE -ne 0){throw 'Fixture generation failed'}
+            Copy-Item candidate-tooling/tools/windows-lab/V159Occurrence.cs "$test/"
+            $a='if (args.Length == 1 && args[0] == "--projection-evidence-selftest")'
+            if(!$s.Contains($a)){throw 'Harness anchor absent'}
+            $s=$s.Replace($a,'if (args.Length == 4 && args[0] == "--v159-occurrence") return await V159Occurrence.Run(args[1],args[2],args[3]);'+[Environment]::NewLine+$a)
+            Set-Content $p $s -Encoding utf8
+            dotnet run --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- --v159-occurrence $app $data $out
+          }else{
+            Copy-Item candidate-tooling/tools/windows-lab/V159Screen.cs "$test/"
+            $a='    var aiTab = mainWindow.FindFirstDescendant'
+            if(!$s.Contains($a)){throw 'Screen entry anchor absent'}
+            $s=$s.Replace($a,'    if (lab is not null) { V159Screen.Run(mainWindow,lab); return 0; }'+[Environment]::NewLine+$a)
+            Set-Content $p $s -Encoding utf8
+            dotnet run --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- app/Lyravoxen.exe --youtube-lab $out
+          }
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v161-${{ matrix.lane }}
+          path: |
+            evidence/occurrences.json
+            evidence/LiveWorkspaceTab.png
+            evidence/AiWorkspaceTab.png
+            evidence/screens.json
+          if-no-files-found: warn

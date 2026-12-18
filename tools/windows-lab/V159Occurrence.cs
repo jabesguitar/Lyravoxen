@@ -55,7 +55,7 @@ internal static class V159Occurrence
                 Check(cues.Length==4,"draft count");
                 for(int i=0;i<4;i++){
                     Check(Math.Abs((double)Get(cues[i],"Seconds")!-truth[i]!.GetValue<double>())<=.003,"oracle "+i);
-                    Check((bool)Get(cues[i],"NeedsReview")!&&(int)Get(cues[i],"OccurrenceIndex")!==(i/2+1),"review occurrence "+i);
+                    Check((bool)Get(cues[i],"NeedsReview")!&&(int)Get(cues[i],"OccurrenceIndex")! == (i/2+1),"review occurrence "+i);
                 }
                 var bytes=File.ReadAllBytes(journal);
                 File.AppendAllText(journal," ");
