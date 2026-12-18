@@ -1,0 +1,63 @@
+name: V113 PT-BR vocal evidence
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v113-pt.yml','tools/jabesengine/candidates/v113_pair.py']
+permissions:
+  contents: read
+jobs:
+  vocal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      OMP_NUM_THREADS: '3'
+      OPENBLAS_NUM_THREADS: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_XET: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Verified Harpa 3 pair
+        id: harpa
+        continue-on-error: true
+        run: |
+          set -e
+          fetch() { curl --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 35 --max-filesize 20000000 "$@"; }
+          mkdir "$RUNNER_TEMP/v48"
+          fetch --output "$RUNNER_TEMP/v48/vocal.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/003..-Plena-Paz.mp3'
+          fetch --output "$RUNNER_TEMP/v48/playback.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2022/11/3.Plena-Paz-playback.mp3'
+          fetch --output "$RUNNER_TEMP/v48/lyrics.html" 'https://hinos-times.com.br/harpa/3-plena-paz/'
+          echo "5406df5b809dfae09075b5b7c8763d340bb3ab86421c36b13efcd168df06f26c  $RUNNER_TEMP/v48/vocal.mp3" | sha256sum -c -
+          echo "0797e48d40374ef91e62b2508d2ac585f355a2c98b287cb181986e18e7c59160  $RUNNER_TEMP/v48/playback.mp3" | sha256sum -c -
+      - name: Verified MEC pair when Harpa host is unavailable
+        if: steps.harpa.outcome != 'success'
+        run: |
+          set -e
+          cd "$RUNNER_TEMP/v48"
+          curl -fsSL --max-time 50 -o vocal.mp3 'https://upload.wikimedia.org/wikipedia/commons/e/ee/Hino-Nacional-Brasil-coral-mec.ogg'
+          curl -fsSL --max-time 50 -o playback.mp3 'https://upload.wikimedia.org/wikipedia/commons/0/0d/Hino-Nacional-Brasil-instrumental-mec.ogg'
+          echo '2c833a237214afa98c09c244dc6715b88feb70f7  vocal.mp3' | sha1sum -c -
+          echo '61f67b1f444a46e3dac05a22b5f4ababe2f67a5a  playback.mp3' | sha1sum -c -
+          touch mec
+      - name: Prepare pinned CPU recognizer and G2P
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng
+          python -m pip install --quiet torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --quiet numpy==2.2.6 transformers==4.55.4 huggingface-hub==0.34.4 imageio-ffmpeg==0.6.0 beautifulsoup4==4.13.4
+          python tools/jabesengine/candidates/v112_ptbr.py --prepare-apt "$RUNNER_TEMP/apt-br"
+      - name: Independent offline phone decoding
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: python -u tools/jabesengine/candidates/v113_pair.py "$RUNNER_TEMP"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: pt-br-evidence
+          path: v113.json
+          if-no-files-found: error
