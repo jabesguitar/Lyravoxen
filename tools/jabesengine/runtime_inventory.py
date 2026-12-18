@@ -7,6 +7,28 @@ import os
 import shutil
 
 
+# V122: exact operator-selected synchronization toolset. Detection is not execution.
+def sync14_detected(detected):
+    probes = (
+        ("WhisperX", "VozGuia", ("python:whisperx",)),
+        ("Wav2Vec2 pt-BR", "VozGuia", ("python:transformers",)),
+        ("HT-Demucs", "VozGuia", ("demucs", "python:demucs")),
+        ("Montreal Forced Aligner", "VozGuia", ("mfa",)),
+        ("UFPAlign", "VozGuia", ("UFPALIGN_ROOT",)),
+        ("CTC Segmentation", "VozGuia", ("python:ctc_segmentation",)),
+        ("Basic Pitch", "FastSync", ("python:basic_pitch",)),
+        ("CREPE", "FastSync", ("python:torchcrepe", "python:crepe")),
+        ("Matchmaker", "FastSync", ("python:matchmaker",)),
+        ("Online Time Warping (OLTW)", "FastSync", ("python:matchmaker",)),
+        ("stable-ts", "VozGuia", ("python:stable_whisper",)),
+        ("SOFA", "VozGuia", ("SOFA_ROOT",)),
+        ("Essentia", "FastSync", ("python:essentia",)),
+        ("All-In-One Music Structure Analyzer", "FastSync", ("python:allin1", "python:allin1_infer")),
+    )
+    return [dict(name=name, route=route, runtimeSignal=any(detected.get(key, False) for key in keys),
+                 executionVerified=False, automaticProjection=False) for name, route, keys in probes]
+
+
 def inventory(project=None):
     result = {}
     for binary in ("espeak-ng","mfa","ffmpeg","tesseract","open-webui","ollama","llama-cli",
@@ -14,7 +36,8 @@ def inventory(project=None):
         result[binary]=bool(shutil.which(binary))
     for module in ("transformers","torch","phonemizer","qwen_asr","open_webui","faster_whisper",
                    "onnxruntime","demucs","whisperx","stable_whisper","praatio","librosa",
-                   "essentia","rapidocr","sherpa_onnx","paddleocr","basic_pitch"):
+                   "essentia","rapidocr","sherpa_onnx","paddleocr","basic_pitch",
+                   "ctc_segmentation","torchcrepe","crepe","matchmaker","allin1","allin1_infer"):
         result["python:"+module]=importlib.util.find_spec(module) is not None
     if project is not None:
         root=Path(project).resolve(strict=True)
@@ -25,7 +48,10 @@ def inventory(project=None):
     for name in ("LOCALLY_UNCENSORED_EXE","UFPALIGN_ROOT","VOZGUIA_PTBR_CONFIG"):
         value=os.environ.get(name)
         result[name]=bool(value) and (Path(value,"ufpalign.sh") if name=="UFPALIGN_ROOT" else Path(value)).is_file()
-    return dict(detected=result,executionVerified=False,automaticNetwork=False)
+    # A configured SOFA checkout is only a script-presence signal, not a model check.
+    root = os.environ.get("SOFA_ROOT")
+    result["SOFA_ROOT"] = bool(root) and (Path(root) / "infer.py").is_file()
+    return dict(detected=result, sync14=sync14_detected(result), executionVerified=False,automaticNetwork=False)
 
 
 def webui_models(port=8080):
@@ -57,3 +83,4 @@ if __name__=="__main__":
     if opts.local_webui_port is not None:
         result["webui"]=webui_models(opts.local_webui_port)
     print(json.dumps(result))
+
