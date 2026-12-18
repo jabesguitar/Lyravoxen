@@ -1,0 +1,47 @@
+        Loaded += async (_, _) =>
+        {
+            _offlineCleanupTimer.Start();
+            V147Stage("loaded");
+            // Local preferences are independent of browser initialization.
+            LoadPreferences();
+            V147Stage("preferences_loaded");
+            try
+            {
+                V147Stage("player_ensure_start");
+                var playerFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "PlayerWebView2");
+                var playerEnvironment = await CoreWebView2Environment.CreateAsync(null, playerFolder);
+                await YoutubePlayer.EnsureCoreWebView2Async(playerEnvironment);
+                YoutubePlayer.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
+                YoutubePlayer.CoreWebView2.Settings.IsStatusBarEnabled = false;
+                if (!_webMessageHandlerAttached)
+                {
+                    YoutubePlayer.CoreWebView2.WebMessageReceived += Player_WebMessageReceived;
+                    _webMessageHandlerAttached = true;
+                }
+                V147Stage("player_ready", "player-ready.txt");
+            }
+            catch (Exception ex)
+            {
+                V147Stage("player_error", error: ex);
+                StatusText.Text = "Não foi possível iniciar o player: " + ex.Message;
+            }
+            try
+            {
+                V147Stage("search_ensure_start");
+                await InitializeBrowserViewAsync(YoutubeSearchView);
+                YoutubeSearchView.CoreWebView2.Navigate("https://www.youtube.com/");
+                _searchWebViewReady = true;
+                V147Stage("search_ready", "webview-ready.txt");
+                if (YoutubePlayer.CoreWebView2 is not null)
+                    StatusText.Text = "Player pronto. Use a aba Próxima música para pesquisar e preparar a próxima faixa.";
+            }
+            catch (Exception ex)
+            {
+                V147Stage("search_error", error: ex);
+                StatusText.Text = "Não foi possível iniciar o navegador de pesquisa: " + ex.Message;
+            }
+            try { await LoadBibleCatalogAsync(); V147Stage("bible_ready"); }
+            catch (Exception ex) { V147Stage("bible_error", error: ex); }
+        };
+    }
+

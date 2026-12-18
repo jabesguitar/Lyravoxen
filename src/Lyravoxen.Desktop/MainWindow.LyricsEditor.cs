@@ -921,6 +921,14 @@ public partial class MainWindow
             UpdateLyricsSelectedBlockLabel();
             return;
         }
+        if (CurrentRecordingLyricsHeld)
+        {
+            PublishProjectionOnly("");
+            ManualCurrentLineText.Text = card.Text;
+            UpdateLyricsSelectedBlockLabel();
+            UpdateLyricsTimelineSliderForSelection(card);
+            return;
+        }
         ProjectionPreviewText.Text = card.Text;
         var nextIndex = LyricsLineCardsList.SelectedIndex + 1;
         NextProjectionPreviewText.Text = nextIndex >= 0 && nextIndex < _lyricsEditorCards.Count

@@ -502,6 +502,7 @@ internal static class LyricsPreviewService
             if (trackScore < 3 || (typedForTrack.Length < 6 && trackScore < 4 && artistScore < 3))
                 continue;
 
+            if (typedArtist.Length > 0 && artistScore < 3) continue;
             var syncedText = Str("syncedLyrics");
             var plainText = Str("plainLyrics");
             var cues = string.IsNullOrWhiteSpace(syncedText) ? new List<LyricCue>() : ParseLrc(syncedText);
@@ -530,13 +531,31 @@ internal static class LyricsPreviewService
         }
 
         return candidates
-            .OrderByDescending(item => item.Preview.Availability == LyricsAvailability.Synced)
-            .ThenByDescending(item => item.Score)
+            .OrderByDescending(item => item.Score)
+            .ThenByDescending(item => CatalogueLocalePriority(item.Preview.PlainText))
+            .ThenByDescending(item => item.Preview.Availability == LyricsAvailability.Synced)
+            .ThenBy(item => item.Preview.PlainText, StringComparer.Ordinal)
             .Select(item => item.Preview)
             .GroupBy(item => Normalize(item.FoundTrack) + "|" + Normalize(item.FoundArtist) + "|" + Normalize(item.PlainText), StringComparer.Ordinal)
             .Select(group => group.First())
             .Take(12)
             .ToList();
+    }
+
+    // A locale preference only breaks comparable catalogue matches; it is not
+    // composition or recording evidence, and never grants projection authority.
+    private static int CatalogueLocalePriority(string text)
+    {
+        int latin=0, other=0;
+        foreach (char c in text)
+        {
+            if (!char.IsLetter(c)) continue;
+            if (c <= 0x024f || (c >= 0x1e00 && c <= 0x1eff)) latin++;
+            else other++;
+        }
+        if (other > latin) return -2;
+        var score=LyricsCatalogRanking.ScoreBrazilianPortuguese(text);
+        return score < 0 ? -1 : score > 0 ? 1 : 0;
     }
 
     private static double WordOverlap(string a, string b)
@@ -674,6 +693,7 @@ internal static class LyricsPreviewService
             // Nome curto ("Deus", "Santo") só vale se for igual ou se o intérprete combinar bem.
             if (trackScore < 3 || (typedForTrack.Length < 6 && trackScore < 4 && artistScore < 3)) continue;
 
+            if (typedArtist.Length > 0 && artistScore < 3) continue;
             var syncedText = Str("syncedLyrics");
             var plain = Str("plainLyrics");
             var cues = string.IsNullOrWhiteSpace(syncedText) ? new List<LyricCue>() : ParseLrc(syncedText);
@@ -685,7 +705,9 @@ internal static class LyricsPreviewService
 
         if (candidates.Count == 0)
             return new LyricsPreview { Availability = LyricsAvailability.NotFound, CatalogResults = list.Count };
-        var pick = candidates.OrderByDescending(candidate => candidate.Synced).ThenByDescending(candidate => candidate.Score).First();
+        var pick = candidates.OrderByDescending(candidate => candidate.Score)
+            .ThenByDescending(candidate => CatalogueLocalePriority(candidate.Synced ? string.Join("\n", LrcTextLines(candidate.Text)) : candidate.Text))
+            .ThenByDescending(candidate => candidate.Synced).ThenBy(candidate => candidate.Text, StringComparer.Ordinal).First();
         var lines = pick.Synced ? LrcTextLines(pick.Text) : pick.Text.Replace("\r", "").Split('\n');
         return new LyricsPreview
         {
@@ -897,6 +919,7 @@ internal static class LyricsPreviewService
             var artistOk = normalizedArtist.Length >= 3 &&
                            (ContainsPhrase(normalizedTitle, normalizedArtist) || ContainsPhrase(normalizedAuthor, normalizedArtist) ||
                             ContainsPhrase(normalizedArtist, normalizedAuthor) && normalizedAuthor.Length >= 3);
+            if (parsedIdentity.Confident && normalizedAuthor.Length >= 3 && !artistOk) continue;
             var syncedText = Str("syncedLyrics");
             var plain = Str("plainLyrics");
             var cues = string.IsNullOrWhiteSpace(syncedText) ? new List<LyricCue>() : ParseLrc(syncedText);
@@ -910,7 +933,9 @@ internal static class LyricsPreviewService
         if (best.Count == 0) return new LyricsPreview { Availability = LyricsAvailability.NotFound, VideoTitle = title };
         // Identity comes before timing. A timed homonym or substring must not
         // displace a better composition/artist match that has only plain text.
-        var pick = best.OrderByDescending(candidate => candidate.Score).ThenByDescending(candidate => candidate.Synced).First();
+        var pick = best.OrderByDescending(candidate => candidate.Score)
+            .ThenByDescending(candidate => CatalogueLocalePriority(candidate.Synced ? string.Join("\n", LrcTextLines(candidate.Text)) : candidate.Text))
+            .ThenByDescending(candidate => candidate.Synced).ThenBy(candidate => candidate.Text, StringComparer.Ordinal).First();
         var lines = pick.Synced ? LrcTextLines(pick.Text) : pick.Text.Replace("\r", "").Split('\n');
         return new LyricsPreview
         {
