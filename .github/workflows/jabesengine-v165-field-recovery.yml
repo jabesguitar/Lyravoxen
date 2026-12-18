@@ -1,0 +1,559 @@
+name: V165 field recovery - visible local motor and layout candidate
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v165-field-recovery.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    name: full-app (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033468868
+          path: artifacts/original-app
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033178036
+          path: artifacts/original-kit
+      - name: Verify original published package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          . ./tools/windows-lab/NativeLabManifest.ps1
+          $identity=Test-NativeLabManifest artifacts/original-app artifacts/original-kit/app-manifest.json dbaf3c720b12401095ee6baee5300f50f59551df
+          if(!$identity.manifestVerified -or $identity.sourceRunId -ne '49870025509'){throw 'Wrong published package'}
+          $identity | ConvertTo-Json -Compress | Set-Content original-identity.json
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: candidate-tooling
+          persist-credentials: false
+      - name: Compile full application with local acoustic review entry
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $src='src/Lyravoxen.Desktop'
+          $base='candidate-tooling/tools/jabesengine/candidates'
+          foreach($file in @('BlindPhraseReviewBridge.cs','AcousticEditorStage.cs','AcousticReviewJournal.cs','AcousticPreparationWorker.cs','AcousticReferenceIntervals.cs','AcousticPairManifest.cs','AcousticCardIdentityMap.cs','AcousticRuntimeLocator.cs')){
+            Copy-Item "$base/$file" "$src/Services/"
+          }
+          Copy-Item "$base/MainWindow.AcousticReview.cs" "$src/"
+          Copy-Item "$base/MainWindow.AcousticReference.cs" "$src/"
+          Copy-Item "$base/projection-line-fix/ProjectionWindow.xaml.cs" "$src/ProjectionWindow.xaml.cs" -Force
+          Copy-Item "$base/projection-line-fix/LyricTextFit.cs" "$src/"
+          $main="$src/MainWindow.xaml.cs"
+          $mc=Get-Content $main -Raw
+          $ma="        InitializeLyricsEditor();"
+          if(!$mc.Contains($ma)){throw "Lab constructor anchor missing"}
+          [IO.File]::WriteAllText((Join-Path $PWD $main),$mc.Replace($ma,$ma+[Environment]::NewLine+"        LyricTextFit.Attach(ProjectionPreviewText,()=>30);"))
+          $xaml="$src/MainWindow.xaml"
+          $c=Get-Content $xaml -Raw
+          $anchor='<MenuItem Header="Revisar correções de tempo" Click="ReviewSavedTimelineRepair_Click"/>'
+          if(!$c.Contains($anchor)){throw 'Menu anchor missing'}
+          $c=$c.Replace($anchor,$anchor+'<MenuItem Header="Preparar revisão acústica local" Click="PrepareAcousticReview_Click"/><MenuItem Header="Preparar por referência vocal" Click="PrepareAcousticReference_Click"/>')
+          [IO.File]::WriteAllText((Join-Path $PWD $xaml),$c)
+          $changed=@(git diff --name-only)
+          if($changed.Count -ne 3 -or $changed -notcontains $xaml -or $changed -notcontains $main -or $changed -notcontains "$src/ProjectionWindow.xaml.cs"){throw 'Unexpected tracked product change'}
+
+          # Only the diagnostic candidate accepts an explicit loopback Worker.
+          $settings="$src/Services/WhatsAppSettings.cs"
+          $s=Get-Content $settings -Raw
+          $anchor='if (!Uri.TryCreate(text, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || !uri.Host.Contains(''.'')) return "";'
+          if(!$s.Contains($anchor)){throw 'Loopback isolation anchor absent'}
+          $addition='if (Environment.GetEnvironmentVariable("LYRAVOXEN_ISOLATED_REQUEST_LAB") == "1" && Uri.TryCreate(text, UriKind.Absolute, out var local) && local.Scheme == "http" && local.Host == "127.0.0.1" && !local.IsDefaultPort && local.AbsolutePath == "/" && local.Query == "" && local.UserInfo == "") return local.GetLeftPart(UriPartial.Authority);'
+          [IO.File]::WriteAllText((Join-Path $PWD $settings),$s.Replace($anchor,$addition+[Environment]::NewLine+'        '+$anchor))
+          $diag="$src/MainWindow.YouTubeLab.cs"
+          $d=Get-Content $diag -Raw
+          $a='id is "M0phH2a8iFw" or "FQMVePi6vjw" or "4VhaVaBa__s" or "M7lc1UVf-VE";'
+          if(!$d.Contains($a)){throw 'Diagnostic allowlist anchor absent'}
+          $d=$d.Replace($a,'id is "M0phH2a8iFw" or "DnTc_3RiVJw" or "E-mQNmvhGA0" or "yUmjpSnmMJA" or "PtJRxq4-0o0" or "NSeFBGOv_X8" or "awD0R5YION8" or "nSy4aH6PPG8" or "Yd1QaMhz6ac" or "EVdvQ2Jzy0Q" or "j0dCk_abyCA" or "jOOwj-Ki4-Q" or "gbekbIG-f5A" or "JnbCKGdBm_Y" or "dzpfSm0Xr2E" or "zv9_FyyrTDs" or "q7aXxZZ-jQQ" or "61LfgEmczBg" or "b2J_R3rIarY";')
+          [IO.File]::WriteAllText((Join-Path $PWD $diag),$d)
+          $main="$src/MainWindow.xaml.cs"
+          $m=Get-Content $main -Raw
+          $begin=$m.IndexOf('        Loaded += async (_, _) =>')
+          $finish=$m.IndexOf('    // ====================================================================== Central Bíblica',$begin)
+          if($begin -lt 0 -or $finish -lt $begin){throw 'Startup anchor absent'}
+          $new=Get-Content "$base/../../windows-lab/v149-startup.txt" -Raw
+          $m=$m.Substring(0,$begin)+$new+[Environment]::NewLine+$m.Substring($finish)
+          if(!$m.Contains('await BrowserAdBlocker.InitializeAsync();')){throw 'Protection initialization anchor absent'}
+          $m=$m.Replace('await BrowserAdBlocker.InitializeAsync();','_ = BrowserAdBlocker.InitializeAsync();')
+          [IO.File]::WriteAllText((Join-Path $PWD $main),$m)
+          Copy-Item "$base/../../windows-lab/V147StartupDiagnostics.cs" "$src/"
+          $requests="$src/MainWindow.Requests.cs"
+          $rq=Get-Content $requests -Raw
+          $ra='private void Requests_Click(object sender, RoutedEventArgs e)'
+          $needle=$ra+[Environment]::NewLine+'    {'
+          if(!$rq.Contains($needle)){$needle=$ra+"`n    {"}
+          if(!$rq.Contains($needle)){throw 'Requests click anchor absent'}
+          $rq=$rq.Replace($needle,$needle+[Environment]::NewLine+'        V147Stage("requests_click");')
+          $ra='        window.Show();'
+          if(!$rq.Contains($ra)){throw 'Requests show anchor absent'}
+          $rq=$rq.Replace($ra,$ra+[Environment]::NewLine+'        V147Stage("requests_window_show"); if (!string.IsNullOrWhiteSpace(_youTubeLabDirectory)) { try { File.WriteAllText(Path.Combine(_youTubeLabDirectory,"requests-hwnd.txt"),new System.Windows.Interop.WindowInteropHelper(window).Handle.ToInt64().ToString(System.Globalization.CultureInfo.InvariantCulture)); } catch { } }')
+          [IO.File]::WriteAllText((Join-Path $PWD $requests),$rq)
+          # Candidate changes only; the checkout of the original app remains pinned.
+          Copy-Item candidate-tooling/src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs "$src/Services/" -Force
+          Copy-Item candidate-tooling/src/Lyravoxen.Desktop/Services/SyncProfileStore.cs "$src/Services/" -Force
+          Copy-Item candidate-tooling/src/Lyravoxen.Desktop/MainWindow.LyricsEditor.cs "$src/" -Force
+          $m=Get-Content $main -Raw
+          $a='            var appliedCatalogSynchronizedLyrics = false;'
+          if(!$m.Contains($a)){throw 'Projection hold anchor absent'}
+          $m=$m.Replace($a,'            if (CurrentRecordingLyricsHeld) PublishProjectionOnly("");'+[Environment]::NewLine+$a)
+          [IO.File]::WriteAllText((Join-Path $PWD $main),$m)
+          $ErrorActionPreference='Stop'
+          function Swap([string]$path,[string]$old,[string]$new){
+            $s=[IO.File]::ReadAllText((Join-Path $PWD $path)).Replace("`r`n","`n")
+            $old=$old.Replace("`r`n","`n"); $new=$new.Replace("`r`n","`n")
+            if($s.Split([string[]]@($old),[StringSplitOptions]::None).Length -ne 2){throw "V165 unique anchor missing: $path"}
+            [IO.File]::WriteAllText((Join-Path $PWD $path),$s.Replace($old,$new))
+          }
+          $old=@'
+          <WrapPanel ItemWidth="272" ItemHeight="170"/>
+          '@
+          $new=@'
+          <WrapPanel ItemWidth="238" ItemHeight="170"/>
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          x:Name="BibleOutputPreview" Width="144" Height="81"
+          '@
+          $new=@'
+          x:Name="BibleOutputPreview" Width="200" Height="81"
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          Header="✨ Assistente IA"
+          '@
+          $new=@'
+          Header="✨ Estúdio IA"
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          AiWorkspaceTab.Header = pending > 0 ? "✨ Assistente IA (" + pending + ")" : "✨ Assistente IA";
+          '@
+          $new=@'
+          AiWorkspaceTab.Header = "✨ Estúdio IA";
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.EngineUpdates.cs' $old $new
+          $old=@'
+          if (initialPanel == "updates") _showAiStudioPanel?.Invoke(initialPanel);
+          '@
+          $new=@'
+          _showAiStudioPanel?.Invoke(initialPanel);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
+          '@
+          $new=@'
+          root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(116) });
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          Content = item.Label + Environment.NewLine + item.Hint,
+          '@
+          $new=@'
+          Content = new TextBlock { Text = item.Label, TextWrapping = TextWrapping.Wrap },
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          Padding = new Thickness(12, 13, 8, 13),
+          '@
+          $new=@'
+          Padding = new Thickness(7, 8, 5, 8),
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          Margin = new Thickness(6, 6, 6, 2),
+          '@
+          $new=@'
+          Margin = new Thickness(2, 3, 2, 2),
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          FontSize = 13,
+                          ToolTip = item.Hint
+          '@
+          $new=@'
+          FontSize = 11,
+                          ToolTip = item.Hint
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          Grid.SetRow(sidebar, 1);
+                  root.Children.Add(sidebar);
+          '@
+          $new=@'
+          var moduleScroll = new ScrollViewer { Content = sidebar, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+                  Grid.SetRow(moduleScroll, 1);
+                  root.Children.Add(moduleScroll);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          actions.Children.Add(local);
+                      Grid.SetRow(actions, 1);
+          '@
+          $new=@'
+          actions.Children.Add(local);
+                      var acoustic = new Button { Content = "Preparar por referência vocal (local)", Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(4, 0, 0, 0), ToolTip = "Usa referência vocal validada e WAVs locais; gera rascunho, sem aplicação automática." };
+                      System.Windows.Automation.AutomationProperties.SetAutomationId(acoustic, "StudioAcousticReference");
+                      acoustic.Click += PrepareAcousticReference_Click;
+                      actions.Children.Add(acoustic);
+                      var acousticReview = new Button { Content = "Revisar manifesto acústico", Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(4, 0, 0, 0) };
+                      System.Windows.Automation.AutomationProperties.SetAutomationId(acousticReview, "StudioAcousticReview");
+                      acousticReview.Click += PrepareAcousticReview_Click;
+                      actions.Children.Add(acousticReview);
+                      Grid.SetRow(actions, 1);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          var results = new ListBox { Background = preview, Foreground = foreground, BorderBrush = border };
+          '@
+          $new=@'
+          var results = new ListBox { Background = preview, Foreground = foreground, BorderBrush = border, MinHeight = 100 };
+                      System.Windows.Automation.AutomationProperties.SetAutomationId(results, "StudioMusicResults");
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          Grid.SetRow(mvtPanel, 4);
+                      grid.Children.Add(mvtPanel);
+          '@
+          $new=@'
+          var experimental = new Expander { Header = "Ferramentas experimentais de áudio local (revisão, não sincronismo automático)", IsExpanded = false, Content = new ScrollViewer { Content = mvtPanel, MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled } };
+                      Grid.SetRow(experimental, 4);
+                      grid.Children.Add(experimental);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          status.Text = "Abrindo música e iniciando preparação preventiva...";
+          '@
+          $new=@'
+          status.Text = "Abrindo música; a preparação automática atual depende das referências e serviços disponíveis. A revisão acústica local é uma ação separada.";
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          Width = 860,
+                      Height = 680,
+          '@
+          $new=@'
+          Width = Math.Min(1120, SystemParameters.WorkArea.Width - 24),
+                      Height = Math.Min(680, SystemParameters.WorkArea.Height - 24),
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Requests.cs' $old $new
+          $old=@'
+          var orderedRequests = _requests.OrderByDescending(r => r.ReceivedAt).ToList();
+          '@
+          $new=@'
+          var orderedRequests = _requests.OrderBy(r => r.ReceivedAt).ThenBy(r => r.Id, StringComparer.Ordinal).ToList();
+                  var cardsGrid = new System.Windows.Controls.WrapPanel { ItemWidth = 480 };
+                  _requestsPanel.Children.Add(cardsGrid);
+                  int arrivalNumber = 0;
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Requests.cs' $old $new
+          $old=@'
+          _requestsPanel.Children.Add(card);
+          '@
+          $new=@'
+          if (card.Parent is System.Windows.Controls.Panel oldParent) oldParent.Children.Remove(card);
+                      if (card.Child is System.Windows.Controls.StackPanel cardContent)
+                      {
+                          if (cardContent.Children.Count > 0 && cardContent.Children[0] is System.Windows.Controls.TextBlock previousNumber && Equals(previousNumber.Tag, "ArrivalNumber")) cardContent.Children.RemoveAt(0);
+                          var number = RequestText("PEDIDO " + (++arrivalNumber).ToString("00"), 12, true, "#35DDF5");
+                          number.Tag = "ArrivalNumber";
+                          cardContent.Children.Insert(0, number);
+                      }
+                      card.Margin = new Thickness(4, 7, 4, 7);
+                      cardsGrid.Children.Add(card);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Requests.cs' $old $new
+          $old=@'
+          var panel = new System.Windows.Controls.StackPanel { Margin = new Thickness(20) };
+          '@
+          $new=@'
+          var panel = new System.Windows.Controls.StackPanel { Margin = new Thickness(12) };
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Remote.cs' $old $new
+          $old=@'
+          Padding = new Thickness(15),
+                      Margin = new Thickness(0, 0, 0, 12),
+          '@
+          $new=@'
+          Padding = new Thickness(9),
+                      Margin = new Thickness(0, 0, 0, 6),
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Remote.cs' $old $new
+          $old=@'
+          Source = bitmap, Width = 230, Height = 230,
+          '@
+          $new=@'
+          Source = bitmap, Width = 150, Height = 150,
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Remote.cs' $old $new
+          $old=@'
+          panel.Children.Add(Card(steps));
+          '@
+          $new=@'
+          var connectionGrid = new System.Windows.Controls.Grid();
+                  connectionGrid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(1.15, GridUnitType.Star) });
+                  connectionGrid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                  connectionGrid.Children.Add(Card(steps));
+                  panel.Children.Add(connectionGrid);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Remote.cs' $old $new
+          $old=@'
+          panel.Children.Add(Card(pinPanel));
+          '@
+          $new=@'
+          var pinCard = Card(pinPanel);
+                  pinCard.Margin = new Thickness(8, 0, 0, 6);
+                  System.Windows.Controls.Grid.SetColumn(pinCard, 1);
+                  connectionGrid.Children.Add(pinCard);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Remote.cs' $old $new
+          $old=@'
+          Width = 560,
+                      MinWidth = 480,
+          '@
+          $new=@'
+          Width = Math.Min(900, SystemParameters.WorkArea.Width - 20),
+                      MinWidth = 600,
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Remote.cs' $old $new
+          $old=@'
+          Content = new System.Windows.Controls.ScrollViewer
+                      {
+                          Content = panel,
+                          VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
+                          HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Disabled
+                      }
+          '@
+          $new=@'
+          Content = panel
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Remote.cs' $old $new
+          $test='tests/Lyravoxen.DesktopUiSmokeTests/Program.cs'
+          $old=@'
+              var updatesNav = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiEngineUpdatesNav"));
+          '@
+          $new=@'
+              foreach(var id in new[]{"StudioAcousticReference","StudioAcousticReview","StudioMusicResults"}){
+                  var control=mainWindow.FindFirstDescendant(cf=>cf.ByAutomationId(id));
+                  if(control is null || control.BoundingRectangle.Width<=0 || control.BoundingRectangle.Height<=0) throw new InvalidOperationException("V165 missing visible control: "+id);
+              }
+              Console.WriteLine("V165 studio controls visible; not acoustic acceptance.");
+              var updatesNav = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiEngineUpdatesNav"));
+          '@
+          Swap $test $old $new
+          ./tools/New-AppIcon.ps1
+          ./tools/New-Splash.ps1
+          dotnet build "$src/Lyravoxen.Desktop.csproj" -c Release -r win-x64 -o artifacts/candidate-assembly
+          if($LASTEXITCODE -ne 0){throw 'Full candidate build failed'}
+          Copy-Item artifacts/original-app artifacts/candidate-app -Recurse
+          Copy-Item artifacts/candidate-assembly/Lyravoxen.dll artifacts/candidate-app/Lyravoxen.dll -Force
+          $old=(Get-FileHash artifacts/original-app/Lyravoxen.dll).Hash
+          $new=(Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash
+          if($old -eq $new){throw 'Candidate DLL unchanged'}
+          @{original=$old;candidate=$new;productPublished=$false;playerChanged=$false;fieldCandidate=$true;diagnosticHook=$false} | ConvertTo-Json | Set-Content candidate-identity.json
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Bundle portable Python and pinned numerical dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $base='candidate-tooling/tools/jabesengine/candidates'
+          $dest='artifacts/candidate-app/ai/acoustic-worker'
+          $runtime="$dest/runtime"
+          New-Item -ItemType Directory -Force $runtime | Out-Null
+          foreach($file in @('blind_phrase_draft.py','private_pair_batch.py','shared_backing_matcher.py','long_card_match.py')){
+            Copy-Item "$base/$file" $dest/
+          }
+          $zip=Join-Path $env:RUNNER_TEMP 'python-3.12.10-embed-amd64.zip'
+          Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip' -OutFile $zip
+          if((Get-FileHash $zip -Algorithm MD5).Hash -ne 'FE8EF205F2E9C3BA44D0CF9954E1ABD3'){throw 'Python release checksum mismatch'}
+          Expand-Archive $zip -DestinationPath $runtime
+          python -m pip install --only-binary=:all: --no-deps --target "$runtime/Lib/site-packages" numpy==1.26.4 scipy==1.12.0
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          @'
+          python312.zip
+          .
+          ..
+          Lib\site-packages
+          '@ | Set-Content "$runtime/python312._pth" -Encoding ascii
+          & "$runtime/python.exe" -E -s -B -c "import numpy, scipy, shared_backing_matcher; assert numpy.__version__=='1.26.4' and scipy.__version__=='1.12.0'; print('bundled runtime OK')"
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          $fixture=Join-Path $PWD 'field-test-fixture'
+          & "$runtime/python.exe" -E -s -B "$base/blind_pipeline_fixture.py" $fixture
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          @{python='3.12.10';numpy='1.26.4';scipy='1.12.0';pythonArchiveSha256=(Get-FileHash $zip).Hash;source='python.org';licenseFilesPreserved=$true} | ConvertTo-Json | Set-Content "$dest/runtime-identity.json"
+          @'
+          LYRAVOXEN - CANDIDATO EXPERIMENTAL PARA TESTE MUSICAL
+          Não substitua a instalação utilizada nos cultos.
+          Extraia todo o ZIP em uma pasta separada. Use uma conta Windows de teste
+          (ou ambiente isolado) e somente cópias do seu cadastro e dos perfis vocais.
+          A pasta separada do EXE sozinha não isola os dados de AppData.
+          O motor local acompanha este pacote e não exige instalar Python.
+          O player original não foi alterado. O menu IA musical oferece:
+          "Preparar por referência vocal": perfil vocal já validado + WAVs locais.
+          "Preparar revisão acústica local": manifesto local já preparado.
+          WAVs: PCM 16 bits, mono, 22050 Hz; dois arquivos da gravação correspondente.
+          Para a primeira prova, escolha a mesma sessão/arranjo vocal e instrumental.
+          Os tempos novos permanecem em revisão; não aplique automaticamente.
+          Não há análise acústica direta de URL neste candidato.
+          Não inclua áudio, letras privadas ou credenciais em relatórios públicos.
+          '@ | Set-Content 'artifacts/candidate-app/LEIA-ME-TESTE-REAL.txt' -Encoding utf8
+      - name: Freeze clean distribution before launching any application
+        if: matrix.os == 'windows-2025'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          Copy-Item artifacts/candidate-app artifacts/field-distribution -Recurse
+          $cache='artifacts/field-distribution/Lyravoxen.exe.WebView2'
+          if(Test-Path $cache){Remove-Item $cache -Recurse -Force}
+          foreach($file in @('Lyravoxen.dll','ai/acoustic-worker/runtime/python.exe')){
+            if((Get-FileHash "artifacts/candidate-app/$file").Hash -ne (Get-FileHash "artifacts/field-distribution/$file").Hash){throw 'Distribution identity mismatch'}
+          }
+      - name: Verify delivered DLL invokes the bundled runtime and opens the editor draft
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $test='tests/Lyravoxen.DesktopUiSmokeTests'
+          $p="$test/Program.cs"
+          $c=Get-Content $p -Raw
+          $anchor='PublishedProjectionContract.Verify(Path.GetDirectoryName(executable)!);'
+          if(!$c.Contains($anchor)){throw 'Harness anchor missing'}
+          $c=$c.Replace($anchor,$anchor+[Environment]::NewLine+'    FieldPackage.Verify(Path.GetDirectoryName(executable)!);')
+          Set-Content $p $c -Encoding utf8
+          @'
+          using System.Reflection;
+          using System.Text.Json;
+          internal static class FieldPackage
+          {
+              internal static void Verify(string dir)
+              {
+                  var assembly=Assembly.LoadFrom(Path.Combine(dir,"Lyravoxen.dll"));
+                  Type TypeOf(string name)=>assembly.GetType(name,true)!;
+                  const BindingFlags Static=BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic;
+                  object? Call(Type t,string name,params object?[] args)=>t.GetMethod(name,Static)!.Invoke(null,args);
+                  object? Prop(object obj,string name)=>obj.GetType().GetProperty(name,BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic)!.GetValue(obj);
+                  void Check(bool ok,string detail){if(!ok)throw new Exception(detail);}
+                  var w=TypeOf("Lyravoxen.MainWindow");
+                  Check(w.GetMethod("InitializeProjectionEvidenceLab",BindingFlags.Instance|BindingFlags.NonPublic)==null,"diagnostic hook shipped");
+                  Check(w.GetMethod("PrepareAcousticReference_Click",BindingFlags.Instance|BindingFlags.NonPublic)!=null,"reference entry missing");
+                  var worker=TypeOf("Lyravoxen.Services.AcousticPreparationWorker");
+                  var stage=TypeOf("Lyravoxen.Services.AcousticEditorStage");
+                  var bridge=TypeOf("Lyravoxen.Services.BlindPhraseReviewBridge");
+                  var locator=TypeOf("Lyravoxen.Services.AcousticRuntimeLocator");
+                  var journal=TypeOf("Lyravoxen.Services.AcousticReviewJournal");
+                  string root=Path.GetFullPath("field-test-fixture");
+                  string data=Path.Combine(root,"data");Directory.CreateDirectory(data);
+                  string python=(string)Call(locator,"Resolve",data,dir)!;
+                  Check(python==Path.Combine(dir,"ai","acoustic-worker","runtime","python.exe"),"bundled locator");
+                  string config=Path.Combine(data,"acoustic-worker.json");File.WriteAllText(config,"{\"enabled\":false}");
+                  Check(Call(locator,"Resolve",data,dir)==null,"explicit disable");File.Delete(config);
+                  using var manifest=JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"manifest.json")));
+                  var pair=manifest.RootElement.GetProperty("pairs")[0];
+                  var target=pair.GetProperty("target");var reference=pair.GetProperty("reference");
+                  string Get(JsonElement el,string key)=>el.GetProperty(key).GetString()!;
+                  var videoType=TypeOf("Lyravoxen.Models.LibraryVideo");
+                  object video=JsonSerializer.Deserialize(JsonSerializer.Serialize(new{
+                      VideoId=Get(target,"video_id"),TrackName="Fixture",Artist="Fixture",LyricsRevision="rev1",FullLyrics="A\nB\nC\nD",
+                      Sections=new[]{new{SectionId="verse",Label="Verse",Lines=new[]{"A","B","C","D"}}},
+                      ExecutionOrder=new[]{new{SectionId="verse",OccurrenceIndex=1}}}),videoType)!;
+                  string before=JsonSerializer.Serialize(video,videoType);
+                  var btype=bridge.GetNestedType("Binding",BindingFlags.Public|BindingFlags.NonPublic)!;
+                  var binding=Activator.CreateInstance(btype,Get(pair,"pair_id"),Get(reference,"video_id"),Get(target,"video_id"),
+                    Get(target,"sha256"),Get(reference,"annotations_sha256"),36d)!;
+                  var rtype=stage.GetNestedType("Request",BindingFlags.Public|BindingFlags.NonPublic)!;
+                  var request=Activator.CreateInstance(rtype,Call(stage,"Revision",video),1,binding)!;
+                  string input=Path.Combine(root,"one-pair.json");
+                  File.WriteAllText(input,JsonSerializer.Serialize(new{authorized_local_inputs=true,pairs=new[]{pair}}));
+                  string script=Path.Combine(dir,"ai","acoustic-worker","blind_phrase_draft.py");
+                  var task=(Task)Call(worker,"RunAsync",python,script,input,Path.Combine(data,"journal"),video,request,CancellationToken.None)!;
+                  task.GetAwaiter().GetResult();
+                  var result=Prop(task,"Result")!;
+                  Check((bool)Prop(result,"Ready")!,"actual packaged worker: "+Prop(result,"Reason"));
+                  var opened=Call(journal,"Open",Prop(result,"JournalPath"),video,request)!;
+                  Check((bool)Prop(opened,"Ready")!,"journal reopen");
+                  var draft=Prop(opened,"Draft")!;
+                  var cues=((System.Collections.IEnumerable)Prop(draft,"Cues")!).Cast<object>().ToArray();
+                  Check(cues.Length==4,"draft coverage");
+                  var expected=new[]{3d,11d,19d,27d};
+                  for(int i=0;i<4;i++){
+                      Check(Math.Abs((double)Prop(cues[i],"Seconds")!-expected[i])<.002,"time");
+                      Check((bool)Prop(cues[i],"NeedsReview")!,"review gate");
+                  }
+                  Check(JsonSerializer.Serialize(video,videoType)==before,"catalogue mutation");
+                  var report=JsonSerializer.Serialize(new{verified=true,deliveredDll=true,bundledPython=true,actualWorkerProcess=true,draftCues=4,explicitDisable=true,diagnosticHook=false,realSong=false,fullDialogInteraction=false,productionPublished=false});
+                  File.WriteAllText("field-package-report.json",report);
+                  Console.WriteLine("JABESENGINE_FIELD_PACKAGE "+report);
+              }
+          }
+          '@ | Set-Content "$test/FieldPackage.cs"
+          dotnet run --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- artifacts/candidate-app/Lyravoxen.exe
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - name: Qualify integrated candidate DLL before package distribution
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $test='tests/Lyravoxen.DesktopUiSmokeTests'
+          $root=Join-Path $PWD 'artifacts/field-distribution'
+          $env:V148_LANE='fixtures'
+          New-Item -ItemType Directory evidence -Force | Out-Null
+          Copy-Item candidate-tooling/tools/windows-lab/V149Catalogue.cs "$test/"
+          Copy-Item candidate-tooling/tools/windows-lab/V150Persistence.cs "$test/"
+          Copy-Item candidate-tooling/tools/windows-lab/V163Concurrent.cs "$test/"
+          $p="$test/Program.cs";$s=Get-Content $p -Raw
+          $a='if (args.Length == 1 && args[0] == "--projection-evidence-selftest")'
+          if(!$s.Contains($a)){throw 'Harness entry anchor absent'}
+          $s=$s.Replace($a,'if (args.Length == 5 && args[0] == "--v148-catalogue") return await V149Catalogue.Run(args[1],args[2],args[3],args[4]);'+[Environment]::NewLine+'if (args.Length == 3 && args[0] == "--v150-persistence") return await V150Persistence.Run(args[1],args[2]);'+[Environment]::NewLine+'if (args.Length == 3 && args[0] == "--v163-concurrent") return await V163Concurrent.Run(args[1],args[2]);'+[Environment]::NewLine+$a)
+          Set-Content $p $s -Encoding utf8
+          dotnet build "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release
+          if($LASTEXITCODE -ne 0){throw 'Combined harness compilation failed'}
+          dotnet run --no-build --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- --v148-catalogue $root candidate-tooling/tools/windows-lab/v148-repertoire.json evidence fixtures
+          $rank=$LASTEXITCODE
+          dotnet run --no-build --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- --v150-persistence $root evidence
+          $persist=$LASTEXITCODE
+          Write-Host ("V163_INTEGRATED "+(ConvertTo-Json -Compress @{rankingExit=$rank;persistenceExit=$persist;realAcousticTruth=$false;productionPublished=$false}))
+          dotnet run --no-build --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- --v163-concurrent $root evidence
+          $concurrent=$LASTEXITCODE
+          if($rank -ne 0 -or $persist -ne 0 -or $concurrent -ne 0){throw 'Integrated validation failed; keep prior field package'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v165-field-package-evidence
+          path: |
+            field-package-report.json
+            evidence/fixtures.json
+            evidence/persistence.json
+            evidence/concurrency.json
+            candidate-identity.json
+            artifacts/candidate-app/ai/acoustic-worker/runtime-identity.json
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7.0.2
+        if: success() && matrix.os == 'windows-2025'
+        with:
+          name: V165-field-recovery-app
+          path: artifacts/field-distribution/
+          retention-days: 7
+          if-no-files-found: error
