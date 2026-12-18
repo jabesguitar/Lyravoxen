@@ -1,0 +1,95 @@
+name: V158 layout-aware OCR and strict repeated-line controls
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v158-dual-ocr.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  dual-ocr:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - frame: 17072132120
+            baseline: 17266686667
+          - frame: 17072662856
+            baseline: 17267435464
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49957663773
+          artifact-ids: ${{ matrix.frame }}
+          path: frames
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50387297926
+          artifact-ids: ${{ matrix.baseline }}
+          path: baseline
+      - name: Install local OCR engines
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-por
+          python -m pip install rapidocr==3.4.2 onnxruntime==1.20.1 numpy==2.2.6 pillow==11.3.0
+          python -m pip check
+      - name: Compare independent local OCR and investigate frozen residuals
+        run: python tools/windows-lab/v158-dual-ocr.py frames baseline evidence/result.json "${{ matrix.frame }}"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v158-${{ matrix.frame }}
+          path: evidence/result.json
+          if-no-files-found: warn
+  consensus:
+    needs: dual-ocr
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: v158-*
+          path: receipts
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50386638557
+          artifact-ids: '17265098718,17266379379'
+          path: geometry
+      - name: Require agreement with unchanged geometry receipts
+        run: |
+          python - <<'PY'
+          import pathlib,json
+          rs=[json.loads(p.read_text()) for p in pathlib.Path('receipts').rglob('result.json')]
+          gs=[json.loads(p.read_text()) for p in pathlib.Path('geometry').rglob('result.json')]
+          valid=len(rs)==2 and {r['artifact'] for r in rs}=={'17072132120','17072662856'} and len(gs)==2 and all(g['role']=='geometry' and g['verified'] for g in gs)
+          if valid:
+              maps=[{x['label']:x['sha256'] for x in g['rows']} for g in gs]
+              valid=all({x['label']:x['sha256'] for x in r['rows']} in maps for r in rs)
+          ok=valid and all(r['verified'] for r in rs)
+          report=dict(verified=ok,ocrReports=len(rs),geometryReports=len(gs),rapidPassed=sum(r['rapidPassed'] for r in rs),tesseractPassed=sum(r['tesseractPassed'] for r in rs),noMajorityOverride=True,realAudio=False)
+          print('V158_CONSENSUS '+json.dumps(report))
+          pathlib.Path('consensus.json').write_text(json.dumps(report))
+          raise SystemExit(0 if ok else 1)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v158-consensus
+          path: consensus.json
+          if-no-files-found: warn
