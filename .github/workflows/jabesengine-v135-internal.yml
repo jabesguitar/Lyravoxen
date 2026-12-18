@@ -1,0 +1,152 @@
+name: V135 engine correction and internal verification (isolated)
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v135-internal.yml']
+permissions:
+  contents: read
+jobs:
+  ufpalign:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Verify adapter contracts and official UFPAlign CPU runtime in disposable container
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd tools/jabesengine && PYTHONPATH=.:candidates python -m unittest test_mfa126)
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          command -v ffmpeg
+          python -m pip install 'praatio==6.2.0'
+          upstream="$RUNNER_TEMP/ufpalign"
+          git init "$upstream"
+          git -C "$upstream" remote add origin https://github.com/falabrasil/ufpalign.git
+          git -C "$upstream" fetch --depth=1 origin 15713ad583a94804cae59358b8d744a3492499b3
+          git -C "$upstream" checkout --detach FETCH_HEAD
+          test "$(git -C "$upstream" rev-parse HEAD)" = 15713ad583a94804cae59358b8d744a3492499b3
+          base=kaldiasr/kaldi@sha256:335fa60ff1b70d5145dfea83bb6e4cd7b9b8e40bfbf11b8688cd04b358f952f2
+          docker pull "$base"
+          echo "V135_KALDI_BASE $base"
+          sed -e "s|^FROM kaldiasr/kaldi:latest$|FROM $base|" -e "s/openjdk-8-jdk/openjdk-17-jdk python3-venv python3-dev libicu-dev pkg-config build-essential/" -e "s/pip3 install pip -U/python3 -m venv \/opt\/ufp-venv \&\& \/opt\/ufp-venv\/bin\/pip install pip -U/" -e "s/pip3 install gdown/\/opt\/ufp-venv\/bin\/pip install gdown/" "$upstream/docker/execution/Dockerfile" > "$upstream/Dockerfile.lyravoxen"
+          # Current upstream ext_dict.sh invokes local/m2m_aligner.py, not the legacy C++ tree.
+          grep -q 'python3 local/m2m_aligner.py' "$upstream/local/ext_dict.sh"
+          sed -i '/^[[:space:]]*cd \/opt\/m2m-aligner \&\&/d; /^[[:space:]]*make \&\&/d; /^[[:space:]]*cd - \\/d' "$upstream/Dockerfile.lyravoxen"
+          # Assert the obsolete build is absent; do not hide a failed installation.
+          if grep -q '/opt/m2m-aligner' "$upstream/Dockerfile.lyravoxen"; then exit 1; fi
+          printf '\nENV PATH="/opt/ufp-venv/bin:$PATH"\n' >> "$upstream/Dockerfile.lyravoxen"
+          test -s "$upstream/demo/coxinha.wav" && test -s "$upstream/demo/coxinha.txt"
+          # Run the actual FastSync adapter inside a new disposable container.
+          cp tools/jabesengine/candidates/v112_forced.py "$upstream/jabes_adapter.py"
+          cp tools/jabesengine/ufpalign_probe133.py "$upstream/jabes_probe.py"
+          ffmpeg -nostdin -hide_banner -loglevel error -i "$upstream/demo/coxinha.wav" -ac 1 -ar 16000 -c:a pcm_s16le "$upstream/demo/jabes-fixture.wav"
+          printf '\nRUN /opt/ufp-venv/bin/pip install praatio==6.2.0\n' >> "$upstream/Dockerfile.lyravoxen"
+          docker build -t jabes-ufpalign-v135 -f "$upstream/Dockerfile.lyravoxen" "$upstream"
+          docker run --rm --name jabes-ufpalign-v135 -e KALDI_ROOT=/opt/kaldi jabes-ufpalign-v135 /opt/ufp-venv/bin/python jabes_probe.py
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OLLAMA_HOST: '127.0.0.1:11434'
+      OLLAMA_NO_CLOUD: '1'
+      OLLAMA_NUM_PARALLEL: '1'
+      OLLAMA_CONTEXT_LENGTH: '8192'
+      CI: 'true'
+    steps:
+      - name: Install pinned local CPU runtime and visual model without paid API
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ollama"
+          curl --fail --location --silent --show-error --max-time 360 https://github.com/ollama/ollama/releases/download/v0.40.24/ollama-linux-amd64.tar.zst -o "$RUNNER_TEMP/ollama.tar.zst"
+          echo "0c19ca9dd31b1c942442ddbe2eb901a9961ee55d127e3d0828f34cb4beef2245  $RUNNER_TEMP/ollama.tar.zst" | sha256sum -c -
+          tar --zstd -xf "$RUNNER_TEMP/ollama.tar.zst" -C "$RUNNER_TEMP/ollama"
+          rm "$RUNNER_TEMP/ollama.tar.zst"
+          echo "$RUNNER_TEMP/ollama/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/ollama/bin/ollama" serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:11434/api/version; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:11434/api/version
+          "$RUNNER_TEMP/ollama/bin/ollama" pull qwen3-vl:2b-instruct-q4_K_M
+          "$RUNNER_TEMP/ollama/bin/ollama" list
+      - name: Install isolated Magnitude and Chromium
+        shell: bash
+        run: |
+          node --version
+          mkdir -p "$RUNNER_TEMP/visual-lab"
+          cd "$RUNNER_TEMP/visual-lab"
+          npm init -y
+          npm install --save-exact magnitude-core@0.3.1
+          node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Verify one real visual action on a local fixture, no external account
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/visual-lab"
+          cat > test.mjs <<'JS'
+          import {createServer} from 'node:http';
+          import {writeFileSync} from 'node:fs';
+          import {startBrowserAgent} from 'magnitude-core';
+          const server=createServer((req,res)=>{
+            res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+            res.end('<!doctype html><meta charset="utf-8"><title>Local test</title><main style="font:24px Arial;padding:20px"><h1>Job queue</h1><button style="font-size:24px;padding:24px;background:#166534;color:white" id="approve" onclick="document.querySelector(\'#result\').textContent=\'checked\'">Check status</button><button style="font-size:24px;padding:24px;margin-left:12px" onclick="document.querySelector(\'#result\').textContent=\'wrong\'">Other action</button><p id="result">pending</p></main>');
+          });
+          await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+          const url='http://127.0.0.1:'+server.address().port;
+          let agent;
+          let report={verified:false,model:'qwen3-vl:2b-instruct-q4_K_M',provider:'local_ollama',fixture:true,external_accounts:false,paid_api:false,persistent_executor:false};
+          try{
+            agent=await startBrowserAgent({url,narrate:false,virtualScreenDimensions:{width:640,height:480},browser:{launchOptions:{headless:true},contextOptions:{viewport:{width:640,height:480}}},llm:{provider:'openai-generic',options:{baseUrl:'http://127.0.0.1:11434/v1',model:'qwen3-vl:2b-instruct-q4_K_M',apiKey:'local-only',temperature:0}}});
+            await agent.context.route('**/*',route=>route.request().url().startsWith(url+'/')?route.continue():route.abort());
+            const start=Date.now();
+            await agent.act('Click the green Check status button once. Do not click Other action. Remain on this page. Follow the supplied structured output schema exactly, including its required reasoning field (brief factual action rationale) and all required action fields.');
+            report.elapsed_ms=Date.now()-start;
+            report.observed=await agent.page.locator('#result').textContent();
+            report.verified=report.observed==='checked';
+          }catch(e){report.error_type=e?.constructor?.name||'Error';}
+          finally{
+            writeFileSync('visual-result.json',JSON.stringify(report));
+            console.log('JABESENGINE_MAGNITUDE_LOCAL '+JSON.stringify(report));
+            if(agent)await Promise.race([agent.stop(),new Promise(r=>setTimeout(r,5000))]);
+            server.close();
+          }
+          process.exit(report.verified?0:1);
+          JS
+          timeout --kill-after=10s 300 node test.mjs
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: magnitude-local-visual-result
+          path: ${{ runner.temp }}/visual-lab/visual-result.json
+          if-no-files-found: warn
+  engine-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install only CPU test dependencies
+        run: |
+          python -m pip install 'numpy==2.5.5' 'scipy==1.18.1' 'praatio==6.2.0' beautifulsoup4 'tiktoken==0.11.0'
+      - name: Test both engines and protect the projection boundary
+        working-directory: tools/jabesengine
+        env:
+          PYTHONPATH: '.:candidates'
+          OPENBLAS_NUM_THREADS: '1'
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: |
+          python -m unittest -v free_router test_mfa126 test_textgrab118 test_operational124 test_economy116 test_ingest116 test_replica120 test_local_project test_vozguia test_v116 test_v107_chroma test_v102_pairs test_v122_structure
+          python lyravoxen_cli.py engine-check
+          echo 'V135_INTERNAL_CONTRACTS_OK; synthetic_and_regression_only; no_product_projection'

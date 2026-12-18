@@ -1,0 +1,6 @@
+# V135 — internal engine correction (18 December 2026)
+- Cloudflare user token and account scoped Workers AI metadata verified in V133 retry (job 155365502308). HTTP 200 with valid key and 400 negative control. No inference and no order dashboard, Worker, KV or database modification. No billing verified. Cloud resources remain outside this laboratory.
+- V133 UFPAlign upstream already qualified in V131; full adapter failed before execution because ffmpeg was absent on runner. V135 explicitly installs ffmpeg before normalization.
+- V134 vision recognized green with Qwen3-VL Instruct, but Magnitude 0.3.1 failed BAML parsing (required reasoning field missing). V135 retries only the local visual-agent lane using increased context and explicit schema adherence; no generated field substitution or success assumed. Prior visual preflight not repeated.
+- Internal regression lane covers JABESENGINE router, memory, OCR contracts and FastSync forced alignment, harmonic and structural guards. Synthetic/contract tests do not certify musical accuracy or product integration.
+- SOFA remains blocked on verified compatible singing pt-BR assets. No paid calls, no external accounts in tests, no Astra, no changes to functional branch or original player. Groq pending. Results must be read from Actions before acceptance.
