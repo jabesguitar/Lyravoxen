@@ -1,4 +1,4 @@
-"""V92: real Portuguese choral and instrumental diagnostic, no projection authority.
+"""V97: real Portuguese choral and instrumental diagnostic, no projection authority.
 Sources: Wikimedia Commons, MEC recordings, public-domain file descriptions.
 Exact lyrics are used only for scoring independent ASR, not supplied as a prompt.
 Neither ASR times nor this recording pair count as independent acoustic ground truth.
@@ -33,13 +33,10 @@ def locate(rows):
 # V96: train alignment/gain on early audio; test independent later window.
 from scipy import signal
 import datetime as dt
-start=dt.datetime(2026,12,17,22,tzinfo=dt.timezone.utc)
-end=start+dt.timedelta(hours=2)
 def now():return dt.datetime.now(dt.timezone.utc)
-while now()<start:time.sleep(min(10,max(.01,(start-now()).total_seconds())))
-assert now()<end,"window expired"
-report=dict(schema="fastsync-v96-residual-vocal-v1",source="MEC pair (complementary non-gospel)",realAudio=True,productionApproved=False,independentTemporalAnnotations=False,automaticProjection=False,startedUTC=now().isoformat(),cases={})
-out=pathlib.Path("v96-residual.json")
+end=now()+dt.timedelta(minutes=18)
+report=dict(schema="fastsync-v97-residual-vocal-v1",source="MEC pair (complementary non-gospel)",realAudio=True,productionApproved=False,independentTemporalAnnotations=False,automaticProjection=False,startedUTC=now().isoformat(),cases={})
+out=pathlib.Path("v97-residual.json")
 def save():out.write_text(json.dumps(report,indent=2,allow_nan=False),encoding="utf-8")
 save()
 r=read(root/"choral.ogg");p=read(root/"instrumental.ogg")
@@ -113,5 +110,8 @@ report["cases"]["instrumental_negative"]=scan(p);save()
 report["finishedUTC"]=now().isoformat()
 report["negativeExactMatches"]=len(report["cases"]["instrumental_negative"]["exact"])
 save()
-print("V96_RESIDUAL",json.dumps(report,allow_nan=False),flush=True)
-assert report["negativeExactMatches"]==0,"instrumental false exact line"
+print("V97_RESIDUAL",json.dumps(report,allow_nan=False),flush=True)
+if report["negativeExactMatches"] or any(len(c["windows"]) != 4 for c in report["cases"].values()):
+    raise RuntimeError("False match or incomplete audio scan")
+if "residual_choral" not in report["cases"]:
+    raise RuntimeError("Backing validation failed; subtraction was skipped")

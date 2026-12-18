@@ -1,4 +1,4 @@
-name: V96 evening real audio residual vocal experiment
+name: V97 real audio residual vocal experiment
 on:
   push:
     branches: [lab/kaggle-bootstrap-v1]
@@ -42,10 +42,22 @@ jobs:
         env:
           HF_HUB_OFFLINE: '1'
           TRANSFORMERS_OFFLINE: '1'
-        run: python -u tools/jabesengine/candidates/v92_real_pair.py "$RUNNER_TEMP/v92"
+        run: python -u tools/jabesengine/candidates/v96_residual_vocal.py "$RUNNER_TEMP/v92"
+      - name: Require complete residual experiment
+        run: |
+          python - <<'PY'
+          import json
+          r = json.load(open("v97-residual.json"))
+          assert r["schema"] == "fastsync-v97-residual-vocal-v1" and r["finishedUTC"]
+          assert r["subtraction"]["eligible"] and r["negativeExactMatches"] == 0
+          for key in ("raw_choral","residual_choral","instrumental_negative"):
+              case = r["cases"][key]
+              assert [w["start"] for w in case["windows"]] == [20,40,60,80]
+              print(key, len(case["exact"]), case["lexicalSimilarity"])
+          PY
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: v96-residual-diagnostic
-          path: v96-residual.json
-          if-no-files-found: warn
+          name: v97-residual-diagnostic
+          path: v97-residual.json
+          if-no-files-found: error
