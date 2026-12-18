@@ -40,9 +40,15 @@ def forced(clip,transcript,config):
         work=Path(tmp)
         grid=work/"clip.TextGrid"
         if engine=="mfa":
-            subprocess.run(["mfa","align_one",str(wav),str(txt),str(local(config["dictionary"])),
-                            str(local(config["acoustic"])),str(grid)],
-                           cwd=work,env=env,check=True,timeout=240)
+            # Default preserves the historical contract; wider search is opt-in and bounded.
+            beam=config.get("beam",10)
+            if type(beam) is not int or not 10<=beam<=200:
+                raise ValueError("MFA beam must be an integer between 10 and 200")
+            command=["mfa","align_one",str(wav),str(txt),str(local(config["dictionary"])),
+                     str(local(config["acoustic"])),str(grid)]
+            if beam!=10:
+                command.extend(["--beam",str(beam)])
+            subprocess.run(command,cwd=work,env=env,check=True,timeout=240)
         elif engine=="ufpalign":
             root=local(config["root"])
             # Use an isolated input path. Configure the local Kaldi instance in advance.

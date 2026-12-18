@@ -1,7 +1,7 @@
-name: V125 operational recovery (isolated)
+name: V126 engine activation and MFA (isolated)
 on:
   push:
-    branches: [lab/v125-operational-recovery]
+    branches: [lab/v126-engine-activation]
     paths:
       - '.github/workflows/jabesengine-v124-operational.yml'
   workflow_dispatch:
@@ -51,13 +51,16 @@ jobs:
           matches=list(pathlib.Path.home().rglob("portuguese_mfa.zip"))
           dictionaries=list(pathlib.Path.home().rglob("portuguese_brazil_mfa.dict"))
           assert len(matches)==1 and len(dictionaries)==1,(matches,dictionaries)
-          result=forced(root/"clip.wav",root/"clip.txt",dict(provider="mfa",acoustic=matches[0],dictionary=dictionaries[0],tier="words"))
-          assert result["intervals"] and result["automaticProjection"] is False
-          print("V125_MFA_REAL",json.dumps(result,default=str))
+          result=forced(root/"clip.wav",root/"clip.txt",dict(provider="mfa",acoustic=matches[0],dictionary=dictionaries[0],tier="words",beam=100))
+          expected=(root/"clip.txt").read_text().casefold().split()
+          actual=[word.casefold() for _,_,word in result["intervals"]]
+          assert actual==expected,(actual,expected)
+          assert result["automaticProjection"] is False and result["independentRecognition"] is False
+          print("V126_MFA_REAL",json.dumps(result,default=str))
           PY
-  windows-textgrab:
-    runs-on: windows-2025
-    timeout-minutes: 8
+  engine-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -65,45 +68,17 @@ jobs:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
-      - name: Independently verify Text Grab OCR on runner-only image and clipboard
-        shell: powershell
+      - name: Install minimal free runtime for local engine controls
         run: |
-          $ErrorActionPreference='Stop'
-          $zip=Join-Path $env:RUNNER_TEMP 'text-grab.zip'
-          Invoke-WebRequest 'https://github.com/TheJoeFin/Text-Grab/releases/download/v4.17.1/Text-Grab-x64-Self-Contained.zip' -UseBasicParsing -OutFile $zip
-          if((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne '7ea933cfad5ee5ccc95d02f2eb42fafd3cba16423af9d6d742289705a7812bf5'){throw 'Text Grab archive hash mismatch'}
-          $dest=Join-Path $env:RUNNER_TEMP 'textgrab'
-          Expand-Archive $zip $dest
-          $exe=(Get-ChildItem $dest -Recurse -Filter Text-Grab.exe | Select-Object -First 1).FullName
-          if(!$exe){throw 'Text Grab executable not found'}
-          Add-Type -AssemblyName System.Drawing
-          $image=Join-Path $env:RUNNER_TEMP 'synthetic.png'
-          $bmp=New-Object Drawing.Bitmap(900,160)
-          $g=[Drawing.Graphics]::FromImage($bmp)
-          $g.Clear([Drawing.Color]::White)
-          $font=New-Object Drawing.Font('Arial',40)
-          $g.DrawString('GREEN BLUE WHITE',$font,[Drawing.Brushes]::Black,10,20)
-          $bmp.Save($image,[Drawing.Imaging.ImageFormat]::Png)
-          $g.Dispose();$font.Dispose();$bmp.Dispose()
-          Set-Clipboard -Value 'V125_CONTROL_SENTINEL'
-          $proc=$null
-          try {
-            # Text Grab can remain resident after producing clipboard output.
-            # Validate the result independently rather than relying on process exit.
-            $proc=Start-Process -FilePath $exe -ArgumentList @('--windowless', ('"' + $image + '"')) -PassThru
-            $verified=$false
-            $deadline=[DateTime]::UtcNow.AddSeconds(75)
-            while([DateTime]::UtcNow -lt $deadline){
-              Start-Sleep -Milliseconds 500
-              $ocr=Get-Clipboard -Raw -ErrorAction SilentlyContinue
-              if($ocr -match '(?i)GREEN\s+BLUE\s+WHITE'){
-                $verified=$true
-                break
-              }
-            }
-            if(!$verified){throw 'Text Grab OCR not independently verified on runner'}
-            "V125_TEXTGRAB_WINDOWS_REAL verified expected synthetic text"
-          } finally {
-            if($proc -and !$proc.HasExited){Stop-Process -Id $proc.Id -ErrorAction SilentlyContinue}
-            Set-Clipboard -Value 'V125_CONTROL_SENTINEL'
-          }
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg tesseract-ocr tesseract-ocr-por fonts-dejavu-core
+          python -m pip install 'numpy==2.5.5' 'scipy==1.18.1' 'beautifulsoup4' 'praatio==6.2.0' 'tiktoken==0.11.0'
+      - name: Run JABESENGINE inventory, activation and MFA contract regressions
+        working-directory: tools/jabesengine
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          PYTHONPATH: .:candidates
+        run: |
+          python runtime_inventory.py --project .
+          python -m unittest test_mfa126
+          python activate119.py local --lang por
