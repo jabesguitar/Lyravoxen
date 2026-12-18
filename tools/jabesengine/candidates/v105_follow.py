@@ -86,7 +86,13 @@ def score(lines,rows):
 def consensus(views):
     votes=defaultdict(list)
     for view in views:
+        counts=defaultdict(int)
         for h in view:
+            counts[h["line"]]+=1
+        for h in view:
+            # One view contributes at most one unambiguous, finite vote per line.
+            if counts[h["line"]]!=1:continue
+            if not math.isfinite(h["start"]) or not math.isfinite(h["end"]) or not 0<=h["start"]<h["end"]:continue
             votes[h["line"]].append(h)
     result=[]
     for line,hits in sorted(votes.items()):

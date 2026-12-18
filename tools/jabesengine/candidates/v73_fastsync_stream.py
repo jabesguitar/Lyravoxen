@@ -66,8 +66,10 @@ def stream(engine,target,generation,annotations,hint=""):
 class ReceiptGate:
     """Consumer guard: discard stale events after track change, never authorizes output."""
     def __init__(self,generation,target_hash):
-        self.generation=generation;self.target_hash=target_hash;self.sequence=0
+        self.generation=generation;self.target_hash=target_hash;self.sequence=0;self.closed=False
     def accept(self,e):
-        if e.get("generation")!=self.generation or e.get("targetSha256")!=self.target_hash or e.get("automaticProjection") is not False:return False
-        if e.get("sequence")!=self.sequence+1:return False
-        self.sequence=e["sequence"];return True
+        if self.closed or e.get("schema")!="fastsync-review-v73" or e.get("generation")!=self.generation or e.get("targetSha256")!=self.target_hash or e.get("automaticProjection") is not False:return False
+        if type(e.get("sequence")) is not int or e.get("sequence")!=self.sequence+1:return False
+        self.sequence=e["sequence"]
+        if e.get("stage") in ("audit_finished","needs_review"):self.closed=True
+        return True

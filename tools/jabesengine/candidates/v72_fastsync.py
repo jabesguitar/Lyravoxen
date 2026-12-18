@@ -11,7 +11,8 @@ def tokens(s):return set(re.findall(r"\w+",str(s).lower()))
 class FastSync:
     def __init__(self,references,metadata=None):
         if not 2<=len(references)<=12:raise ValueError("bounded catalogue")
-        self.refs={k:np.asarray(v,dtype=np.float32) for k,v in references.items()}
+        self.refs={k:np.array(v,dtype=np.float32,copy=True) for k,v in references.items()}
+        for v in self.refs.values():v.setflags(write=False)
         for v in self.refs.values():
             if v.ndim!=1 or not 54*RATE<=len(v)<=300*RATE or not np.isfinite(v).all() or not np.any(v):raise ValueError("invalid reference")
         self.prepared={k:prepare(v,RATE) for k,v in self.refs.items()}
@@ -23,7 +24,7 @@ class FastSync:
         if key in self.cache:
             return dict(copy.deepcopy(self.cache[key]),cacheHit=True,seconds=time.perf_counter()-t)
         if not np.any(y):
-            return dict(candidate=False,route="silence",automaticProjection=False,seconds=time.perf_counter()-t,cacheHit=False)
+            return dict(candidate=False,route="silence",targetSha256=key,automaticProjection=False,seconds=time.perf_counter()-t,cacheHit=False)
         # Metadata and duration prioritize search order only; all candidates compete.
         ordered=sorted(self.refs,key=lambda k:(-len(tokens(hint)&tokens(self.metadata.get(k,""))),abs(len(self.refs[k])-len(y)),k))
         m=SharedBackingMatcher(prepare(y,RATE))
@@ -50,7 +51,7 @@ class FastSync:
             except (ImportError,OSError):
                 # Optional cover stack absent: do not weaken identity gates.
                 result=dict(candidate=False,route="cover_runtime_unavailable")
-        result.update(probeCounts={k:v["matches"] for k,v in results.items()},candidateOrder=ordered,automaticProjection=False,cacheHit=False,seconds=time.perf_counter()-t)
+        result.update(targetSha256=key,probeCounts={k:v["matches"] for k,v in results.items()},candidateOrder=ordered,automaticProjection=False,cacheHit=False,seconds=time.perf_counter()-t)
         self.cache[key]=copy.deepcopy(result)
         return result
     def seed_verified_receipt(self,reference_id,target,rows):
@@ -62,7 +63,14 @@ class FastSync:
         t=time.perf_counter()
         if not selection.get("candidate") or selection.get("winner") not in self.refs:
             return dict(rows=[],candidate=False,automaticProjection=False,seconds=time.perf_counter()-t)
-        k=selection["winner"];key=(k,digest(target));hit=key in self.timeline_cache
+        target=np.asarray(target,dtype=np.float32)
+        if target.ndim!=1 or not 54*RATE<=len(target)<=330*RATE or not np.isfinite(target).all():raise ValueError("invalid target")
+        k=selection["winner"];target_hash=digest(target)
+        confirmed=self.cache.get(target_hash)
+        if (selection.get("targetSha256")!=target_hash or selection.get("automaticProjection") is not False
+            or not confirmed or confirmed.get("candidate") is not True or confirmed.get("winner")!=k):
+            return dict(rows=[],candidate=False,reason="stale_or_unverified_selection",automaticProjection=False,seconds=time.perf_counter()-t)
+        key=(k,target_hash);hit=key in self.timeline_cache
         if not hit:self.timeline_cache[key]=recover_short(self.refs[k],target)
         rows=copy.deepcopy(self.timeline_cache[key])
         return dict(rows=rows,covered=sum(q["start"] is not None for q in rows),total=len(rows),cacheHit=hit,seconds=time.perf_counter()-t,automaticProjection=False,independentLyrics=False)
