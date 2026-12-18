@@ -1,5 +1,7 @@
 """Optional PT-BR aligners for a pre-cut clip. No projection or positive recognition."""
 import argparse
+import hashlib
+import sys
 import json
 import math
 import os
@@ -52,6 +54,30 @@ def forced(clip,transcript,config):
             if len(outputs)!=1:
                 raise RuntimeError("no unique grid beside the clip; import the exported TextGrid explicitly")
             grid=outputs[0]
+        elif engine=="sofa":
+            # Explicitly supplied compatible Portuguese singing model and lexicon.
+            # Never download or substitute a model from a different language.
+            root=local(config["root"])
+            checkpoint=local(config["checkpoint"])
+            dictionary=local(config["dictionary"])
+            if config.get("language")!="pt-BR" or config.get("singing_model") is not True:
+                raise ValueError("SOFA requires a verified pt-BR singing model and dictionary")
+            for path,key in ((checkpoint,"checkpoint_sha256"),(dictionary,"dictionary_sha256")):
+                with path.open("rb") as stream:
+                    actual=hashlib.file_digest(stream,"sha256").hexdigest()
+                if actual!=config.get(key):
+                    raise ValueError("SOFA asset hash mismatch: "+key)
+            (work/"clip.wav").write_bytes(wav.read_bytes())
+            (work/"clip.lab").write_text(text,encoding="utf-8")
+            python=str(local(config.get("python",sys.executable)))
+            subprocess.run([python,str(local(root/"infer.py")),"--ckpt",str(checkpoint),
+                            "--folder",str(work),"--dictionary",str(dictionary),
+                            "--g2p","Dictionary","--out_formats","TextGrid"],
+                           cwd=root,env=env,check=True,timeout=240)
+            outputs=[f for f in work.rglob("*") if f.suffix.lower()==".textgrid"]
+            if len(outputs)!=1:
+                raise RuntimeError("SOFA did not produce one TextGrid")
+            grid=outputs[0]
         elif engine=="textgrid":
             grid=local(config["grid"])
         elif engine=="qwen3-forced":
@@ -86,3 +112,4 @@ if __name__=="__main__":
     args=cli.parse_args()
     cfg=json.loads(args.config.read_text(encoding="utf-8"))
     print(json.dumps(forced(args.wav,args.transcript,cfg),ensure_ascii=False,allow_nan=False))
+

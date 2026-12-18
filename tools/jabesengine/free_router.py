@@ -4,6 +4,8 @@ from decimal import Decimal, InvalidOperation
 from urllib.parse import urlsplit
 import unittest
 import json
+import http.client
+import os
 
 @dataclass(frozen=True)
 class Route:
@@ -61,6 +63,43 @@ def dispatch(routes, task, transport, max_attempts=3):
         return {"provider":route.provider, "model":route.model, "text":reply, "attempts":len(attempted)}
     raise RuntimeError("No approved zero-cost route succeeded")
 
+def http_transport(route, payload, *, timeout=20):
+    """Perform one approved zero-price chat request, never follow redirects.
+
+    Credentials and quotas must be explicitly configured by the operator.
+    A successful local HTTP request is not evidence of external inference.
+    """
+    if not eligible(route):
+        raise PermissionError("unapproved or nonzero-cost route")
+    url = urlsplit(route.endpoint)
+    keys = {"openrouter": "OPENROUTER_API_KEY", "groq": "GROQ_API_KEY",
+            "freellmapi-local": "FREELLMAPI_API_KEY", "ollama-local": "OLLAMA_API_KEY"}
+    token = os.environ.get(keys[route.provider])
+    if route.provider in ("openrouter", "groq") and (
+            os.environ.get("JABESENGINE_ALLOW_FREE_EXTERNAL") != "1" or not token):
+        raise PermissionError("explicit external opt-in and provider key required")
+    headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    connection = (http.client.HTTPSConnection if url.scheme == "https"
+                  else http.client.HTTPConnection)(url.hostname, url.port, timeout=timeout)
+    try:
+        data = json.dumps(payload, ensure_ascii=False).encode("utf8")
+        connection.request("POST", url.path, body=data, headers=headers)
+        response = connection.getresponse()
+        if response.status in (429, 502, 503, 504):
+            raise Retryable("route unavailable")
+        if response.status != 200:
+            raise PermissionError("route rejected request: HTTP " + str(response.status))
+        raw = response.read(1024*1024+1)
+        if len(raw)>1024*1024:
+            raise ValueError("route response exceeds limit")
+        obj = json.loads(raw)
+        return obj["choices"][0]["message"]["content"]
+    finally:
+        connection.close()
+
+
 class RouterTests(unittest.TestCase):
     def route(self, provider="openrouter", model="sample:free", **kw):
         fields=dict(provider=provider, model=model, endpoint=ENDPOINTS[provider], input_price="0", output_price="0", approved=True, quota_remaining=1)
@@ -111,3 +150,4 @@ class RouterTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+

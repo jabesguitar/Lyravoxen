@@ -22,6 +22,12 @@ class ContractTests(unittest.TestCase):
         for flag in ("automaticProjection", "lyricTimingValidated", "recordingIdentityCertified"):
             self.assertIs(report[flag], False)
 
+    def test_adjacent_identical_sections_are_merged(self):
+        report = adapter.normalized(fake_result(segments=[
+            SimpleNamespace(start=0, end=1.99, label="intro"),
+            SimpleNamespace(start=1.99, end=2, label="intro")]), 2)
+        self.assertEqual(report["sections"], [{"start": 0., "end": 2., "label": "intro"}])
+
     def test_invalid_boundaries(self):
         for segments in ([SimpleNamespace(start=0,end=3,label="x")],
                          [SimpleNamespace(start=0,end=1,label="x"),SimpleNamespace(start=.9,end=1.5,label="y")],

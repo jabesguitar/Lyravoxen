@@ -1,0 +1,25 @@
+# Verified Python 3.12 lab. Install torch==2.8.0+cpu, torchaudio==2.8.0+cpu
+# and torchvision==0.23.0+cpu from the PyTorch CPU index first.
+# GCC (CC=gcc CXX=g++) is needed to build CTC Segmentation.
+numpy==2.5.5
+scipy==1.18.1
+whisperx==3.8.6
+transformers==4.57.6
+demucs==4.1.0
+ctc-segmentation==1.7.5
+stable-ts==2.19.1
+torchcrepe==0.0.24
+pymatchmaker==0.5.2
+essentia==2.1b6.dev1389
+# Explicitly pin the PyAV version that successfully decoded WAV in V124.
+av==16.1.0
+faster-whisper==1.2.1
+onnxruntime==1.22.1
+tiktoken==0.11.0
+praatio==6.2.0
+phonemizer==3.3.0
+partitura==1.9.1
+nltk==3.10.4
+six==1.17.0
+# Install Basic Pitch 0.4.0 with --no-deps for the ONNX-only path.
+# Install All-In-One-Infer from the exact reviewed Git SHA in v122_structure.py.

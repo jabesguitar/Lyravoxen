@@ -1,0 +1,133 @@
+name: V124 operational qualification (isolated)
+on:
+  push:
+    branches: [lab/v124-operational]
+    paths:
+      - '.github/workflows/jabesengine-v124-operational.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mfa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: mfa124
+          create-args: >-
+            python=3.11
+            montreal-forced-aligner=3.4.5
+            praatio
+          init-shell: bash
+          cache-environment: false
+      - name: Install speech fixture generator and obtain official Portuguese MFA assets
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng ffmpeg
+          mfa model download acoustic portuguese_mfa
+          mfa model download dictionary portuguese_brazil_mfa
+          mkdir -p "$RUNNER_TEMP/mfa124"
+          espeak-ng -v pt-br -s 145 -w "$RUNNER_TEMP/mfa124/in.wav" 'Hoje pela manhã todos chegaram cedo para ouvir a música e cantar juntos'
+          ffmpeg -v error -i "$RUNNER_TEMP/mfa124/in.wav" -ac 1 -ar 16000 "$RUNNER_TEMP/mfa124/clip.wav"
+          printf '%s\n' 'Hoje pela manhã todos chegaram cedo para ouvir a música e cantar juntos' > "$RUNNER_TEMP/mfa124/clip.txt"
+      - name: Execute real forced alignment through V112 adapter
+        run: |
+          python - <<'PY'
+          import sys,os,pathlib,json
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from v112_forced import forced
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"mfa124"
+          models=pathlib.Path.home()/"Documents"/"MFA"/"pretrained_models"
+          # Use actual files downloaded by MFA. Find only exact asset names.
+          matches=list(pathlib.Path.home().rglob("portuguese_mfa.zip"))
+          dictionaries=list(pathlib.Path.home().rglob("portuguese_brazil_mfa.dict"))
+          assert len(matches)==1 and len(dictionaries)==1,(matches,dictionaries)
+          result=forced(root/"clip.wav",root/"clip.txt",dict(provider="mfa",acoustic=matches[0],dictionary=dictionaries[0],tier="words"))
+          assert result["intervals"] and result["automaticProjection"] is False
+          print("V124_MFA_REAL",json.dumps(result,default=str))
+          PY
+  windows-whisper:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: ggml-org/whisper.cpp
+          ref: c331e9ca30b539cb5104150cabd654b6d6cd011c
+          persist-credentials: false
+      - name: Build and run no-AVX CPU CLI with a real local model
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          cmake -S . -B build -A x64 -DGGML_NATIVE=OFF -DGGML_AVX=OFF -DGGML_AVX2=OFF -DGGML_AVX512=OFF -DGGML_BMI2=OFF -DGGML_SSE42=OFF -DGGML_OPENMP=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_EXAMPLES=ON -DBUILD_SHARED_LIBS=OFF
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          cmake --build build --config Release --target whisper-cli --parallel 2
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          $cache=Get-Content build/CMakeCache.txt -Raw
+          foreach($f in @('NATIVE','AVX','AVX2','AVX512','BMI2','SSE42')){
+            if($cache -notmatch "GGML_$($f):BOOL=OFF"){throw "CPU flag not disabled: $f"}
+          }
+          $exe=(Get-ChildItem build -Recurse -Filter whisper-cli.exe | Select-Object -First 1).FullName
+          $model=Join-Path $env:RUNNER_TEMP 'ggml-tiny.bin'
+          Invoke-WebRequest 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin' -OutFile $model -UseBasicParsing
+          if((Get-FileHash $model -Algorithm SHA1).Hash.ToLower() -ne 'bd577a113a864445d4c299885e0cb97d4ba92b5f'){throw 'model hash mismatch'}
+          Add-Type -AssemblyName System.Speech
+          $voice=New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $wav=Join-Path $env:RUNNER_TEMP 'speech.wav'
+          $format=New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000,[System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen,[System.Speech.AudioFormat.AudioChannel]::Mono)
+          $voice.SetOutputToWaveFile($wav,$format)
+          $voice.Speak('Today the music starts and everyone sings together.')
+          $voice.Dispose()
+          $output=& $exe -m $model -f $wav -l en -t 2 -nt -otxt -of (Join-Path $env:RUNNER_TEMP 'speech')
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          $txt=Get-Content (Join-Path $env:RUNNER_TEMP 'speech.txt') -Raw
+          if($txt -notmatch '(?i)music|sing'){throw 'expected words not recognized'}
+          "V124_WHISPER_WINDOWS_REAL " + $txt
+  windows-textgrab:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Exercise Text Grab on synthetic runner-only image and clipboard
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $zip=Join-Path $env:RUNNER_TEMP 'text-grab.zip'
+          Invoke-WebRequest 'https://github.com/TheJoeFin/Text-Grab/releases/download/v4.17.1/Text-Grab-x64-Self-Contained.zip' -UseBasicParsing -OutFile $zip
+          if((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne '7ea933cfad5ee5ccc95d02f2eb42fafd3cba16423af9d6d742289705a7812bf5'){throw 'Text Grab archive hash mismatch'}
+          $dest=Join-Path $env:RUNNER_TEMP 'textgrab'
+          Expand-Archive $zip $dest
+          $exe=(Get-ChildItem $dest -Recurse -Filter Text-Grab.exe | Select-Object -First 1).FullName
+          if(!$exe){throw 'Text Grab executable not found'}
+          Add-Type -AssemblyName System.Drawing
+          $image=Join-Path $env:RUNNER_TEMP 'synthetic.png'
+          $bmp=New-Object Drawing.Bitmap(900,160)
+          $g=[Drawing.Graphics]::FromImage($bmp)
+          $g.Clear([Drawing.Color]::White)
+          $font=New-Object Drawing.Font('Arial',40)
+          $g.DrawString('GREEN BLUE WHITE',$font,[Drawing.Brushes]::Black,10,20)
+          $bmp.Save($image,[Drawing.Imaging.ImageFormat]::Png)
+          $g.Dispose();$font.Dispose();$bmp.Dispose()
+          Set-Clipboard -Value 'V124_CONTROL_SENTINEL'
+          try {
+            python tools/jabesengine/textgrab118.py $image $exe --enable-ocr --engine textgrab --allow-clipboard
+            if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+            Start-Sleep -Seconds 3
+            $ocr=(Get-Clipboard -Raw)
+            if($ocr -notmatch '(?i)GREEN\s+BLUE\s+WHITE'){throw 'Text Grab OCR not independently verified on runner'}
+            "V124_TEXTGRAB_WINDOWS_REAL " + $ocr
+          } finally {
+            Set-Clipboard -Value ''
+          }

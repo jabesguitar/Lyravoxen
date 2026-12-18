@@ -121,7 +121,13 @@ def normalized(result, duration):
             raise ValueError("overlap or section outside audio")
         if not isinstance(label, str) or not label.strip() or len(label) > 40:
             raise ValueError("invalid section label")
-        sections.append({"start": start, "end": end, "label": label})
+        # The model may emit consecutive identical labels, including a one-frame
+        # tail at the end of the track. Preserve the boundary only when it
+        # represents a genuine label transition or a gap.
+        if sections and sections[-1]["label"] == label and abs(start-last) <= 1e-6:
+            sections[-1]["end"] = end
+        else:
+            sections.append({"start": start, "end": end, "label": label})
         last = end
     if not sections or len(sections) > 2000:
         raise ValueError("no usable sections")
