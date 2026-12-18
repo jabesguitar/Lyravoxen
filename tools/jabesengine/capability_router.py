@@ -41,6 +41,180 @@ def research_candidates(text, sync=False):
             for k,g,state,url,condition in TOOL_CATALOG
             if re.search(r"(?<![\w-])"+re.escape(k)+r"(?![\w-])",text) or (g in groups and state!="defer") or ("architecture" in groups and k in {"archify","understand-anything","diagram-design"})]
 
+# V103: keep executable local entry points separate from catalog suggestions.
+LOCAL_TRACKS = {
+  "sincronismo": [
+    "sincron|playback|transcri|acustic|vozguia|instrumental|fonetic|fastsync",
+    [
+      "FastSync VozGuia",
+      "FFmpeg",
+      "faster-whisper",
+      "ONNX Runtime",
+      "UVR-MDX",
+      "SciPy",
+      "NumPy"
+    ],
+    [
+      "Whisper",
+      "whisper.cpp",
+      "stable-ts",
+      "sherpa-onnx",
+      "WhisperX",
+      "Demucs"
+    ]
+  ],
+  "documentos": [
+    "document|ocr|pdf|digitaliz|memoria|buscar|pesquis|imagem com texto|rag\\b",
+    [
+      "SQLite FTS5",
+      "difflib",
+      "Tesseract",
+      "pdftotext"
+    ],
+    [
+      "PaddleOCR",
+      "docTR",
+      "Surya",
+      "RapidFuzz",
+      "LangChain",
+      "LlamaIndex",
+      "Haystack"
+    ]
+  ],
+  "audio": [
+    "converter audio|normalizar audio|extrair audio|mp3|wma",
+    [
+      "FFmpeg"
+    ],
+    []
+  ],
+  "modelos": [
+    "llm|gguf|modelo local|inferencia|chat local",
+    [],
+    [
+      "llama.cpp",
+      "Ollama",
+      "LM Studio",
+      "vLLM",
+      "SGLang",
+      "MLC-LLM",
+      "WebLLM",
+      "Transformers.js",
+      "Open WebUI"
+    ]
+  ],
+  "fluxos": [
+    "agente|orquestr|fluxo|automacao|conector",
+    [],
+    [
+      "LangGraph",
+      "CrewAI",
+      "AutoGen",
+      "OpenAI Agents SDK",
+      "MCP",
+      "Dify",
+      "Flowise",
+      "n8n",
+      "Langflow"
+    ]
+  ],
+  "narracao": [
+    "narracao|sintese de voz|tts",
+    [],
+    [
+      "Piper",
+      "Coqui/XTTS",
+      "Kokoro"
+    ]
+  ],
+  "visao": [
+    "gerar imagem|gerar video|visao computacional|segmentacao|detectar objeto",
+    [],
+    [
+      "ComfyUI",
+      "Stable Diffusion WebUI Forge",
+      "diffusers",
+      "SAM",
+      "YOLO",
+      "MediaPipe"
+    ]
+  ],
+  "inspecao": [
+    "interpretabilidade|pesos|inspecionar modelo|arquitetura de modelo",
+    [],
+    [
+      "TransformerLens",
+      "nnsight",
+      "SAELens",
+      "Neuronpedia",
+      "Netron",
+      "GGUF viewer",
+      "safetensors viewer"
+    ]
+  ],
+  "manual": [
+    "interoperabilidade|engenharia reversa|auditar api",
+    [],
+    [
+      "mitmproxy",
+      "Burp",
+      "HTTP Toolkit",
+      "jadx",
+      "apktool",
+      "Frida",
+      "Ghidra",
+      "Cutter/Rizin"
+    ]
+  ],
+  "treino": [
+    "treinamento|fine.?tuning|lora\\b|curadoria",
+    [],
+    [
+      "Unsloth",
+      "Axolotl",
+      "LLaMA-Factory",
+      "PEFT/LoRA",
+      "Hugging Face Hub",
+      "Datasets",
+      "Spaces",
+      "Ray",
+      "DeepSpeed",
+      "Lightning",
+      "Distilabel",
+      "Argilla"
+    ]
+  ],
+  "pesquisa": [
+    "tendencia|prospectar|novas tecnologias|novas ferramentas",
+    [],
+    [
+      "GitHub Trending",
+      "Hugging Face Trending",
+      "arXiv",
+      "Daily Papers",
+      "Awesome lists",
+      "Product Hunt",
+      "Show HN"
+    ]
+  ]
+}
+
+
+def local_plan(text):
+    result = []
+    for topic, (pattern, available, research) in LOCAL_TRACKS.items():
+        if not (re.search(pattern, text) or any(
+                re.search(r"(?<!\w)"+re.escape(normalize(tool))+r"(?!\w)",text)
+                for tool in available+research)):
+            continue
+        entry = {"audio":"local_project.py","documentos":"local_project.py",
+                 "sincronismo":"candidates/v102_vozguia.py"}.get(topic)
+        result.append(dict(topic=topic,entry=entry,lab_tools=available,
+                           research_only=research,paid_fallback=False,
+                           automatic_install=False,automatic_network=False))
+    return result
+
+
 def route(request,project="",functional_accepted=False):
     s=normalize(request);p=normalize(project)
     # Explicit exclusions override lexical matches.
@@ -64,7 +238,7 @@ def route(request,project="",functional_accepted=False):
     selected=research_candidates(s,sync)
     if is_design and not blocked:
         selected += [x for x in research_candidates("ui-ux-pro-max") if x["id"] not in {y["id"] for y in selected}]
-    return {"research_candidates":selected,"capabilities":list(dict.fromkeys(capabilities)),"execution_policy":"local_or_verified_free_only","paid_fallback":False,"automatic_registration":False,"auto_schedule":False,"design_deferred":blocked,"execution_requires_runtime":True,"paid_services":False}
+    return {"local_plan":local_plan(s),"research_candidates":selected,"capabilities":list(dict.fromkeys(capabilities)),"execution_policy":"local_or_verified_free_only","paid_fallback":False,"automatic_registration":False,"auto_schedule":False,"design_deferred":blocked,"execution_requires_runtime":True,"paid_services":False}
 if __name__=="__main__":
     cases=[
       ("Crie um site para minha igreja","novo",False,True),
