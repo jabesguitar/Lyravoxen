@@ -47,7 +47,7 @@ def batch(seed):
         generation=f"g-{slot}-{i}-{rng.getrandbits(64):016x}"
         digest=hashlib.sha256(generation.encode()).hexdigest()
         gate=ReceiptGate(generation,digest)
-        event=dict(generation=generation,targetSha256=digest,sequence=1,automaticProjection=False)
+        event=dict(schema="fastsync-review-v73",stage="identifying",generation=generation,targetSha256=digest,sequence=1,automaticProjection=False)
         variant=i%8
         bad=dict(event)
         if variant==0:bad["generation"]="stale"

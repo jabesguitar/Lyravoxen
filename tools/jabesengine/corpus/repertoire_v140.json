@@ -1,0 +1,862 @@
+{
+  "schema": 1,
+  "sourceRoster": "tests/js/jabesengine_operator_artist_roster.json",
+  "seed": 20261218,
+  "policy": {
+    "noLeadVoicePreferred": true,
+    "backingVocalSeparate": true,
+    "melodyPresentAndAbsent": true,
+    "youtubeOfficialPlayerOnly": true,
+    "noStreamExtraction": true,
+    "albumTracksAndAnchors": true,
+    "popularityAndReleaseSeparate": true,
+    "noLyricsAbsenceAssumed": true,
+    "excludeHistoricalFixture": true
+  },
+  "periods": {
+    "1980": [
+      "Shirley Carvalhaes",
+      "Mara Lima",
+      "Álvaro Tito",
+      "Sérgio Lopes",
+      "Mattos Nascimento",
+      "Armando Filho",
+      "Cristina Mel",
+      "Marina de Oliveira",
+      "J. Neto",
+      "Carlinhos Felix",
+      "Ozeias de Paula",
+      "Victorino Silva",
+      "Luiz de Carvalho",
+      "Asaph Borba",
+      "Adhemar de Campos",
+      "João Alexandre",
+      "Guilherme Kerr",
+      "Nelson Bomilcar",
+      "Jorge Camargo",
+      "Janires",
+      "Josué Rodrigues",
+      "Sonete",
+      "Denise"
+    ],
+    "1990": [
+      "Cassiane",
+      "Aline Barros",
+      "Fernanda Brum",
+      "Rose Nascimento",
+      "Lauriete",
+      "Ludmila Ferber",
+      "Alda Célia",
+      "Denise Cerqueira",
+      "Eyshila",
+      "Liz Lanne",
+      "Jozyanne",
+      "Soraya Moraes",
+      "Kleber Lucas",
+      "Marquinhos Gomes",
+      "David Quinlan",
+      "Marcos Góes",
+      "Brother Simion",
+      "Ana Paula Valadão",
+      "Elaine de Jesus",
+      "Marcelo Aguiar"
+    ],
+    "2000": [
+      "Aline Barros"
+    ],
+    "2001": [
+      "Cassiane"
+    ],
+    "2002": [
+      "Ana Paula Valadão"
+    ],
+    "2003": [
+      "Fernanda Brum"
+    ],
+    "2004": [
+      "Kleber Lucas"
+    ],
+    "2005": [
+      "Lauriete"
+    ],
+    "2006": [
+      "André Valadão"
+    ],
+    "2007": [
+      "Davi Sacer"
+    ],
+    "2008": [
+      "Regis Danese"
+    ],
+    "2009": [
+      "Damares"
+    ],
+    "2010": [
+      "Thalles Roberto"
+    ],
+    "2011": [
+      "Anderson Freire"
+    ],
+    "2012": [
+      "Bruna Karla"
+    ],
+    "2013": [
+      "Fernandinho"
+    ],
+    "2014": [
+      "Leonardo Gonçalves"
+    ],
+    "2015": [
+      "Gabriela Rocha"
+    ],
+    "2016": [
+      "Preto no Branco"
+    ],
+    "2017": [
+      "Isaías Saad"
+    ],
+    "2018": [
+      "Eli Soares"
+    ],
+    "2019": [
+      "Midian Lima"
+    ],
+    "2020": [
+      "Sarah Farias"
+    ],
+    "2021": [
+      "Isadora Pompeo"
+    ],
+    "2022": [
+      "Maria Marçal"
+    ],
+    "2023": [
+      "Theo Rubia"
+    ],
+    "2024": [
+      "Julliany Souza"
+    ],
+    "2025": [
+      "Valesca Mayssa"
+    ],
+    "2026": [
+      "Julliany Souza",
+      "Gabriela Rocha",
+      "Isadora Pompeo",
+      "Maria Marçal",
+      "Fernandinho",
+      "Isaías Saad",
+      "Anderson Freire",
+      "Kailane Frauches"
+    ],
+    "1920-1930": [
+      "Paulo Leivas Macalão",
+      "Emílio Conde"
+    ]
+  },
+  "tracks": [
+    {
+      "era": "1980s",
+      "artist": "Shirley Carvalhaes",
+      "title": "Asas do Vento",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "1980s",
+      "artist": "Shirley Carvalhaes",
+      "title": "O Salário do Pecado",
+      "selection": "album_sample",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "1980s",
+      "artist": "Cassiane",
+      "title": "Cristo é a Força",
+      "selection": "album_sample",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "1980s",
+      "artist": "Álvaro Tito",
+      "title": "Não Há Barreiras",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "1990s",
+      "artist": "Cassiane",
+      "title": "Para Sempre",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "1990s",
+      "artist": "Cassiane",
+      "title": "Com Muito Louvor",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "1990s",
+      "artist": "Cassiane",
+      "title": "Varão de Fogo",
+      "selection": "album_sample",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "1990s",
+      "artist": "Shirley Carvalhaes",
+      "title": "Nossa Canção",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2000s",
+      "artist": "Regis Danese",
+      "title": "Faz um Milagre em Mim",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2000s",
+      "artist": "Regis Danese",
+      "title": "O Meu Deus é Forte",
+      "selection": "album_sample",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2000s",
+      "artist": "Cassiane",
+      "title": "500 Graus",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2000s",
+      "artist": "Diante do Trono",
+      "title": "Preciso de Ti",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2010s",
+      "artist": "Anderson Freire",
+      "title": "Raridade",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2010s",
+      "artist": "Anderson Freire",
+      "title": "Imperfeito",
+      "selection": "album_sample",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2010s",
+      "artist": "Gabriela Rocha",
+      "title": "Lugar Secreto",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2010s",
+      "artist": "Gabriela Rocha",
+      "title": "Atos 2",
+      "selection": "album_sample",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2020s",
+      "artist": "Isadora Pompeo",
+      "title": "Bênçãos Que Não Têm Fim",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2020s",
+      "artist": "Isadora Pompeo",
+      "title": "Azeite",
+      "selection": "album_sample",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2020s",
+      "artist": "Maria Marçal",
+      "title": "Deserto",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2020s",
+      "artist": "Maria Marçal",
+      "title": "Então Profetiza",
+      "selection": "album_sample",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "hymnal",
+      "artist": "Harpa Cristã",
+      "title": "Plena Paz",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "hymnal",
+      "artist": "Harpa Cristã",
+      "title": "Campeões da Luz",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "hymnal",
+      "artist": "Harpa Cristã",
+      "title": "O Rei Está Voltando",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    }
+  ],
+  "discoveryQueue": [
+    {
+      "artist": "Shirley Carvalhaes",
+      "title": "Asas do Vento",
+      "year": 1988,
+      "playbackYoutubeId": null
+    },
+    {
+      "artist": "Mara Lima",
+      "title": "Palavra Verdadeira",
+      "year": 1994,
+      "playbackYoutubeId": null
+    },
+    {
+      "artist": "Anderson Freire",
+      "title": "Imperfeito",
+      "year": 2011,
+      "playbackYoutubeId": null
+    },
+    {
+      "artist": "Anderson Freire",
+      "title": "Imensidão",
+      "year": 2011,
+      "playbackYoutubeId": null
+    },
+    {
+      "artist": "Cassiane",
+      "title": "Caminho Certo",
+      "playbackYoutubeId": null
+    }
+  ],
+  "albumSources": [
+    {
+      "artist": "Shirley Carvalhaes",
+      "title": "Asas do Vento",
+      "source": "https://music.amazon.com/albums/B01E0ZOZBU",
+      "kind": "playback album"
+    },
+    {
+      "artist": "Mara Lima",
+      "title": "Palavra Verdadeira",
+      "source": "https://audiomack.com/mara-lima-2/album/vaso-perfeito",
+      "kind": "playback album track"
+    },
+    {
+      "artist": "Mara Lima",
+      "title": "Deus de Visões",
+      "source": "https://audiomack.com/mara-lima-2/album/vaso-perfeito",
+      "kind": "album sample; popularity unverified"
+    },
+    {
+      "artist": "Fernanda Brum",
+      "title": "Apenas Um Toque",
+      "source": "https://music.apple.com/us/album/apenas-um-toque-playback/1327382180",
+      "kind": "playback album; catalog 2004"
+    },
+    {
+      "artist": "Fernanda Brum",
+      "title": "Nuvem de Glória",
+      "source": "https://music.amazon.com/albums/B07YQ8G597",
+      "kind": "album sample; popularity unverified"
+    },
+    {
+      "artist": "Fernanda Brum",
+      "title": "A Oração do Profeta",
+      "source": "https://music.amazon.com/albums/B07YQ8G597",
+      "kind": "album sample; popularity unverified"
+    }
+  ],
+  "videoCandidates": [
+    {
+      "id": "DnTc_3RiVJw",
+      "title": "Com Muito Louvor",
+      "kind": "playback",
+      "source": "existing operator repertoire",
+      "reference": "yk72I2Jpj78",
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "yk72I2Jpj78",
+      "title": "Com Muito Louvor",
+      "kind": "vocal",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "E-mQNmvhGA0",
+      "title": "Faz um Milagre em Mim",
+      "kind": "playback",
+      "source": "existing operator repertoire",
+      "reference": "HS-HSWBFogs",
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "HS-HSWBFogs",
+      "title": "Faz um Milagre em Mim",
+      "kind": "vocal",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "yUmjpSnmMJA",
+      "title": "Bênçãos Que Não Têm Fim",
+      "kind": "playback",
+      "source": "existing operator repertoire",
+      "reference": "Xq_07hEF2AQ",
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "Xq_07hEF2AQ",
+      "title": "Bênçãos Que Não Têm Fim",
+      "kind": "vocal",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "NyUgn9jeb4k",
+      "title": "Poemas (álbum)",
+      "kind": "album",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "PtJRxq4-0o0",
+      "title": "Faraó ou Deus",
+      "kind": "playback",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "SR_9yGRGmlQ",
+      "title": "Harpa 570",
+      "kind": "melody",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "NSeFBGOv_X8",
+      "title": "Harpa 3 — Plena Paz",
+      "kind": "instrumental",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "awD0R5YION8",
+      "title": "Harpa 305 — Campeões da Luz",
+      "kind": "instrumental",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "nSy4aH6PPG8",
+      "title": "Harpa 304 — A Face Adorada de Jesus",
+      "kind": "instrumental",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "Yd1QaMhz6ac",
+      "title": "Nossa Canção — Shirley Carvalhaes",
+      "kind": "playback",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "EVdvQ2Jzy0Q",
+      "title": "Harpa Cristã — Shirley Carvalhaes (2001)",
+      "kind": "playback",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "j0dCk_abyCA",
+      "title": "De Coração Pra Coração (1993)",
+      "kind": "playback",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "jOOwj-Ki4-Q",
+      "title": "Para Sempre — Cassiane (1998)",
+      "kind": "playback",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "gbekbIG-f5A",
+      "title": "O Rei Está Voltando — Harpa 547",
+      "kind": "instrumental",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "JnbCKGdBm_Y",
+      "title": "Sou um Soldado — Harpa 418",
+      "kind": "instrumental",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "7XdeQRx9Jzs",
+      "title": "Eu Falo Jesus",
+      "kind": "playback",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "0di5UDi5Knc",
+      "title": "Ser Mudado — tom feminino",
+      "kind": "playback",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "dzpfSm0Xr2E",
+      "title": "Santo, Santo, Santo — violino e piano",
+      "kind": "cover",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "0ZvKGYGmgm4",
+      "title": "Yeshua — violino",
+      "kind": "cover",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "50d1XCwNalM",
+      "title": "Chuvas de Graça — violino",
+      "kind": "cover",
+      "source": "existing operator repertoire",
+      "reference": null,
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "zv9_FyyrTDs",
+      "title": "Passar pela Moenda",
+      "artist": "Shirley Carvalhaes",
+      "kind": "official lyric playback",
+      "source": "existing operator roster",
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "q7aXxZZ-jQQ",
+      "title": "Deixa",
+      "artist": "Maria Marçal",
+      "kind": "official playback",
+      "source": "existing operator roster",
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "r6Jzg7OKCe0",
+      "title": "Canção do Céu",
+      "artist": "Anderson Freire",
+      "kind": "playback labelled",
+      "source": "existing operator roster",
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "Gx_Qslh7q1U",
+      "title": "Adorarei",
+      "artist": "Valesca Mayssa, Stella Laura, Kellen Byanca e Nathália Braga",
+      "kind": "playback linked by publisher description",
+      "source": "existing operator roster",
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "987U-mJB2N4",
+      "title": "Harpa Cristã no Groove Acústico Vol. 3",
+      "artist": "Paulo Leivas Macalão (versões/traduções) / GROOVE SMG",
+      "kind": "instrumental collection; segment boundaries required; not single track",
+      "source": "existing operator roster",
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "ZjjVdY6D_40",
+      "artist": "Álvaro Tito / Eli Soares",
+      "title": "Não Há Barreiras",
+      "kind": "labelled playback",
+      "source": "https://www.youtube.com/watch?v=ZjjVdY6D_40",
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "61LfgEmczBg",
+      "artist": "Álvaro Tito",
+      "title": "Não Há Barreiras",
+      "kind": "labelled playback with lyrics",
+      "source": "https://www.youtube.com/watch?v=61LfgEmczBg",
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "b2J_R3rIarY",
+      "artist": "Shirley Carvalhaes",
+      "title": "Mar Bravio",
+      "kind": "labelled playback",
+      "source": "existing classic-repertoire workflow",
+      "voiceVerified": false,
+      "lyricsAvailability": "unknown",
+      "acousticRights": "unverified"
+    }
+  ]
+}
