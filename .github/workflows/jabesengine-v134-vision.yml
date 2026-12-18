@@ -1,0 +1,101 @@
+name: V134 isolated visual runtime recovery
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v134-vision.yml']
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OLLAMA_HOST: '127.0.0.1:11434'
+      OLLAMA_NO_CLOUD: '1'
+      OLLAMA_NUM_PARALLEL: '1'
+      OLLAMA_CONTEXT_LENGTH: '2048'
+      CI: 'true'
+    steps:
+      - name: Install pinned local CPU runtime and visual model without paid API
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ollama"
+          curl --fail --location --silent --show-error --max-time 360 https://github.com/ollama/ollama/releases/download/v0.40.24/ollama-linux-amd64.tar.zst -o "$RUNNER_TEMP/ollama.tar.zst"
+          echo "0c19ca9dd31b1c942442ddbe2eb901a9961ee55d127e3d0828f34cb4beef2245  $RUNNER_TEMP/ollama.tar.zst" | sha256sum -c -
+          tar --zstd -xf "$RUNNER_TEMP/ollama.tar.zst" -C "$RUNNER_TEMP/ollama"
+          rm "$RUNNER_TEMP/ollama.tar.zst"
+          echo "$RUNNER_TEMP/ollama/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/ollama/bin/ollama" serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:11434/api/version; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:11434/api/version
+          "$RUNNER_TEMP/ollama/bin/ollama" pull qwen3-vl:2b-instruct-q4_K_M
+          "$RUNNER_TEMP/ollama/bin/ollama" list
+      - name: Preflight real vision inference separately before invoking browser agent
+        shell: bash
+        run: |
+          python - <<'PY'
+          import struct,zlib,base64,json,urllib.request,time
+          def chunk(t,d): return struct.pack(">I",len(d))+t+d+struct.pack(">I",zlib.crc32(t+d)&0xffffffff)
+          w=h=128
+          image=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,2,0,0,0))+chunk(b"IDAT",zlib.compress((b"\x00"+b"\x00\x99\x00"*w)*h))+chunk(b"IEND",b"")
+          payload={"model":"qwen3-vl:2b-instruct-q4_K_M","prompt":"What color is the image? Reply with the one English color word.","images":[base64.b64encode(image).decode()],"stream":False,"think":False,"options":{"num_predict":64,"num_ctx":2048,"temperature":0}}
+          start=time.monotonic()
+          with urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:11434/api/generate",data=json.dumps(payload).encode(),headers={"Content-Type":"application/json"}),timeout=90) as r: data=json.load(r)
+          text=data.get("response","").strip().lower()
+          print("V134_VISION_RESPONSE",json.dumps({"text":text[:100],"done_reason":data.get("done_reason"),"thinking_length":len(data.get("thinking",""))}))
+          assert "green" in text,text
+          print("V134_VISION_PREFLIGHT",json.dumps({"verified":True,"seconds":round(time.monotonic()-start,2),"model":"qwen3-vl:2b-instruct-q4_K_M"}))
+          PY
+      - name: Install isolated Magnitude and Chromium
+        shell: bash
+        run: |
+          node --version
+          mkdir -p "$RUNNER_TEMP/visual-lab"
+          cd "$RUNNER_TEMP/visual-lab"
+          npm init -y
+          npm install --save-exact magnitude-core@0.3.1
+          node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Verify one real visual action on a local fixture, no external account
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/visual-lab"
+          cat > test.mjs <<'JS'
+          import {createServer} from 'node:http';
+          import {writeFileSync} from 'node:fs';
+          import {startBrowserAgent} from 'magnitude-core';
+          const server=createServer((req,res)=>{
+            res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+            res.end('<!doctype html><meta charset="utf-8"><title>Local test</title><main style="font:24px Arial;padding:20px"><h1>Job queue</h1><button style="font-size:24px;padding:24px;background:#166534;color:white" id="approve" onclick="document.querySelector(\'#result\').textContent=\'checked\'">Check status</button><button style="font-size:24px;padding:24px;margin-left:12px" onclick="document.querySelector(\'#result\').textContent=\'wrong\'">Other action</button><p id="result">pending</p></main>');
+          });
+          await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+          const url='http://127.0.0.1:'+server.address().port;
+          let agent;
+          let report={verified:false,model:'qwen3-vl:2b-instruct-q4_K_M',provider:'local_ollama',fixture:true,external_accounts:false,paid_api:false,persistent_executor:false};
+          try{
+            agent=await startBrowserAgent({url,narrate:false,virtualScreenDimensions:{width:640,height:480},browser:{launchOptions:{headless:true},contextOptions:{viewport:{width:640,height:480}}},llm:{provider:'openai-generic',options:{baseUrl:'http://127.0.0.1:11434/v1',model:'qwen3-vl:2b-instruct-q4_K_M',apiKey:'local-only',temperature:0}}});
+            await agent.context.route('**/*',route=>route.request().url().startsWith(url+'/')?route.continue():route.abort());
+            const start=Date.now();
+            await agent.act('Click the green Check status button once. Do not click Other action. Remain on this page.');
+            report.elapsed_ms=Date.now()-start;
+            report.observed=await agent.page.locator('#result').textContent();
+            report.verified=report.observed==='checked';
+          }catch(e){report.error_type=e?.constructor?.name||'Error';}
+          finally{
+            writeFileSync('visual-result.json',JSON.stringify(report));
+            console.log('JABESENGINE_MAGNITUDE_LOCAL '+JSON.stringify(report));
+            if(agent)await Promise.race([agent.stop(),new Promise(r=>setTimeout(r,5000))]);
+            server.close();
+          }
+          process.exit(report.verified?0:1);
+          JS
+          timeout --kill-after=10s 180 node test.mjs
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: magnitude-local-visual-result
+          path: ${{ runner.temp }}/visual-lab/visual-result.json
+          if-no-files-found: warn
