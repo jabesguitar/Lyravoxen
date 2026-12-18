@@ -42,7 +42,20 @@ def research_candidates(text, sync=False):
             if re.search(r"(?<![\w-])"+re.escape(k)+r"(?![\w-])",text) or (g in groups and state!="defer") or ("architecture" in groups and k in {"archify","understand-anything","diagram-design"})]
 
 # V103: keep executable local entry points separate from catalog suggestions.
+CAT116=json.loads(Path(__file__).with_name("catalogo116.json").read_text(encoding="utf-8"))
+def shortlist116(text,blocked):
+    domains={"economia":"economia|tokens|logs","asr":"transcri|vozguia|canto|sincron",
+             "memória":"memoria|exportacao","design":"design|layout","áudio":"audio|sincron|ffmpeg"}
+    return [dict(**row,automatic_install=False,execution_authorized=False,paid_fallback=False)
+            for row in CAT116 if row["estado"]!="identidade_pendente" and
+            not (blocked and row["area"]=="design") and
+            (re.search(r"(?<!\w)"+re.escape(normalize(row["nome"]))+r"(?!\w)",text)
+            or re.search(domains.get(row["area"],r"(?!)"),text))]
+
 LOCAL_TRACKS = {
+  "economia_local":["economia|tokens|logs|headroom",["economy116.py"],[]],
+  "memoria_privada":["jabesmemory|memoria|exportacao chatgpt",["ingest116.py","inbox116.py"],[]],
+  "asr_controle":["nemotron|vozguia|sincron|canto",[],["Nemotron"]],
 
   "ptbr_fonemas": [
     "fonem|fonetic|g2p|vozguia|canto em portugues|sincron|pt.br|wav2vec|espeak|caiocrocha|coraa|edresson|jonatasgrosman|lgris",
@@ -441,14 +454,15 @@ def local_plan(text):
                 re.search(r"(?<!\w)"+re.escape(normalize(tool))+r"(?!\w)",text)
                 for tool in available+research)):
             continue
-        entry = {"ptbr_fonemas":"candidates/v112_ptbr.py",
+        entry = {"economia_local":"economy116.py","memoria_privada":"inbox116.py",
+                 "asr_controle":"candidates/v116_nemotron.py","ptbr_fonemas":"candidates/v112_ptbr.py",
                  "ptbr_alinhamento":"candidates/v112_forced.py",
                  "programas_locais":"runtime_inventory.py","audio":"local_project.py","documentos":"local_project.py",
                  "sincronismo":"candidates/vozguia_local.py",
                  "partitura":"candidates/v107_chroma.py","tela":"candidates/v111_caption.py",
                  "letra":"candidates/v108_lrc.py"}.get(topic)
         result.append(dict(topic=topic,entry=entry,lab_tools=available,
-                           integration_needs_validation=topic in {"ptbr_fonemas","ptbr_alinhamento","programas_locais"},
+                           integration_needs_validation=topic in {"asr_controle","ptbr_fonemas","ptbr_alinhamento","programas_locais"},
                            optional_adapters=OPTIONAL_ADAPTERS.get(topic,[]),
                            research_only=[name for name in research if name not in OPTIONAL_ADAPTERS.get(topic,[])],
                            paid_fallback=False,
@@ -479,7 +493,7 @@ def route(request,project="",functional_accepted=False):
     selected=research_candidates(s,sync)
     if is_design and not blocked:
         selected += [x for x in research_candidates("ui-ux-pro-max") if x["id"] not in {y["id"] for y in selected}]
-    return {"local_plan":local_plan(s),"research_candidates":selected,"capabilities":list(dict.fromkeys(capabilities)),"execution_policy":"local_or_verified_free_only","paid_fallback":False,"automatic_registration":False,"auto_schedule":False,"design_deferred":blocked,"execution_requires_runtime":True,"paid_services":False}
+    return {"catalog116":shortlist116(s,excluded or ("lyravoxen" in p and not functional_accepted)),"local_plan":local_plan(s),"research_candidates":selected,"capabilities":list(dict.fromkeys(capabilities)),"execution_policy":"local_or_verified_free_only","paid_fallback":False,"automatic_registration":False,"auto_schedule":False,"design_deferred":blocked,"execution_requires_runtime":True,"paid_services":False}
 if __name__=="__main__":
     cases=[
       ("Crie um site para minha igreja","novo",False,True),

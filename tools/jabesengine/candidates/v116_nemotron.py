@@ -23,7 +23,7 @@ def compare(lines, vocal, playback):
     return dict(vocal=v, playback=p, margin=v["ordered"]-max(p["ordered"],v["reversed_order"]),
                 projection=False)
 
-def run(cli,model,media,lines,offset=0):
+def run(cli,model,media,lines,offset=0,playback_delta=0):
     import imageio_ffmpeg
     with Path(model).open("rb") as stream:
         if hashlib.file_digest(stream,"sha256").hexdigest()!=SHA:
@@ -34,11 +34,13 @@ def run(cli,model,media,lines,offset=0):
         for name in ["vocal","playback"]:
             wav=Path(tmp)/(name+".wav")
             out=wav.with_suffix(".txt")
-            subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-v","error","-ss",str(offset),
-                "-i",str(Path(media)/(name+".mp3")),"-t","45","-ar","16000","-ac","1",str(wav)],
+            source=media[name] if isinstance(media,dict) else Path(media)/(name+".mp3")
+            seek=max(0,offset+(playback_delta if name=="playback" else 0))
+            subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-v","error","-nostdin","-protocol_whitelist","file","-ss",str(seek),
+                "-i",str(Path(source).resolve(strict=True)),"-t","45","-ar","16000","-ac","1",str(wav)],
                 check=True,timeout=45)
             subprocess.run([str(cli),"transcribe",str(wav),"--model",str(Path(model).resolve()),
-                            "--language","pt-BR","--output",str(out)],
+                            "--stream","--language","pt-BR","--output",str(out)],
                            stdout=subprocess.DEVNULL,check=True,timeout=150)
             texts.append(out.read_text(encoding="utf-8"))
     return dict(**compare(lines,*texts),seconds=round(time.monotonic()-start,2))
@@ -73,4 +75,11 @@ if __name__=="__main__":
         lines=list(options.pop())
         offsets=(0,4,8)
     
-    print("V116_ASR", "MEC" if mec else "Harpa",json.dumps(run(sys.argv[2],sys.argv[3],media,lines,offsets[0])))
+    phrase="Hoje pela manhã todos chegaram cedo para ouvir a música e cantar juntos"
+    speech=root/"speech.wav"
+    subprocess.run(["espeak-ng","-v","pt-br","-s","145","-w",str(speech),phrase],check=True)
+    print("V116_SPEECH",json.dumps(run(sys.argv[2],sys.argv[3],
+          {"vocal":speech,"playback":media/"playback.mp3"},[phrase])),flush=True)
+    for offset in ([18] if mec else [0,30]):
+        print("V116_ASR", "MEC" if mec else "Harpa",offset,
+              json.dumps(run(sys.argv[2],sys.argv[3],media,lines,offset)),flush=True)

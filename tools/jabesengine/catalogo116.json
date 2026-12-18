@@ -1,0 +1,338 @@
+[
+  {
+    "nome": "Qwen 4",
+    "area": "texto",
+    "alternativa": "Qwen3-ForcedAligner-0.6B",
+    "estado": "reserva",
+    "fonte": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+    "nota": "Qwen4-35B-A3B, Apache-2.0. Revisão de texto e imagem. Para tempo de canto, comparar alinhadores dedicados."
+  },
+  {
+    "nome": "PawerToys",
+    "area": "ocr",
+    "alternativa": "Tesseract",
+    "estado": "reserva",
+    "fonte": "https://github.com/microsoft/PowerToys",
+    "nota": "PowerToys, MIT. Extração manual de texto no Windows."
+  },
+  {
+    "nome": "Buzz",
+    "area": "asr",
+    "alternativa": "faster-whisper",
+    "estado": "reserva",
+    "fonte": "https://github.com/chidiwilliams/buzz",
+    "nota": "Buzz, MIT. Interface de revisão de transcrição local."
+  },
+  {
+    "nome": "Vert",
+    "area": "conversão",
+    "alternativa": "FFmpeg local",
+    "estado": "reserva",
+    "fonte": "https://github.com/VERT-sh/VERT",
+    "nota": "VERT, AGPL-3.0. Verificar servidor de vídeo antes de usar arquivos privados."
+  },
+  {
+    "nome": "Krokiet",
+    "area": "arquivos",
+    "alternativa": "SHA-256",
+    "estado": "reserva",
+    "fonte": "https://github.com/qarmin/czkawka",
+    "nota": "Krokiet da família Czkawka. Conferir licença da interface. Listar duplicatas sem apagar originais."
+  },
+  {
+    "nome": "Screenity",
+    "area": "captura",
+    "alternativa": "OBS Studio",
+    "estado": "reserva",
+    "fonte": "https://github.com/alyssaxuu/screenity",
+    "nota": "Screenity, GPL-3.0. Gravação manual para reproduzir falhas."
+  },
+  {
+    "nome": "Our Free Model",
+    "area": "modelos",
+    "alternativa": "llama.cpp",
+    "estado": "identidade_pendente",
+    "fonte": "https://github.com/Ebony-Vinyl/dsh-our-free-model",
+    "nota": "Possível dsh-our-free-model. Termos e provedor incertos. Sem garantia de gratuidade."
+  },
+  {
+    "nome": "FFmapg 9",
+    "area": "áudio",
+    "alternativa": "FFmpeg já validado",
+    "estado": "prioridade",
+    "fonte": "https://ffmpeg.org/download.html",
+    "nota": "FFmpeg 9.1 Gauss. Decodificação e normalização locais. LGPL-2.1+ ou GPL conforme compilação. Validar compatibilidade antes de atualizar."
+  },
+  {
+    "nome": "DrawVg",
+    "area": "design",
+    "alternativa": "Inkscape",
+    "estado": "identidade_pendente",
+    "fonte": "https://github.com/DRAWSVG/drawsvg-editor",
+    "nota": "Possível DrawSVG, LGPL-3.0. Edição de vetores."
+  },
+  {
+    "nome": "Wisper 8",
+    "area": "asr",
+    "alternativa": "faster-whisper",
+    "estado": "identidade_pendente",
+    "fonte": "https://github.com/openai/whisper",
+    "nota": "Whisper da OpenAI, MIT. Versão 8 não confirmada. Diferenciar do filtro whisper do FFmpeg."
+  },
+  {
+    "nome": "FFmpegSkill",
+    "area": "áudio",
+    "alternativa": "FFprobe e FFmpeg",
+    "estado": "prioridade",
+    "fonte": "https://github.com/kajisho5/ffmpeg-skill",
+    "nota": "Candidato kajisho5, MIT. Padronizar comandos locais sem importar scripts externos."
+  },
+  {
+    "nome": "YouTube agent Skill",
+    "area": "vídeo",
+    "alternativa": "metadados do player autorizado",
+    "estado": "identidade_pendente",
+    "fonte": "https://github.com/FenixAi312/youtube-agent-skill",
+    "nota": "Possível FenixAi312, MIT. Metadados e legendas quando disponíveis e permitidos."
+  },
+  {
+    "nome": "Unslop",
+    "area": "design",
+    "alternativa": "lista local de revisão",
+    "estado": "identidade_pendente",
+    "fonte": "https://github.com/heydamir/unslop",
+    "nota": "Possível heydamir, CC BY 4.0. Revisar qualidade visual com atribuição."
+  },
+  {
+    "nome": "Elephant Goldfish",
+    "area": "economia",
+    "alternativa": "resumo e revisão independente",
+    "estado": "prioridade",
+    "fonte": "https://github.com/google/elephant-goldfish-model",
+    "nota": "Google, Apache-2.0. Planejar com histórico e verificar com contexto reduzido. Ganho a medir."
+  },
+  {
+    "nome": "AgentReach",
+    "area": "pesquisa",
+    "alternativa": "busca pública direcionada",
+    "estado": "reserva",
+    "fonte": "https://github.com/Panniantong/Agent-Reach",
+    "nota": "Agent-Reach, MIT. Conferir permissões das fontes e custos de serviços."
+  },
+  {
+    "nome": "Design taste",
+    "area": "design",
+    "alternativa": "guia visual local",
+    "estado": "reserva",
+    "fonte": "https://github.com/Leonxlnx/taste-skill",
+    "nota": "Taste Skill, MIT. Referência para futuras telas."
+  },
+  {
+    "nome": "Grilling",
+    "area": "requisitos",
+    "alternativa": "perguntas agrupadas",
+    "estado": "identidade_pendente",
+    "fonte": "https://github.com/mattpocock/skills",
+    "nota": "Provável grill-me de Matt Pocock, MIT. Reservar para decisões bloqueantes."
+  },
+  {
+    "nome": "Fins skills",
+    "area": "pesquisa",
+    "alternativa": "catálogo local",
+    "estado": "identidade_pendente",
+    "fonte": "https://github.com/vercel-labs/skills",
+    "nota": "Provável find-skills da Vercel, MIT. Conferir origem e licença de cada extensão."
+  },
+  {
+    "nome": "Grill - me",
+    "area": "requisitos",
+    "alternativa": "roteiro local",
+    "estado": "reserva",
+    "fonte": "https://github.com/mattpocock/skills",
+    "nota": "Grill-me, MIT. Pode coincidir com Grilling. Agrupar dúvidas essenciais."
+  },
+  {
+    "nome": "Astryx",
+    "area": "design",
+    "alternativa": "componentes nativos",
+    "estado": "reserva",
+    "fonte": "https://github.com/meta/astryx",
+    "nota": "Meta Astryx, MIT. Componentes web em interfaces futuras."
+  },
+  {
+    "nome": "Hallmark",
+    "area": "design",
+    "alternativa": "revisão local de interface",
+    "estado": "reserva",
+    "fonte": "https://github.com/Nutlope/hallmark",
+    "nota": "Hallmark de Nutlope, MIT. Referência visual."
+  },
+  {
+    "nome": "Mcp do 21st",
+    "area": "design",
+    "alternativa": "componentes locais",
+    "estado": "reserva",
+    "fonte": "https://github.com/21st-dev/magic-mcp",
+    "nota": "Magic MCP, ISC para o cliente. Serviço pode ter limites e custos."
+  },
+  {
+    "nome": "Meetily",
+    "area": "asr",
+    "alternativa": "whisper.cpp",
+    "estado": "reserva",
+    "fonte": "https://github.com/Zackriya-Solutions/meetily",
+    "nota": "Meetily, MIT no repositório. Reuniões com consentimento. Sem validação para canto."
+  },
+  {
+    "nome": "Joplin",
+    "area": "memória",
+    "alternativa": "Markdown local",
+    "estado": "reserva",
+    "fonte": "https://github.com/laurent22/joplin",
+    "nota": "Joplin para consulta de notas. Verificar termos de cada componente e sincronização."
+  },
+  {
+    "nome": "Sharex",
+    "area": "captura",
+    "alternativa": "ferramenta de captura do Windows",
+    "estado": "reserva",
+    "fonte": "https://github.com/ShareX/ShareX",
+    "nota": "ShareX, GPL-3.0. Usar apenas captura manual local sem envio automático."
+  },
+  {
+    "nome": "REA",
+    "area": "indefinida",
+    "alternativa": "nenhuma definida",
+    "estado": "identidade_pendente",
+    "fonte": null,
+    "nota": "Sigla insuficiente. Pode coincidir com Raea."
+  },
+  {
+    "nome": "Ponytail",
+    "area": "economia",
+    "alternativa": "revisão de complexidade",
+    "estado": "reserva",
+    "fonte": "https://github.com/DietrichGebert/ponytail",
+    "nota": "Ponytail, MIT. Limitar alterações ao necessário."
+  },
+  {
+    "nome": "Humanizer",
+    "area": "texto",
+    "alternativa": "revisão manual",
+    "estado": "reserva",
+    "fonte": "https://github.com/blader/humanizer",
+    "nota": "Humanizer, MIT. Editar apenas resumos, preservando o original."
+  },
+  {
+    "nome": "Last 30 dias",
+    "area": "pesquisa",
+    "alternativa": "fontes públicas com filtro de data",
+    "estado": "reserva",
+    "fonte": "https://github.com/mvanhorn/last30days-skill",
+    "nota": "last30days, MIT. APIs opcionais podem cobrar."
+  },
+  {
+    "nome": "Scrapling",
+    "area": "pesquisa",
+    "alternativa": "consulta pública com cache",
+    "estado": "reserva",
+    "fonte": "https://github.com/D4Vinci/Scrapling",
+    "nota": "Scrapling, BSD-3-Clause. Usar em páginas autorizadas respeitando limites."
+  },
+  {
+    "nome": "Diagran design",
+    "area": "design",
+    "alternativa": "Mermaid",
+    "estado": "identidade_pendente",
+    "fonte": "https://github.com/luffy666code/diagram-design-skill",
+    "nota": "Possível diagram-design-skill, MIT. Documentar arquitetura."
+  },
+  {
+    "nome": "Omniroute",
+    "area": "modelos",
+    "alternativa": "Ollama local",
+    "estado": "reserva",
+    "fonte": "https://github.com/diegosouzapw/OmniRoute",
+    "nota": "OmniRoute, MIT. Roteamento não elimina tarifas ou cotas dos provedores."
+  },
+  {
+    "nome": "Claude mem",
+    "area": "memória",
+    "alternativa": "SQLite e Markdown",
+    "estado": "reserva",
+    "fonte": "https://github.com/thedotmack/claude-mem",
+    "nota": "Claude-Mem, Apache-2.0 no repositório. Conferir componentes e privacidade antes de indexar."
+  },
+  {
+    "nome": "Headroom",
+    "area": "economia",
+    "alternativa": "filtragem local de logs",
+    "estado": "prioridade",
+    "fonte": "https://github.com/headroomlabs-ai/headroom",
+    "nota": "Headroom, Apache-2.0. Compactar cópias de saídas repetidas. Sem alteração da cota Plus."
+  },
+  {
+    "nome": "Task observer",
+    "area": "automação",
+    "alternativa": "registro de execução local",
+    "estado": "identidade_pendente",
+    "fonte": "https://github.com/Toessi/Taskobserver",
+    "nota": "Possível Taskobserver de Toessi, CC BY 4.0. Evitar monitoramento contínuo."
+  },
+  {
+    "nome": "Hearshot",
+    "area": "asr",
+    "alternativa": "whisper.cpp",
+    "estado": "identidade_pendente",
+    "fonte": "https://github.com/AkemiFF/earshot",
+    "nota": "Pode ser Earshot de AkemiFF. Exporta SRT e JSON. Conferir licença."
+  },
+  {
+    "nome": "Soundeffects",
+    "area": "áudio",
+    "alternativa": "Openverse",
+    "estado": "identidade_pendente",
+    "fonte": null,
+    "nota": "Nome genérico. Conferir licença de cada efeito sonoro."
+  },
+  {
+    "nome": "Openverse",
+    "area": "áudio",
+    "alternativa": "gravações próprias",
+    "estado": "reserva",
+    "fonte": "https://openverse.org/about",
+    "nota": "Busca de mídia com licenças abertas ou domínio público. Confirmar atribuição em cada arquivo."
+  },
+  {
+    "nome": "Obsidian wiki",
+    "area": "memória",
+    "alternativa": "Markdown local",
+    "estado": "reserva",
+    "fonte": "https://github.com/obsidianmd/obsidian-skills",
+    "nota": "Obsidian Skills, MIT para as extensões. Aplicativo tem termos próprios."
+  },
+  {
+    "nome": "grafhfy",
+    "area": "memória",
+    "alternativa": "índice SQLite",
+    "estado": "identidade_pendente",
+    "fonte": "https://github.com/Graphify-Labs/graphify",
+    "nota": "Provável Graphify, Apache-2.0 e MIT. Mapear dependências por análise local."
+  },
+  {
+    "nome": "Raea",
+    "area": "design",
+    "alternativa": "Blender",
+    "estado": "reserva",
+    "fonte": "https://github.com/shinyobjectz/raea",
+    "nota": "Render Anything Engine. Conferir licenças por componente e requisitos da GPU."
+  },
+  {
+    "nome": "Nemotron",
+    "area": "asr",
+    "alternativa": "faster-whisper",
+    "estado": "prioridade",
+    "fonte": "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b",
+    "nota": "Nemotron 3.5 ASR Streaming 0.6B, OpenMDW-1.1. Inclui pt-BR e pt-PT. Medir latência, memória e precisão em canto antes de adotar."
+  }
+]

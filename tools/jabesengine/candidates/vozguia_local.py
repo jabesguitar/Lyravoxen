@@ -21,7 +21,7 @@ def scan(model, clip, offset, lines):
     return score(lines,words)
 
 
-def analyse(video,folder,ffmpeg,model_factory,phonetics=None):
+def analyse(video,folder,ffmpeg,model_factory,phonetics=None,nemotron=None):
     start=time.perf_counter()
     files={p.name:p for p in sorted(folder.iterdir()) if p.is_file() and not p.is_symlink()
            and p.suffix.lower() in (".mp3",".wav",".flac",".wma",".ogg",".m4a")}
@@ -114,6 +114,13 @@ def analyse(video,folder,ffmpeg,model_factory,phonetics=None):
                    phoneticEvidence=analysis,blocked=sorted(blocked),elapsed=time.perf_counter()-start,
                    automaticProjection=False)
 
+    if nemotron is not None:
+        # Optional cross-check after the progressive path, never writes cues.
+        from v116_nemotron import run
+        report=run(*nemotron, {"vocal":source,"playback":video},original[:6],
+                   playback_delta=float(clock))
+        yield dict(stage="nemotron_review",evidence=report,automaticProjection=False)
+
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
@@ -121,7 +128,9 @@ if __name__=="__main__":
     parser.add_argument("references",type=Path)
     parser.add_argument("model",type=Path)
     parser.add_argument("--phonetics",type=Path,help="local PT-BR model configuration")
+    parser.add_argument("--nemotron",nargs=2,type=Path,metavar=("CLI","GGUF"))
     args=parser.parse_args()
+    pair=[p.resolve(strict=True) for p in args.nemotron] if args.nemotron else None
     def load():
         from faster_whisper import WhisperModel
         return WhisperModel(str(args.model.resolve(strict=True)),device="cpu",
@@ -132,5 +141,5 @@ if __name__=="__main__":
         profile=profile.resolve(strict=True)
     else:
         profile=None
-    for event in analyse(args.video.resolve(strict=True),args.references.resolve(strict=True),"ffmpeg",load,profile):
+    for event in analyse(args.video.resolve(strict=True),args.references.resolve(strict=True),"ffmpeg",load,profile,pair):
         print(json.dumps(event,allow_nan=False),flush=True)
