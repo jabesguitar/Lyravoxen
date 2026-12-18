@@ -1,0 +1,9 @@
+# FastSync — 17/12/2026 — laboratório V99 a V101
+
+[V99](https://github.com/jabesguitar/Lyravoxen/actions/runs/50193400458) repetiu a quarta frase do Hino Nacional em 3/4 recortes após subtração, dispersão de início 20 ms. Nenhuma outra frase exata. Recortes sobrepostos não são referências independentes.
+
+[V100](https://github.com/jabesguitar/Lyravoxen/actions/runs/50193554209) — Plena Paz, Harpa 3. Arquivos cantado e playback conferidos por SHA-256. Nas duas rotas houve 16/16 correspondências de acompanhamento nos primeiros 100 s, desvio entre -4,5 e -11,1 ms nos logs arredondados. Não confundir a dispersão com precisão da letra. Seis recortes de 30 s por versão, início a cada 12 s, 90 s distintos. Faster-Whisper small sem letra fornecida na inferência. Coral bruto 0/6, UVR-MDX Voc FT 1/6 exata em dois recortes, playback 0/6 apesar de tokens espúrios. Quarta linha de 16,36 a 18,96 s e 16,18 a 18,94 s, mínimos de probabilidade 0,314 e 0,362. Nenhum ganho de cobertura estrita sobre o critério 0,55. Não aprovar automaticamente.
+
+V101 — revisão local de dados do log V100 com deslocamentos arredondados e os 16 pontos do laço de 1 a 91 s. Sete testes locais. Candidatas aceitas 0/6. Somente para esta experiência, sem escrita em produção. Para reproduzir, fornecer v100.json da mesma execução na entrada padrão de v101_review.py. Exigir origem e hashes verificados antes de qualquer integração.
+
+Próximo experimento recomendado para esse par com desvio crescente: compensar deriva por interpolação e comparar subtração do playback com UVR sob o mesmo critério. Exigir marcações temporais independentes e validar a projeção WPF real antecipada em 1 s antes de promover o marco. Estado 5/9. Nenhuma nova janela agendada.
