@@ -20,10 +20,10 @@ internal static class Program
                 string label = $"Controle {n} / {i}";
                 window.ShowLyric(label + Environment.NewLine + "Linha de controle");
                 window.UpdateLayout();
-                if (display.Text != label) throw new InvalidOperationException("WPF text mismatch");
+                if (display.Text != label + " Linha de controle") throw new InvalidOperationException("WPF text mismatch");
             }
             window.SetMaxLines(2);
-            string block = "Primeira" + Environment.NewLine + "Segunda";
+            string block = new string('A', 38) + Environment.NewLine + "Segunda";
             window.ShowLyric(block);
             window.UpdateLayout();
             if (display.Text.Replace("\r", "") != block.Replace("\r", "")) throw new InvalidOperationException("Two lines");
