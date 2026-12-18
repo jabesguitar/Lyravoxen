@@ -44,6 +44,81 @@ def research_candidates(text, sync=False):
 # V103: keep executable local entry points separate from catalog suggestions.
 LOCAL_TRACKS = {
 
+  "ptbr_fonemas": [
+    "fonem|fonetic|g2p|vozguia|canto em portugues|sincron|pt.br|wav2vec|espeak|caiocrocha|coraa|edresson|jonatasgrosman|lgris",
+    [],
+    [
+      "caiocrocha/wav2vec2-large-xlsr-53-phoneme-portuguese",
+      "Brazilian_Portuguese_Quick_APT",
+      "facebook/wav2vec2-lv-60-espeak-cv-ft",
+      "Edresson/wav2vec2-large-xlsr-coraa-portuguese",
+      "lgris/wav2vec2-large-xlsr-coraa-portuguese-cv8",
+      "jonatasgrosman/wav2vec2-xls-r-1b-portuguese",
+      "Whisper",
+      "eSpeak NG",
+      "phonemizer",
+      "FalaBrasil G2P",
+      "dicts-br",
+      "xphoneBR",
+      "BRAPA",
+      "ctc-segmentation"
+    ]
+  ],
+  "ptbr_alinhamento": [
+    "alinhamento|fonetic|ufpalign|\\bmfa\\b|textgrid|vozguia|sincron|portuguese_mfa|portuguese_brazil_mfa",
+    [],
+    [
+      "Montreal Forced Aligner",
+      "UFPAlign",
+      "EasyAlign",
+      "ENIAC 2024",
+      "WhisperX",
+      "Qwen3-ForcedAligner-0.6B",
+      "annotator",
+      "kaldi-br",
+      "Praat TextGrid"
+    ]
+  ],
+  "ptbr_dados": [
+    "corpus|treinamento|datasets|base de fala",
+    [],
+    [
+      "CORAA",
+      "Common Voice",
+      "CETUC",
+      "LaPS Benchmark",
+      "VoxForge",
+      "Multilingual TEDx",
+      "Multilingual LibriSpeech",
+      "speech-datasets",
+      "text-datasets"
+    ]
+  ],
+  "vozes_cantadas": [
+    "canto|musica|playback|vozguia|demucs|ht-demucs",
+    [],
+    [
+      "SOFA",
+      "HubertFA",
+      "SingAlign",
+      "STARS",
+      "lyrics-aligner",
+      "ALTA / MSTRE-Net",
+      "LyricWhiz",
+      "mss-alt",
+      "Demucs"
+    ]
+  ],
+  "programas_locais": [
+    "magnitude|open[ -]?webui|locally[- ]uncensored|inventario local|app local",
+    [],
+    [
+      "Magnitude",
+      "Open WebUI",
+      "Locally Uncensored"
+    ]
+  ],
+
   "letra": [
     "alinhamento de canto|letra|karaoke|lrc\\b",
     [
@@ -325,7 +400,7 @@ LOCAL_TRACKS = {
     "tendencia|prospectar|novas tecnologias|novas ferramentas",
     [],
     [
-      "GitHub Trending",
+      "GitHub Trending","GitHub topic:llm",
       "Hugging Face Trending",
       "arXiv",
       "Daily Papers",
@@ -337,6 +412,28 @@ LOCAL_TRACKS = {
 }
 
 
+OPTIONAL_ADAPTERS = {
+  "ptbr_fonemas": [
+    "caiocrocha/wav2vec2-large-xlsr-53-phoneme-portuguese",
+    "facebook/wav2vec2-lv-60-espeak-cv-ft",
+    "Edresson/wav2vec2-large-xlsr-coraa-portuguese",
+    "lgris/wav2vec2-large-xlsr-coraa-portuguese-cv8",
+    "jonatasgrosman/wav2vec2-xls-r-1b-portuguese",
+    "eSpeak NG",
+    "phonemizer"
+  ],
+  "ptbr_alinhamento": [
+    "Montreal Forced Aligner",
+    "UFPAlign",
+    "Qwen3-ForcedAligner-0.6B",
+    "Praat TextGrid"
+  ],
+  "programas_locais": [
+    "Open WebUI"
+  ]
+}
+
+
 def local_plan(text):
     result = []
     for topic, (pattern, available, research) in LOCAL_TRACKS.items():
@@ -344,12 +441,17 @@ def local_plan(text):
                 re.search(r"(?<!\w)"+re.escape(normalize(tool))+r"(?!\w)",text)
                 for tool in available+research)):
             continue
-        entry = {"audio":"local_project.py","documentos":"local_project.py",
+        entry = {"ptbr_fonemas":"candidates/v112_ptbr.py",
+                 "ptbr_alinhamento":"candidates/v112_forced.py",
+                 "programas_locais":"runtime_inventory.py","audio":"local_project.py","documentos":"local_project.py",
                  "sincronismo":"candidates/vozguia_local.py",
                  "partitura":"candidates/v107_chroma.py","tela":"candidates/v111_caption.py",
                  "letra":"candidates/v108_lrc.py"}.get(topic)
         result.append(dict(topic=topic,entry=entry,lab_tools=available,
-                           research_only=research,paid_fallback=False,
+                           integration_needs_validation=topic in {"ptbr_fonemas","ptbr_alinhamento","programas_locais"},
+                           optional_adapters=OPTIONAL_ADAPTERS.get(topic,[]),
+                           research_only=[name for name in research if name not in OPTIONAL_ADAPTERS.get(topic,[])],
+                           paid_fallback=False,
                            automatic_install=False,automatic_network=False))
     return result
 

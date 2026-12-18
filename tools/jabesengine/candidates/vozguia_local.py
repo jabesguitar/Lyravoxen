@@ -1,5 +1,6 @@
 """VozGuia offline file entry point. Emits JSON review events, no production cues."""
 import argparse
+import os
 import json
 from pathlib import Path
 import time
@@ -20,7 +21,7 @@ def scan(model, clip, offset, lines):
     return score(lines,words)
 
 
-def analyse(video,folder,ffmpeg,model_factory):
+def analyse(video,folder,ffmpeg,model_factory,phonetics=None):
     start=time.perf_counter()
     files={p.name:p for p in sorted(folder.iterdir()) if p.is_file() and not p.is_symlink()
            and p.suffix.lower() in (".mp3",".wav",".flac",".wma",".ogg",".m4a")}
@@ -41,8 +42,9 @@ def analyse(video,folder,ffmpeg,model_factory):
     lyric_file=source.with_suffix(".txt")
     if lyric_file.is_symlink() or not lyric_file.is_file():
         raise ValueError("missing local verified lyric file")
-    lines=[tokens(line) for line in lyric_file.read_text(encoding="utf-8-sig").splitlines()
-           if line.strip()]
+    original=[line.strip() for line in lyric_file.read_text(encoding="utf-8-sig").splitlines()
+              if line.strip()]
+    lines=[tokens(line) for line in original]
     if not lines or len(lines)>500:
         raise ValueError("invalid lyrics")
     voice=decode(source,ffmpeg)[0]
@@ -63,6 +65,12 @@ def analyse(video,folder,ffmpeg,model_factory):
     except ValueError:
         pass
     yield dict(stage="preprocessing",method=method,automaticProjection=False)
+    evidence=None
+    if phonetics is not None:
+        from v112_ptbr import Evidence
+        evidence=Evidence(phonetics,original)
+        yield dict(stage="phonetic_setup",engine=evidence.ctc.kind,usable=len(evidence.usable),
+                   total=len(original),automaticProjection=False)
     model=model_factory()
     views=[]
     blocked=set()
@@ -74,8 +82,24 @@ def analyse(video,folder,ffmpeg,model_factory):
             break
         blocked.update(h["line"] for h in scan(model,control,other/16000,lines))
         views.append(scan(model,clip,sec,lines))
+        analysis=None
+        if evidence is not None:
+            analysis=evidence.inspect(clip,control,sec,other/16000)
+            blocked.update(analysis["negative"])
+            blocked.update(analysis["ambiguous"])
         confirmed=[h for h in consensus(views) if h["line"] not in blocked
                    and lines.count(lines[h["line"]-1])==1]
+        if analysis is not None:
+            # No approximate transcript can unlock a cue. Disagreement remains visible.
+            joint=[]
+            for record in analysis["review"]:
+                line=record["line"]
+                exact=next((a for a in confirmed if a["line"]==line and a["exactVotes"]>=2),None)
+                record["agreesWithExactText"]=bool(exact and abs(exact["start"]-record["start"])<=.35
+                                                     and abs(exact["end"]-record["end"])<=.35)
+                if record["agreesWithExactText"]:
+                    joint.append(exact)
+            confirmed=joint
         near=[]
         for row in confirmed:
             for delta in (1,3,5):
@@ -85,8 +109,9 @@ def analyse(video,folder,ffmpeg,model_factory):
         cues=previews(confirmed,near)
         for cue in cues:
             cue["tokens"]=lines[cue["line"]-1]
+            cue["text"]=original[cue["line"]-1]
         yield dict(stage="replace_review",through=sec+len(clip)/16000,preview=cues,
-                   blocked=sorted(blocked),elapsed=time.perf_counter()-start,
+                   phoneticEvidence=analysis,blocked=sorted(blocked),elapsed=time.perf_counter()-start,
                    automaticProjection=False)
 
 
@@ -95,10 +120,17 @@ if __name__=="__main__":
     parser.add_argument("video",type=Path)
     parser.add_argument("references",type=Path)
     parser.add_argument("model",type=Path)
+    parser.add_argument("--phonetics",type=Path,help="local PT-BR model configuration")
     args=parser.parse_args()
     def load():
         from faster_whisper import WhisperModel
         return WhisperModel(str(args.model.resolve(strict=True)),device="cpu",
                             compute_type="int8",local_files_only=True)
-    for event in analyse(args.video.resolve(strict=True),args.references.resolve(strict=True),"ffmpeg",load):
+    configured=os.getenv("VOZGUIA_PTBR_CONFIG")
+    profile=args.phonetics or (Path(configured) if configured else Path(__file__).with_name("vozguia.ptbr.local.json"))
+    if args.phonetics is not None or configured or profile.exists():
+        profile=profile.resolve(strict=True)
+    else:
+        profile=None
+    for event in analyse(args.video.resolve(strict=True),args.references.resolve(strict=True),"ffmpeg",load,profile):
         print(json.dumps(event,allow_nan=False),flush=True)
