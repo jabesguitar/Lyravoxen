@@ -69,11 +69,13 @@ def _ranges(numbers):
 def _priority(line):
     if ERROR.search(line):
         return 0
-    if ANCHOR.search(line):
+    if re.search(r"\b(?:[QV]\d{2,}(?:_[A-Z0-9_]+)?|JABESENGINE_[A-Z0-9_]+)\s",line):
         return 1
-    if STAMP.search(line):
+    if ANCHOR.search(line):
         return 2
-    return 3
+    if STAMP.search(line):
+        return 3
+    return 4
 
 
 def compact(source, vault, budget=4096, previous=None):
@@ -147,6 +149,7 @@ def compact(source, vault, budget=4096, previous=None):
              "delta_bytes":len(raw)-offset, "preview_bytes":len(preview),
              "archive_bytes":archive.stat().st_size, "index_bytes":len(encoded),
              "index":index_name, "unique":len(rows), "omitted":omitted,
+             "omitted_results":sum(r["priority"]==1 and i not in chosen for i,r in enumerate(rows)),
              "omitted_errors":sum(r["priority"]==0 and i not in chosen
                                   for i,r in enumerate(rows))}
     return preview, stats

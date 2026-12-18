@@ -42,6 +42,12 @@ class TestEconomy(unittest.TestCase):
         self.assertEqual(m["omitted_errors"],1)
         self.assertGreater(m["omitted"],0)
 
+    def test_keep_acoustic_evidence(self):
+        raw=b"V116_ASR test 0\n"+b"".join(f"https://example.org/{i}\n".encode() for i in range(80))
+        preview,stats=self.capture(raw,200)
+        self.assertIn("V116_ASR test 0",preview)
+        self.assertEqual(stats["omitted_results"],0)
+
     def test_incremental(self):
         _,prev=self.capture(b"old\npartial")
         p,m=self.capture(b"old\npartial updated\n",previous=prev["sha256"])

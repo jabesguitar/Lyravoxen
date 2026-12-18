@@ -55,6 +55,14 @@ class TestReview(unittest.TestCase):
             write(ref/"wrong.wav",22050,audio[::-1])
             write(d/"target.wav",22050,np.r_[np.zeros(11025,dtype="f"),audio])
             (ref/"right.txt").write_text("verde azul amarelo branco")
+            from unittest.mock import patch
+            with patch("v116_nemotron.run",return_value={"margin":99,"projection":False}) as check:
+                review=list(analyse(d/"target.wav",ref,"ffmpeg",Stub,nemotron=("cli","weights")))
+                self.assertEqual(check.call_args.args[2],{"vocal":ref/"right.wav","playback":d/"target.wav"})
+                self.assertAlmostEqual(check.call_args.kwargs["playback_delta"],.5,places=2)
+                self.assertEqual(review[-1]["stage"],"nemotron_review")
+                self.assertFalse(review[-1]["automaticProjection"])
+                self.assertNotIn("preview",review[-1])
             for stub,ok in [(Stub(),True),(Stub(True),False),(Stub(False,.1),False)]:
                 events=list(analyse(d/"target.wav",ref,"ffmpeg",lambda:stub))
                 self.assertEqual(events[0]["winner"],"right.wav")
