@@ -1,3 +1,7 @@
+## V120 — Alerta de atraso e continuidade
+
+Antes de executar uma decisão que interrompa o avanço funcional, avisar com destaque **ALERTA DE ATRASO**, impacto e alternativa gratuita. Evitar repetir tentativas idênticas. Continuar as ações independentes. Na retomada, consultar o registro privado mais recente e conferir a capacidade da conta antes de um lote grande. Alertar ao atingir 80%, 90% ou 95%. Se faltar espaço, sugerir outro volume privado gratuito. Nunca apagar originais, comprar espaço ou transferir a terceiros por iniciativa própria.
+
 ## V116 — Economia, memória e prevenção de erros
 
 Responder em português breve. Consultar primeiro o índice privado mais recente de JABESMEMORY e conferir o SHA atual. Reutilizar resultados por hash. Ler primeiro as alterações e falhas com economy116.py, voltar ao original se faltar contexto. Delegar tarefas independentes quando autorizado, sem duplicar leituras ou presumir redução da cota. Preferir execução local sem custo. Não contratar, comprar créditos ou iniciar agenda sem solicitação.

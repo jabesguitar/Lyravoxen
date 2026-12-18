@@ -53,6 +53,9 @@ def shortlist116(text,blocked):
             or re.search(domains.get(row["area"],r"(?!)"),text))]
 
 LOCAL_TRACKS = {
+  "ativacao_local":["ativar motores|ativacao local|tiktoken|o200k_base|praatio|silero vad",["activate119.py","tiktoken","o200k_base","praatio","Silero VAD"],[]],
+  "revisao_cega":["revisao cega|marcacao independente|primeira estrofe",["review120.html","v120_review.py"],[]],
+  "replica_privada":["replica|duplicar memoria|copia da memoria",["replica120.py"],[]],
   "economia_local":["economia|tokens|logs|headroom",["economy116.py"],[]],
   "memoria_privada":["jabesmemory|memoria|exportacao chatgpt",["ingest116.py","inbox116.py"],[]],
   "asr_controle":["nemotron|vozguia|sincron|canto",[],["Nemotron"]],
@@ -200,7 +203,8 @@ LOCAL_TRACKS = {
   "locutor": [
     "locutor|fonetica|diarizacao",
     [
-      "faster-whisper"
+      "faster-whisper",
+      "Silero VAD"
     ],
     [
       "pyannote.audio",
@@ -209,7 +213,6 @@ LOCAL_TRACKS = {
       "Streaming Sortformer",
       "NeMo",
       "Diart",
-      "Silero VAD",
       "Whisper",
       "Qwen3-ASR"
     ]
@@ -456,7 +459,9 @@ def local_plan(text):
                 re.search(r"(?<!\w)"+re.escape(normalize(tool))+r"(?!\w)",text)
                 for tool in available+research)):
             continue
-        entry = {"economia_local":"economy116.py","memoria_privada":"inbox116.py",
+        entry = {"ativacao_local":"activate119.py","locutor":"activate119.py",
+                 "replica_privada":"replica120.py","revisao_cega":"candidates/v120_review.py",
+                 "economia_local":"economy116.py","memoria_privada":"inbox116.py",
                  "asr_controle":"candidates/v116_nemotron.py","ptbr_fonemas":"candidates/v112_ptbr.py",
                  "ptbr_alinhamento":"candidates/v112_forced.py",
                  "programas_locais":"runtime_inventory.py","audio":"local_project.py","documentos":"local_project.py",
