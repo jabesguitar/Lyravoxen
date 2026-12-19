@@ -35,6 +35,8 @@ class Stream:
         if key!=self.key or d['seq']!=self.seq+1 or not .15<=d['pos']-self.pos<=.4:
             self.previous=None
             self.clock=ContextClock(self.ref,key[0],self.video,16) if self.ref is not None else None
+            self.alt=ContextClock(self.ref,key[0],self.video,16) if self.ref is not None else None
+            self.tail=None
         self.key,self.seq,self.pos=key,d['seq'],d['pos']
         g=math.gcd(sr,SR)
         y=resample_poly(x,SR//g,sr//g)[:5512+self.seq%2]
@@ -47,6 +49,26 @@ class Stream:
         peak=float((41+np.argmax(spectrum[41:491]))*SR/8192) if any(chroma) else None
         if self.clock:
             r=self.clock.step(key[0],self.video,self.pos,'playing',chroma)
+            half=len(x)//2
+            if not any(chroma):
+                self.alt.step(key[0],self.video,self.pos,'silence',chroma)
+                self.tail=None
+            else:
+                if self.tail is not None:
+                    shifted=np.concatenate((self.tail,x[:half]))
+                    delta=len(self.tail)/sr
+                    c=frame(resample_poly(shifted,SR//g,sr//g)[:5512+self.seq%2])
+                    other=self.alt.step(key[0],self.video,self.pos-delta,'playing',c)
+                    if other['reason']=='candidate':
+                        if r['reason']=='candidate' and (r['rotation']!=other['rotation'] or
+                            abs(r['referenceSeconds']-other['referenceSeconds']-delta)>.5):
+                            r=dict(reason='phase_conflict',projectionAuthority=False)
+                        elif r['reason']!='candidate' or other['score']>r['score']:
+                            r=other
+                            d['pos']-=delta
+                            d["phaseSeconds"]=delta
+                            d["first"]=d.get("first",self.pos)-delta
+                self.tail=x[half:].copy()
         else:r=dict(reason='no_reference' if any(chroma) else 'silence',projectionAuthority=False)
         return dict(**d,**r,refHash=self.digest,rmsDb=20*math.log10(max(1e-9,rms)),
                     flux=flux,peakHz=peak,dspMs=(time.perf_counter()-start)*1000)

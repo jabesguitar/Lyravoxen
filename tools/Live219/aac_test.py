@@ -24,4 +24,4 @@ with tempfile.TemporaryDirectory() as folder:
         print('offset_ms',offset/48,'candidates',len(good),'of',len(data),'p95_s',np.percentile(errors,95) if errors else None)
         return len(good)
     assert measure(0)>=120
-    for offset in (2400,6000,9600):measure(offset)
+    for offset in (2400,6000,9600):assert measure(offset)>=120
