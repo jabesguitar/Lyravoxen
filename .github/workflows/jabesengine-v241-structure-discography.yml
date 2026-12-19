@@ -1,0 +1,31 @@
+name: V241 discography and optional SheetSage2 export adapter
+on:
+  push:
+    branches: [candidate/v241-structure-discography]
+    paths: ['.github/workflows/jabesengine-v241-structure-discography.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Test adapter and query one unresolved real link
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          d=tools/jabesengine/candidates
+          python "$d/test_v241_structure_discography.py" 2>&1 | tee evidence/tests.txt
+          python "$d/v241_discovery_enrichment.py" --video 4zIwbXuygkY --db "$RUNNER_TEMP/discovery.sqlite" | tee evidence/face-a-face.json
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V241-discovery-and-export-evidence
+          path: evidence/
