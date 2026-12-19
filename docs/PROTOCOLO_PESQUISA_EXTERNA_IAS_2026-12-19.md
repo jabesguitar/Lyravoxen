@@ -1,0 +1,11 @@
+# Protocolo de Pesquisa Externa de IAs (PPE-IA)
+Estado: ATIVO a partir de 19/12/2026, por autorização do operador.
+Escopo: laboratório LYRAVOXEN, branch lab/v126-engine-activation. Complementa proatividade, busca, economia, anti-erro, anti-estagnação, PSV e preservação; não substitui AGENTS.md nem critérios de certificação.
+## Disparo
+Quando houver lacuna de conhecimento especializada que impeça uma frente, duas tentativas equivalentes sem avanço, uma dependência externa ainda não resolvida ou necessidade de revisão científica independente, primeiro investigar código, evidências, documentação oficial, fontes abertas e ferramentas disponíveis. Se continuar existindo uma pergunta concreta e uma pesquisa externa tiver benefício marginal claro, solicitar apoio opcional ao operador, com um comando pronto, curto e dirigido à hipótese. Não pedir pesquisa genérica, repetida ou já respondida. Não depender da resposta para continuar as frentes independentes.
+## Economia e confidencialidade
+O operador utiliza planos gratuitos de outras IAs, exceto ChatGPT pago. Nunca exigir nova assinatura, chave, pagamento ou disponibilidade pessoal. Não enviar código privado, credenciais, dados da igreja, áudios ou letras protegidas a provedores externos. O operador pode recusar ou adiar sem suspender o trabalho possível.
+## Recepção e aplicação
+Identificar pareceres por arquivo, não inventar autoria. Triar novidade, evidência, segurança, licença, dependências, CPU/NoAVX, Windows 19045, viabilidade e redundância. Verificar fontes prioritárias. Tratar código externo como não confiável; testar em laboratório isolado, com negativos e referência independente, guardar resultados e diffs, integrar apenas o que passar. Não contar instalação, parecer ou CI como prova musical. Registrar contribuição e decisão na JABESMEMORY, inclusive descartes e pendências. Solicitar novas pesquisas somente quando houver benefício real.
+## Restrições preservadas
+YouTube original principal; Pedidos, Próxima música e Ao vivo; contingência offline e retorno com posição/volume/projeção; antecipação existente; sem contornar restrições de mídia. Certificação 5/9 não muda sem evidência independente. Nenhum gasto novo autorizado. Não prometer trabalho autônomo persistente sem executor comprovado.
