@@ -1,4 +1,4 @@
-name: V195 qualify external coding agent
+name: V196 qualify OpenCode V2 model discovery
 on:
   push:
     branches: [lab/v126-engine-activation]
@@ -33,9 +33,10 @@ jobs:
           safe_env=(env -i "PATH=$PATH" "HOME=$RUNNER_TEMP/agent-home" "CI=1" "TERM=dumb")
           model=opencode/deepseek-v4.1-flash-free
           "${safe_env[@]}" opencode --version | tee "$GITHUB_WORKSPACE/evidence/version.txt"
-          "${safe_env[@]}" timeout 60s opencode models opencode > "$GITHUB_WORKSPACE/evidence/models.txt" 2>&1 || true
-          if ! grep -Fxq "$model" "$GITHUB_WORKSPACE/evidence/models.txt"; then
+          "${safe_env[@]}" timeout 60s opencode models --standalone > "$GITHUB_WORKSPACE/evidence/models.txt" 2>&1 || true
+          if ! grep -Eq "^[[:space:]]*$model([[:space:]]|$)" "$GITHUB_WORKSPACE/evidence/models.txt"; then
             echo '{"state":"blocked_free_model_not_listed","productChanged":false}' > "$GITHUB_WORKSPACE/evidence/result.json"
+            cat "$GITHUB_WORKSPACE/evidence/result.json"
             exit 0
           fi
           set +e
@@ -69,6 +70,6 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V195-agent-qualification
+          name: V196-agent-qualification
           path: evidence/
           if-no-files-found: warn
