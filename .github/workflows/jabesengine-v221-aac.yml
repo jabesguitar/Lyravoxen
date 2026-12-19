@@ -1,0 +1,48 @@
+name: V221 independent original clip AAC phase control
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v221-aac.yml']
+permissions:
+  contents: read
+jobs:
+  aac:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dd01904ef1ae9e7e0cc1a7aa73f4741402b361b4
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Verify encoder and run exact phase controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+          ffmpeg -version > evidence/ffmpeg.txt
+          cp tools/jabesengine/candidates/{v214_causal_feature_clock,v216_causal_audio_cache,v217_context_clock}.py tools/Live219/
+          cd tools/Live219
+          python -m pip install -r requirements.txt
+          python -m pip check
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('aac_test.py')
+          s=p.read_text()
+          anchor='        return len(good)'
+          assert s.count(anchor)==1
+          p.write_text(s.replace(anchor,'        assert errors and np.percentile(errors,95)<=.250001\n'+anchor))
+          PY
+          python aac_test.py 2>&1 | tee ../../evidence/v221-aac.txt
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V221-aac-evidence
+          path: evidence/
+          if-no-files-found: warn
