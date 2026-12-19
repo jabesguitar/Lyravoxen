@@ -5,6 +5,7 @@ No media extraction, lyrics payload, automatic plan or projection authority.
 import argparse,json,sqlite3,hashlib,time,os
 from v238_gospel_discovery import Network,video_id
 from v246_adaptive_search import discover
+from v248_visual_supervisor import coordinate,Binding
 SCHEMA="lyravoxen-discovery-v247"
 def validate(a,v):
     if not isinstance(a,dict) or a.get("schema")!=SCHEMA or a.get("playback_id")!=v or a.get("composition_id") is not None or a.get("plan") is not None or a.get("projection_authority") is not False:raise ValueError("scope")
@@ -44,6 +45,7 @@ def run(value,net,cache,key=None):
     a=cache.get(v,mode)
     if a is not None:
         a["cache_hit"]=True;a["requests"]=0
+        a["agent_coordination"]=coordinate(Binding(v,"discovery_only","unbound"),discovery=a)
         return a
     a=discover(v,net,key);a["schema"]=SCHEMA;a["cache_hit"]=False
     # No evidence of absence is manufactured from a title or an empty search.
@@ -55,6 +57,7 @@ def run(value,net,cache,key=None):
             k=item.get(identity)
             if k is not None and k not in seen:seen.add(k);kept.append(item)
         a[field]=kept[:40]
+    a["agent_coordination"]=coordinate(Binding(v,"discovery_only","unbound"),discovery=a)
     validate(a,v);cache.put(v,mode,a)
     return a
 def main():

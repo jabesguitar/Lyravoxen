@@ -46,6 +46,17 @@ internal static class GospelDiscoveryProcess
                    agent.GetProperty("planned_queries").GetArrayLength()>32)return Fail(id,"adaptive_scope");
                 var obs=r.GetProperty("observation_status");
                 if(new[]{"visual","voice","melody"}.Any(k=>S(obs,k)!="unknown")||S(obs,"timing")!="unverified")return Fail(id,"unqualified_observation");
+                if(r.TryGetProperty("agent_coordination",out var coord)){
+                    var binding=coord.GetProperty("binding");
+                    if(S(coord,"schema")!="lyravoxen-supervisor-v248"||S(binding,"recording")!=id||
+                       coord.GetProperty("projection_authority").ValueKind!=JsonValueKind.False||
+                       coord.GetProperty("plan").ValueKind!=JsonValueKind.Null||
+                       coord.GetProperty("visual_candidate").ValueKind!=JsonValueKind.Null||
+                       S(coord,"primary_route")!="qualify_missing_signals")return Fail(id,"coordination_scope");
+                    var agents=coord.GetProperty("agents");
+                    if(agents.GetArrayLength()>12)return Fail(id,"agent_inventory");
+                    output.Add(new("agent_coordination","Próximas análises",Bound(string.Join(", ",agents.EnumerateArray().Select(x=>x.GetString())))));
+                }
                 var tracks=new Dictionary<int,(int Album,bool Playback,string Title)>();
                 var inventory=r.GetProperty("discography_candidates");
                 if(inventory.GetArrayLength()>40)return Fail(id,"discography_inventory");
@@ -75,7 +86,7 @@ internal static class GospelDiscoveryProcess
             return new(true,Bound(S(r,"hymnal_status")),id,output.AsReadOnly(),r.GetProperty("cache_hit").GetBoolean(),count);
         }catch(Exception ex) when(ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException or ArgumentException){return Fail(id,"invalid_response");}
     }
-    static async Task<string> Bounded(StreamReader reader,int max,CancellationToken ct){
+    internal static async Task<string> Bounded(StreamReader reader,int max,CancellationToken ct){
         var buf=new char[4096];var s=new System.Text.StringBuilder();
         while(true){int n=await reader.ReadAsync(buf.AsMemory(),ct);if(n==0)return s.ToString();if(s.Length+n>max)throw new InvalidDataException("output limit");s.Append(buf,0,n);}
     }
