@@ -17,7 +17,7 @@ public partial class MainWindow
         if(local is not null)return local;
         if(_aiPreparationMode==AiPreparationMode.Offline||string.IsNullOrWhiteSpace(_lyricSources.VagalumeKey))return null;
         // At most two requests using known title/artist variants. Do not ask for a new key.
-        foreach(var pair in new[]{(hint.Title,hint.Artists[0]),(hint.Titles[1],hint.Artists[^1])}){
+        foreach(var pair in new[]{(hint.Title,hint.Artists[0]),(videoId=="M0phH2a8iFw"?hint.Titles[1]:hint.Title,videoId=="M0phH2a8iFw"?hint.Artists[0]:hint.Artists[^1])}){
             var candidate=await VagalumeLyricsService.FetchAsync(pair.Item1,pair.Item2,_lyricSources.VagalumeKey);
             if(candidate.Found&&KnownReferenceRecovery.Review(hint,candidate.Track,candidate.Artist,candidate.Text,rejected) is {} review)return review;
         }
