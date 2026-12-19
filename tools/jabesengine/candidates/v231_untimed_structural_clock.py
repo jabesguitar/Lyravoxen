@@ -115,7 +115,7 @@ class OffsetShadow:
             raise ValueError("anchors")
         ref=features(reference_features,1320)
         if len(ref)<32 or self.anchors[-1][0]>(len(ref)-1)*HOP:raise ValueError("reference clock")
-        if np.any(np.linalg.norm(ref,axis=1)<.99):raise ValueError("silent reference")
+        if np.count_nonzero(np.linalg.norm(ref,axis=1)>=.99)<32:raise ValueError("insufficient reference signal")
         self.clock=ContextClock(ref,binding.session,binding.recording,16)
         self.seq=-1;self.last=None;self.samples=[]
     def reset(self):
