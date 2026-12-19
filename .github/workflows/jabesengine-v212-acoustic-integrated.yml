@@ -1,4 +1,4 @@
-name: V212 integrate tonal acoustic shadow process in full diagnostic app
+name: V213 fix test variable scope for integrated tonal candidate
 on:
   push:
     branches: [lab/v126-engine-activation]
@@ -2137,9 +2137,9 @@ jobs:
                       {
                           string mf=Path.Combine(tonalRoot,label+".json");
                           using var m=JsonDocument.Parse(File.ReadAllText(mf));
-                          using var truth=JsonDocument.Parse(File.ReadAllText(Path.Combine(tonalRoot,label+"-truth.json")));
+                          using var tonalCaseTruth=JsonDocument.Parse(File.ReadAllText(Path.Combine(tonalRoot,label+"-truth.json")));
                           var pair=m.RootElement.GetProperty("pairs")[0];var a=pair.GetProperty("reference");var b=pair.GetProperty("target");
-                          var binding=Activator.CreateInstance(bindingType,label,FieldStr(a,"video_id"),FieldStr(b,"video_id"),tamper?new string('0',64):FieldStr(b,"sha256"),FieldStr(a,"annotations_sha256"),truth.RootElement.GetProperty("duration").GetDouble())!;
+                          var binding=Activator.CreateInstance(bindingType,label,FieldStr(a,"video_id"),FieldStr(b,"video_id"),tamper?new string('0',64):FieldStr(b,"sha256"),FieldStr(a,"annotations_sha256"),tonalCaseTruth.RootElement.GetProperty("duration").GetDouble())!;
                           var task=(Task)FieldCall(tonalType,"RunAsync",fieldApp,mf,tonalEvidence,binding,CancellationToken.None)!;
                           task.GetAwaiter().GetResult();return FieldProp(task,"Result");
                       }
@@ -2148,9 +2148,9 @@ jobs:
                       Check("tonal_all_seven_proposed",(int)FieldProp(tonalPositive,"Proposed")==7&&(int)FieldProp(tonalPositive,"Total")==7);
                       if((bool)FieldProp(tonalPositive,"Ready")){
                           using var evidence=JsonDocument.Parse(File.ReadAllText((string)FieldProp(tonalPositive,"EvidencePath")));
-                          using var truth=JsonDocument.Parse(File.ReadAllText(Path.Combine(tonalRoot,"delay-truth.json")));
+                          using var tonalDelayTruth=JsonDocument.Parse(File.ReadAllText(Path.Combine(tonalRoot,"delay-truth.json")));
                           var times=evidence.RootElement.GetProperty("rows").EnumerateArray().Select(r=>r.GetProperty("proposed_start").GetDouble()).ToArray();
-                          var expected=truth.RootElement.GetProperty("expected").EnumerateArray().Select(x=>x.GetDouble()).ToArray();
+                          var expected=tonalDelayTruth.RootElement.GetProperty("expected").EnumerateArray().Select(x=>x.GetDouble()).ToArray();
                           Check("tonal_seven_within_100ms",times.Length==expected.Length&&times.Zip(expected,(a,b)=>Math.Abs(a-b)<=.1).All(x=>x));
                           Check("tonal_shadow_no_authority",!evidence.RootElement.GetProperty("automatic_projection").GetBoolean()&&!evidence.RootElement.GetProperty("eligible_for_existing_review_bridge").GetBoolean());
                           File.Copy((string)FieldProp(tonalPositive,"EvidencePath"),"evidence/v212-tonal-positive.json",true);
@@ -2213,7 +2213,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V212-build-evidence-${{ matrix.os }}
+          name: V213-build-evidence-${{ matrix.os }}
           path: |
             evidence/*.png
             evidence/v180.json
@@ -2232,7 +2232,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V212-DIAGNOSTIC-NOT-FOR-PRODUCTION
+          name: V213-DIAGNOSTIC-NOT-FOR-PRODUCTION
           path: artifacts/field-distribution/
           retention-days: 3
           if-no-files-found: error
