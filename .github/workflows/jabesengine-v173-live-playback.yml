@@ -1,4 +1,4 @@
-name: V173B real Windows playback and projection preview
+name: V173C real Windows playback and projection preview
 on:
   push:
     branches: [lab/v126-engine-activation]
@@ -111,10 +111,20 @@ jobs:
                       var tab=Find("OfflineLibraryTab")??throw new Exception("Library tab missing");
                       tab.AsTabItem().Select();
                       AutomationElement? item=null;
-                      if(!Until(()=>{var list=Find("LibrarySongList");item=list?.FindFirstDescendant(cf=>cf.ByName(title).And(cf.ByControlType(FlaUI.Core.Definitions.ControlType.ListItem)));return item!=null;},10000))throw new Exception("Song not found: "+title);
-                      item!.Patterns.SelectionItem.Pattern.Select();
+                      int index=title==Exact?0:1;
+                      if(!Until(()=>{
+                          var list=Find("LibrarySongList");
+                          if(list==null)return false;
+                          var items=list.FindAllDescendants(cf=>cf.ByControlType(FlaUI.Core.Definitions.ControlType.ListItem));
+                          if(items.Length!=2)return false;
+                          item=items[index];
+                          Console.WriteLine("V173_LIST "+string.Join(" | ",items.Select(x=>x.Name+" "+x.BoundingRectangle)));
+                          return item.BoundingRectangle.Width>0&&item.BoundingRectangle.Height>0;
+                      },10000))throw new Exception("Two expected list items not found: "+title);
+                      item!.Click();
                       if(!Until(()=>Find("EngineSyncTab")!=null,10000))throw new Exception("Live tab not selected");
                       Find("EngineSyncTab")!.AsTabItem().Select();
+                      if(!Until(()=>Logs().Contains("Solicitada reprodução offline: Controle V173")&&Text("EngineLoadState").Contains("player pronto"),12000))throw new Exception("Selected recording did not open: "+title);
                   }
                   int CountCues(string title){
                       using var f=new FileStream(Path.Combine(Data,"library.json"),FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete);
