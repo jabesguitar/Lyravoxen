@@ -1,0 +1,69 @@
+{
+  "schema": "lyravoxen-reference-discovery-v1",
+  "purpose": "Human review of composition candidates; not recording or cue authority",
+  "verifiedDate": "2026-12-19",
+  "automaticProjection": false,
+  "records": [
+    {
+      "targetVideoId": "M0phH2a8iFw",
+      "title": "Chuva de Verão",
+      "composer": "Cícero Nogueira",
+      "status": "composition_reference_candidate",
+      "references": [
+        {
+          "url": "https://www.youtube.com/watch?v=VCYKcIphGb4",
+          "kind": "official_artist_video",
+          "title": "Chuva de Verão",
+          "published": "2025-08-20",
+          "notes": "Official artist channel description identifies composer and provides lyric text; arrangement Joás Santos, not demonstrated equivalent to target playback."
+        },
+        {
+          "url": "https://www.vagalume.com.br/cicero-nogueira/chuva-de-verao.html",
+          "kind": "catalogue_metadata",
+          "notes": "Lists composer José Cícero Gomes Nogueira and ECAD work 22166368; text variations exist."
+        },
+        {
+          "url": "https://www.cifraclub.com.br/cicero-nogueira/chuvas-de-verao/letra/",
+          "kind": "title_variant",
+          "notes": "Plural title variant Chuvas de Verão."
+        }
+      ],
+      "recordingIdentityVerified": false,
+      "lyricsImported": false,
+      "timingVerified": false
+    },
+    {
+      "targetVideoId": "4zIwbXuygkY",
+      "title": "Face a Face",
+      "artist": "Coral Orlando V.N.",
+      "status": "composition_reference_candidate",
+      "hymnal": {
+        "name": "Harpa Cristã",
+        "number": 118
+      },
+      "references": [
+        {
+          "url": "https://www.youtube.com/watch?v=safY_Kko1tY",
+          "kind": "distributed_recording",
+          "notes": "Coral Orlando V.N., José T. de Lima, Orlando V.N., Harpa de Ouro - Louvor Tradicional Vol.12; target version not verified."
+        },
+        {
+          "url": "https://audiomack.com/coral-orlando-vn/song/face-a-face-playback-1903315",
+          "kind": "playback_metadata"
+        },
+        {
+          "url": "https://harpacrista.digital/hinos/118-face-a-face",
+          "kind": "hymnal_identity"
+        },
+        {
+          "url": "https://www.cifraclub.com.br/harpa-crista/face-face/letra/",
+          "kind": "composition_crosscheck",
+          "notes": "Credits Orlando and José T. de Lima; hymn 118."
+        }
+      ],
+      "recordingIdentityVerified": false,
+      "lyricsImported": false,
+      "timingVerified": false
+    }
+  ]
+}
