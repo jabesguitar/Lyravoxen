@@ -1,0 +1,29 @@
+name: V226 field receipt completeness audit
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v226-field-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Validate complete and missing frame cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python tools/jabesengine/candidates/v226_field_receipt_audit.py --selftest | tee evidence/field-audit.json
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V226-field-audit
+          path: evidence/
