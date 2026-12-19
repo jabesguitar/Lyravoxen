@@ -1,0 +1,36 @@
+name: V203 tonal normalization and hard-negative validation
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v203-tonal.yml','tools/jabesengine/candidates/v203_tonal_clock_alignment.py']
+permissions:
+  contents: read
+jobs:
+  acoustic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+      NUMBA_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install verified V202 dependency set
+        run: |
+          mkdir -p evidence
+          python -m pip install 'synctoolbox==1.4.2' 'mir_eval==0.8.2' 'numpy==2.4.6' 'scipy==1.17.1' 'numba==0.65.1' 'librosa==0.11.0'
+          python -m pip check
+          python -m pip freeze > evidence/dependencies.txt
+      - name: Execute shadow candidate on two generated sequences
+        run: python tools/jabesengine/candidates/v203_tonal_clock_alignment.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V203-tonal-alignment
+          path: evidence/
+          if-no-files-found: warn
