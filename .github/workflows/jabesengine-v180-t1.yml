@@ -1,4 +1,4 @@
-name: V180 - T1 catalogue identity and consolidated motor panel
+name: V180B - T1 catalogue identity and consolidated motor panel
 on:
   push:
     branches: [lab/v126-engine-activation]
@@ -1009,18 +1009,15 @@ jobs:
                   if (_holyricsEnabled && _holyrics.IsConfigured) _ = CloseHolyricsQuickPresentationAsync();
           '@
           Swap 'src/Lyravoxen.Desktop/MainWindow.xaml.cs' $old $new
-          $old=@'
-                <Button x:Name="GeminiLiveSyncButton" AutomationProperties.AutomationId="GeminiLiveSyncButton" AutomationProperties.Name="IA musical" Width="38" Height="38" MinWidth="38" MinHeight="38" Padding="0" Click="OpenMusicalAiMenu_Click" ToolTip="IA musical: abrir ações e consultar estado" Background="{DynamicResource Brush_087F9E}">
-                 <Button.Template><ControlTemplate TargetType="{x:Type Button}"><Border x:Name="AiButtonBorder" CornerRadius="19" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Brush_00D9F5}" BorderThickness="1"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="AiButtonBorder" Property="Opacity" Value="0.85"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="AiButtonBorder" Property="BorderBrush" Value="White"/><Setter TargetName="AiButtonBorder" Property="BorderThickness" Value="2"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template>
-                 <Button.ContextMenu><ContextMenu><MenuItem Header="Abrir Assistente IA" Click="OpenAiQuickPanel_Click"/><MenuItem Header="Sincronizar música atual" Click="GeminiLiveSync_Click"/><MenuItem Header="Configuração e teste do Gemini" Click="GeminiSettings_Click"/><MenuItem Header="Atualizações de tecnologias" Click="OpenEngineUpdates_Click"/><MenuItem Header="Revisar correções de tempo" Click="ReviewSavedTimelineRepair_Click"/><MenuItem Header="Suspender / liberar letra desta gravação" Click="RecordingLyricsHold_Click"/></ContextMenu></Button.ContextMenu>
-                 <Grid Width="36" Height="36"><ProgressBar x:Name="GeminiProgressBar" Width="32" Height="32" Margin="0" HorizontalAlignment="Center" IsHitTestVisible="False" Minimum="0" Maximum="100" IsIndeterminate="True" Visibility="Hidden" VerticalAlignment="Center" AutomationProperties.Name="IA trabalhando">
-                   <ProgressBar.Template><ControlTemplate TargetType="{x:Type ProgressBar}">
-                    <Viewbox Stretch="Uniform"><Grid Width="20" Height="20"><Ellipse Stroke="{DynamicResource Brush_245B88}" StrokeThickness="2" Margin="2"/><Path x:Name="SpinnerArc" Stroke="{DynamicResource Brush_00D9F5}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 10,2 A 8,8 0 0 1 18,10" RenderTransformOrigin="0.5,0.5"><Path.RenderTransform><RotateTransform/></Path.RenderTransform></Path></Grid></Viewbox>
-                    <ControlTemplate.Triggers><Trigger Property="IsVisible" Value="True"><Trigger.EnterActions><BeginStoryboard x:Name="Spin"><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetName="SpinnerArc" Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:1"/></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><StopStoryboard BeginStoryboardName="Spin"/></Trigger.ExitActions></Trigger></ControlTemplate.Triggers>
-                   </ControlTemplate></ProgressBar.Template>
-                  </ProgressBar><TextBlock Text="IA" FontSize="12" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/><TextBlock x:Name="GeminiProgressText" Visibility="Collapsed"/></Grid></Button>
-          '@
-          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old ''
+          # Prior palette/layout overlays modify the legacy button markup. Locate only its unique legacy automation ID.
+          $xaml="$src/MainWindow.xaml"
+          $markup=[IO.File]::ReadAllText((Join-Path $PWD $xaml))
+          $pattern='(?s)<Button\s+x:Name="GeminiLiveSyncButton"\s+AutomationProperties.AutomationId="GeminiLiveSyncButton".*?</Grid>\s*</Button>'
+          $matches=[regex]::Matches($markup,$pattern)
+          if($matches.Count -ne 1){throw "Legacy round IA control match count: $($matches.Count)"}
+          $markup=$markup.Remove($matches[0].Index,$matches[0].Length)
+          [IO.File]::WriteAllText((Join-Path $PWD $xaml),$markup)
+          Write-Host 'V180B old round control removed by unique automation ID'
           $old=@'
                   GeminiProgressText.Visibility = Visibility.Collapsed;
                   // Queued means waiting, not processing.
@@ -1088,7 +1085,9 @@ jobs:
                   var checks=new Dictionary<string,bool>();string? error=null;
                   void Check(string n,bool ok){checks.Add(n,ok);Console.WriteLine("T1_CASE "+n+" "+ok);}
                   try{
-                      var dll=Path.Combine(app,"Lyravoxen.dll");var assembly=Assembly.LoadFrom(dll);
+                      var dll=Path.Combine(app,"Lyravoxen.dll");
+                      System.Runtime.Loader.AssemblyLoadContext.Default.Resolving+=(ctx,name)=>{var path=Path.Combine(app,name.Name+".dll");return File.Exists(path)?ctx.LoadFromAssemblyPath(path):null;};
+                      var assembly=Assembly.LoadFrom(dll);
                       var service=assembly.GetType("Lyravoxen.Services.LyricsPreviewService",true)!;
                       var pick=service.GetMethod("Pick",BindingFlags.Public|BindingFlags.Static)!;
                       object Pick(string title,string channel,params object[] items){
@@ -1149,7 +1148,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V180-T1-panel-evidence
+          name: V180B-T1-panel-evidence
           path: |
             evidence/*.png
             evidence/v180.json
