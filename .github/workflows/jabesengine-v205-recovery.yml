@@ -1,0 +1,167 @@
+name: V205 local recovery without global match promotion
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v205-recovery.yml']
+permissions:
+  contents: read
+jobs:
+  structural:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+      NUMBA_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Use qualified V203 environment
+        run: |
+          mkdir -p evidence
+          python -m pip install 'synctoolbox==1.4.2' 'mir_eval==0.8.2' 'numpy==2.4.6' 'scipy==1.17.1' 'numba==0.65.1' 'librosa==0.11.0'
+          python -m pip check
+          python -m pip freeze > evidence/dependencies.txt
+      - name: Compare V204 rejection with independent local recovery
+        shell: bash
+        run: |
+          cat > tools/jabesengine/candidates/v205_structural_experiment.py <<'PY'
+          import json, numpy as np
+          from v203_tonal_clock_alignment import compare, extract, signal, SR, FR
+          # Only adds a rejection guard; never promotes a rejected global match.
+          # For each proposed anchor compare a 2-second harmonic context at
+          # candidate position with alternative positions across the entire target.
+          def guarded(ref,target,anchors,base):
+              if not base['proposals']:
+                  return [None]*len(anchors), []
+              c1,_=extract(ref); c2,_=extract(target)
+              c2=np.roll(c2,base['rotation'],axis=0)
+              out=[]; audit=[]
+              offsets=np.arange(-50,51,5)
+              for anchor,p in zip(anchors,base['proposals']):
+                  ri=np.rint(anchor*FR+offsets).astype(int)
+                  if ri.min()<0 or ri.max()>=c1.shape[1]:
+                      out.append(None);audit.append({'reason':'reference_boundary'});continue
+                  q=c1[:,ri]
+                  centers=np.arange(0,c2.shape[1],5)
+                  best=np.full(centers.shape,-1.,dtype=float)
+                  for rate in (.85,.9,.95,1.,1.05,1.1,1.15):
+                      ti=np.rint(centers[:,None]+offsets[None,:]*rate).astype(int)
+                      valid=(ti[:,0]>=0)&(ti[:,-1]<c2.shape[1])
+                      idx=ti[valid]
+                      if len(idx):
+                          sims=np.sum(c2[:,idx]*q[:,None,:],axis=0)
+                          best[valid]=np.maximum(best[valid],np.mean(sims,axis=1))
+                  near=np.abs(centers/FR-p)<=.20
+                  other=np.abs(centers/FR-p)>=.75
+                  local=float(np.max(best[near])) if np.any(near) else -1.
+                  alternative=float(np.max(best[other])) if np.any(other) else -1.
+                  # Fixed developmental guard. Not a formal acceptance threshold.
+                  accept=local>=.85 and local-alternative>=.035
+                  out.append(float(p) if accept else None)
+                  audit.append(dict(proposed=float(p),local=local,alternative=alternative,accepted=bool(accept)))
+              return out,audit
+          # Recover only when global comparison abstained; require unique local evidence,
+          # shared rotation and monotonic agreement across at least four anchors.
+          def recover(ref,target,anchors):
+              r=extract(ref); t=extract(target)
+              if r is None or t is None:return [None]*len(anchors)
+              c1,_=r;c2,_=t
+              offsets=np.arange(-50,51,5)
+              centers=np.arange(0,c2.shape[1],2)
+              hypotheses=[]
+              for shift in range(12):
+                  c=np.roll(c2,shift,axis=0)
+                  result=[]
+                  for anchor in anchors:
+                      ri=np.rint(anchor*FR+offsets).astype(int)
+                      if ri.min()<0 or ri.max()>=c1.shape[1]:
+                          result.append(None);continue
+                      q=c1[:,ri]
+                      best=np.full(centers.shape,-1.)
+                      for rate in (.85,.9,.95,1.,1.05,1.1,1.15):
+                          ti=np.rint(centers[:,None]+offsets[None,:]*rate).astype(int)
+                          valid=(ti[:,0]>=0)&(ti[:,-1]<c.shape[1])
+                          idx=ti[valid]
+                          if len(idx):best[valid]=np.maximum(best[valid],np.mean(np.sum(c[:,idx]*q[:,None,:],axis=0),axis=1))
+                      k=int(np.argmax(best))
+                      other=np.abs(centers-centers[k])>=.75*FR
+                      alt=float(np.max(best[other])) if np.any(other) else -1.
+                      result.append((float(centers[k]/FR),float(best[k])) if best[k]>=.90 and best[k]-alt>=.035 else None)
+                  present=[(i,z) for i,z in enumerate(result) if z is not None]
+                  if len(present)<4:continue
+                  if any(b[1][0]<=a[1][0] for a,b in zip(present,present[1:])):continue
+                  slopes=[(b[1][0]-a[1][0])/(anchors[b[0]]-anchors[a[0]]) for a,b in zip(present,present[1:])]
+                  if any(v<.70 or v>1.40 for v in slopes):continue
+                  hypotheses.append((len(present),float(np.mean([z[1] for _,z in present])),result))
+              if not hypotheses:return [None]*len(anchors)
+              hypotheses.sort(key=lambda h:(h[0],h[1]),reverse=True)
+              n,score,result=hypotheses[0]
+              if len(hypotheses)>1 and hypotheses[1][0]==n and score-hypotheses[1][1]<.03:return [None]*len(anchors)
+              return [z[0] if z else None for z in result]
+          def evaluate(pred,truth):
+              correct=wrong=missed=0; errors=[]
+              for p,t in zip(pred,truth):
+                  if p is None:
+                      missed+=t is not None
+                  elif t is None:
+                      wrong+=1
+                  else:
+                      e=abs(p-t)*1000
+                      if e<=100:correct+=1;errors.append(e)
+                      else:wrong+=1
+              return dict(correct=int(correct),wrong=int(wrong),missed=int(missed),negativeAnchors=sum(t is None for t in truth),p95CorrectMs=float(np.percentile(errors,95)) if errors else None)
+          def cases(seed):
+              ref,bounds,chunks=signal(seed)
+              ix=[4,9,14,19,24,29,33]
+              anchors=bounds[ix]
+              # A construction oracle defines exact event positions or absence.
+              def from_sequence(seq):
+                  x=[]; at={}; n=0
+                  for k,z in seq:
+                      if k is not None:at.setdefault(k,[]).append(n/SR)
+                      x.append(z);n+=len(z)
+                  truth=[at[k][0] if len(at.get(k,[]))==1 else None for k in ix]
+                  return np.concatenate(x),truth
+              seq=list(enumerate(chunks))
+              tests=[('unaltered',seq),
+                     ('insert_unrelated',seq[:16]+[(None,np.concatenate(signal(seed+1001)[2][:4]))]+seq[16:]),
+                     ('cut_phrase',seq[:12]+seq[17:]),
+                     ('replace_phrase',seq[:12]+[(None,z) for z in signal(seed+2001)[2][12:17]]+seq[17:]),
+                     ('repeated_section',seq[:20]+seq[12:20]+seq[20:]),
+                     ('duplicate_recording',seq+seq),
+                     ('unrelated',[(None,z) for z in signal(seed+4981)[2]]),
+                     ('shuffled',[(None,chunks[k]) for k in np.random.default_rng(seed+83).permutation(len(chunks))])]
+              for name,s in tests:
+                  y,truth=from_sequence(s)
+                  yield name,ref,y,anchors,truth
+          rows=[]
+          for seed in (1503,2027,3331):
+              for label,ref,y,anchors,truth in cases(seed):
+                  base=compare(ref,y,anchors)
+                  raw=base['proposals'] if base['proposals'] else [None]*len(anchors)
+                  new,audit=guarded(ref,y,anchors,base)
+                  recovered=recover(ref,y,anchors) if not base['proposals'] else new
+                  row=dict(seed=seed,case=label,baseline=evaluate(raw,truth),guard=evaluate(new,truth),recovery=evaluate(recovered,truth),truth=truth,baseProposals=raw,guardProposals=new,recoveredProposals=recovered,localEvidence=audit)
+                  rows.append(row)
+                  print('V205_CASE '+json.dumps(row,allow_nan=False),flush=True)
+          report=dict(synthetic=True,realSong=False,projectionAuthority=False,rows=rows,
+                      baselineWrong=sum(r['baseline']['wrong'] for r in rows),
+                      guardedWrong=sum(r['guard']['wrong'] for r in rows),
+                      baselineCorrect=sum(r['baseline']['correct'] for r in rows),
+                      guardedCorrect=sum(r['guard']['correct'] for r in rows),recoveryCorrect=sum(r['recovery']['correct'] for r in rows),recoveryWrong=sum(r['recovery']['wrong'] for r in rows))
+          print('V205_RESULT '+json.dumps(report,allow_nan=False),flush=True)
+          with open('evidence/structure.json','w') as f:json.dump(report,f,indent=2,allow_nan=False)
+          raise SystemExit(int(report['recoveryWrong']>report['guardedWrong']))
+          PY
+          python tools/jabesengine/candidates/v205_structural_experiment.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V205-structural-evidence
+          path: evidence/
+          if-no-files-found: warn
