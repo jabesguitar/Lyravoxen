@@ -1,0 +1,31 @@
+name: V231 untimed structural clock laboratory
+on:
+  push:
+    branches: [candidate/v231-untimed-structural-clock]
+    paths: ['.github/workflows/jabesengine-v231-untimed-structural.yml','tools/jabesengine/candidates/v231_untimed_structural_clock.py','tools/jabesengine/candidates/test_v231_untimed_structural_clock.py']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==1.26.4
+      - name: Compile and verify new isolated clock
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python -m py_compile tools/jabesengine/candidates/v231_untimed_structural_clock.py
+          OPENBLAS_NUM_THREADS=1 python tools/jabesengine/candidates/test_v231_untimed_structural_clock.py 2>&1 | tee evidence/v231.txt
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V231-structural-lab-evidence
+          path: evidence/
