@@ -1,0 +1,72 @@
+name: V209 real Brazilian vocal-instrumental pilot from public domain catalogue
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v209-real-pilot.yml']
+permissions:
+  contents: read
+jobs:
+  real-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+      NUMBA_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Fetch only two identified public domain catalogue files
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import hashlib,urllib.request,pathlib,json
+          entries=[
+          ('coral','https://upload.wikimedia.org/wikipedia/commons/e/ee/Hino-Nacional-Brasil-coral-mec.ogg','2c833a237214afa98c09c244dc6715b88feb70f7',3326497,'https://commons.wikimedia.org/wiki/File:Hino-Nacional-Brasil-coral-mec.ogg'),
+          ('instrumental','https://upload.wikimedia.org/wikipedia/commons/0/0d/Hino-Nacional-Brasil-instrumental-mec.ogg','61f67b1f444a46e3dac05a22b5f4ababe2f67a5a',9466396,'https://commons.wikimedia.org/wiki/File:Hino-Nacional-Brasil-instrumental-mec.ogg')]
+          receipt=[]
+          for name,url,sha,size,source in entries:
+              req=urllib.request.Request(url,headers={'User-Agent':'LYRAVOXEN-research-pilot/1.0 (internal acoustic validation; GitHub Actions)'})
+              with urllib.request.urlopen(req,timeout=45) as res:
+                  if not res.geturl().startswith('https://upload.wikimedia.org/'):raise RuntimeError('unexpected host')
+                  data=res.read(size+1)
+              if len(data)!=size or hashlib.sha1(data).hexdigest()!=sha or not data.startswith(b'OggS'):raise RuntimeError('file identity mismatch')
+              pathlib.Path(name+'.ogg').write_bytes(data)
+              receipt.append(dict(role=name,source=source,recordingAttribution='Ministério da Educação, Brasil',declaredStatus='Public domain per Commons file description',sha1=sha,sha256=hashlib.sha256(data).hexdigest(),bytes=size))
+          pathlib.Path('evidence/provenance.json').write_text(json.dumps(receipt,indent=2))
+          PY
+      - name: Install prior qualified acoustic environment
+        run: |
+          python -m pip install 'synctoolbox==1.4.2' 'mir_eval==0.8.2' 'numpy==2.4.6' 'scipy==1.17.1' 'numba==0.65.1' 'librosa==0.11.0'
+          python -m pip check
+          python -m pip freeze > evidence/dependencies.txt
+      - name: Evaluate real audio without fabricated phrase truth
+        run: |
+          PYTHONPATH=tools/jabesengine/candidates python - <<'PY'
+          import json,time,numpy as np,librosa
+          from v203_tonal_clock_alignment import compare,SR
+          a,_=librosa.load('coral.ogg',sr=SR,mono=True)
+          b,_=librosa.load('instrumental.ogg',sr=SR,mono=True)
+          # Arbitrary sampling times, NOT human lyric boundaries.
+          anchors=np.arange(10.,min(len(a)/SR,len(b)/SR)-10.,10.)
+          start=time.perf_counter()
+          forward=compare(a,b,anchors)
+          reverse=compare(b,a,anchors)
+          report=dict(realAudio=True,source='MEC national anthem recordings',sameCompositionAccordingToCatalogue=True,
+                      independentHumanTruth=False,certificationPairs=0,projectionAuthority=False,
+                      timingAccuracyMs=None,arbitrarySampleTimes=anchors.tolist(),
+                      durationCoral=len(a)/SR,durationInstrumental=len(b)/SR,
+                      forward=forward,reverse=reverse,elapsedSeconds=time.perf_counter()-start)
+          print('V209_PILOT '+json.dumps(report,allow_nan=False),flush=True)
+          with open('evidence/pilot.json','w') as f:json.dump(report,f,indent=2,allow_nan=False)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V209-pilot-metrics-only
+          path: evidence/
+          if-no-files-found: warn
