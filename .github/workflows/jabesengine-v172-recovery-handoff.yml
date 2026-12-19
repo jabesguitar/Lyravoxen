@@ -1,0 +1,117 @@
+name: V172 A2-A3 - exact profile recovery and cue handoff
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v172-recovery-handoff.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  proof:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50437513627
+          artifact-ids: 17288254483
+          path: app
+      - name: Real packaged lookup, retry, profile validation and handoff
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $test='tests/Lyravoxen.DesktopUiSmokeTests'
+          $p="$test/Program.cs";$s=Get-Content $p -Raw
+          $a='if (args.Length == 1 && args[0] == "--projection-evidence-selftest")'
+          if(!$s.Contains($a)){throw 'Harness anchor absent'}
+          $s=$s.Replace($a,'if (args.Length == 3 && args[0] == "--v172") return await V172.Run(args[1],args[2]);'+[Environment]::NewLine+$a)
+          Set-Content $p $s -Encoding utf8
+          @'
+          using System.Reflection;
+          using System.Collections;
+          using System.Text.Json;
+          using System.Security.Cryptography;
+          internal static class V172
+          {
+              static Assembly A=null!;
+              const BindingFlags F=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static;
+              static Type T(string n)=>A.GetType("Lyravoxen."+n,true)!;
+              static object? Call(string t,string m,params object?[] a)=>T(t).GetMethods(F).Single(x=>x.Name==m&&x.GetParameters().Length==a.Length).Invoke(null,a);
+              static async Task<object?> Await(object? o){var t=(Task)o!;await t;return t.GetType().GetProperty("Result")?.GetValue(t);}
+              static object Make(object o)=>JsonSerializer.Deserialize(JsonSerializer.Serialize(o),T("Models.SyncProfile"))!;
+              static string Hash(string p)=>Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(p)));
+              internal static async Task<int> Run(string app,string output)
+              {
+                  var dll=Path.Combine(Path.GetFullPath(app),"Lyravoxen.dll");
+                  A=Assembly.LoadFrom(dll);
+                  Directory.CreateDirectory(output);
+                  var dir=Path.Combine(Path.GetFullPath(output),"isolated-"+Guid.NewGuid().ToString("N"));
+                  Directory.CreateDirectory(dir);
+                  var checks=new Dictionary<string,bool>();
+                  void Check(string name,bool ok){checks.Add(name,ok);Console.WriteLine("V172_CASE "+name+" "+ok);}
+                  var gateType=T("Services.ValidatedProfileProbeGate");
+                  var gate=Activator.CreateInstance(gateType,true)!;
+                  bool Begin(string k,long now)=>(bool)gateType.GetMethod("TryBegin")!.Invoke(gate,new object[]{k,now})!;
+                  void Complete(string k,bool done,long now)=>gateType.GetMethod("Complete")!.Invoke(gate,new object[]{k,done,now});
+                  string key=(string)Call("Services.SyncProfileStore","BuildCompositionKey","Controle","Intérprete","")!;
+                  string rev=(string)Call("Services.SyncProfileStore","ComputeLyricsRevision","marca alfa\nponto beta\nsinal gama")!;
+                  const string video="test0000001";
+                  var words=new[]{"marca","alfa","ponto","beta","sinal","gama"}.Select((w,i)=>new{Text=w,StartSeconds=2d+i*1.5,EndSeconds=2.4+i*1.5,Confidence=.99}).ToArray();
+                  object Profile(string id,int status)=>Make(new{ProfileId=Guid.NewGuid().ToString("N"),SourceVideoId=id,SourceDurationSeconds=16d,CompositionKey=key,LyricsRevision=rev,ExpectedWordCount=6,Words=words,Confidence=.99,Status=status});
+                  async Task<object?> Lookup(string id,double duration,string revision)=>await Await(Call("Services.SyncProfileStore","FindBestExactSourceVideoAsync",dir,key,id,duration,revision,CancellationToken.None));
+                  async Task Save(object p)=>await Await(Call("Services.SyncProfileStore","SaveAsync",dir,p,CancellationToken.None));
+                  bool Handoff(object? p,string id,double duration,string revision,double minimum,out object[] cues){
+                      object?[] args={p,key,id,duration,revision,null,minimum};
+                      bool ok=(bool)Call("Services.ValidatedSyncProfileApplicator","TryCreatePhraseCuesForSourceVideo",args)!;
+                      cues=((IEnumerable)args[5]!).Cast<object>().ToArray();return ok;
+                  }
+                  try{
+                      Check("normal_first_attempt",Begin(video,0));
+                      Check("missing_profile_no_cues",!Handoff(await Lookup(video,16,rev),video,16,rev,.9,out var missing)&&missing.Length==0);
+                      Complete(video,false,1);
+                      await Save(Profile("wrong000001",2));
+                      Check("other_recording_not_recovered",await Lookup(video,16,rev)==null);
+                      await Save(Profile(video,1));
+                      Check("draft_not_recovered",await Lookup(video,16,rev)==null);
+                      Check("cooldown_prevents_duplicate",!Begin(video,30000));
+                      var correct=Profile(video,2);
+                      await Save(correct);
+                      string path=Path.Combine(dir,correct.GetType().GetProperty("ProfileId")!.GetValue(correct)+".sync.json");
+                      string baseline=Hash(path);
+                      Check("retry_when_profile_arrives",Begin(video,30001));
+                      var recovered=await Lookup(video,16,rev);
+                      Check("exact_profile_found",recovered!=null);
+                      bool ready=Handoff(recovered,video,16,rev,.9,out var cues);
+                      Check("real_applicator_returns_cues",ready&&cues.Length>0);
+                      Check("cue_timeline_finite_ordered",cues.Length>0&&cues.Select(c=>(double)c.GetType().GetProperty("Seconds")!.GetValue(c)!).All(x=>double.IsFinite(x)&&x>=0&&x<=16)&&cues.Select(c=>(double)c.GetType().GetProperty("Seconds")!.GetValue(c)!).SequenceEqual(cues.Select(c=>(double)c.GetType().GetProperty("Seconds")!.GetValue(c)!).OrderBy(x=>x)));
+                      Complete(video,ready,30002);
+                      Check("successful_identity_not_repeated",!Begin(video,100000));
+                      Check("wrong_duration_no_cues",!Handoff(recovered,video,17,rev,.9,out var d)&&d.Length==0);
+                      Check("wrong_revision_no_cues",!Handoff(recovered,video,16,"other",.9,out var r)&&r.Length==0);
+                      foreach(var threshold in new[]{double.NaN,double.PositiveInfinity,double.NegativeInfinity,-.1,1.1})
+                         Check("V168_invalid_threshold_"+threshold,!Handoff(recovered,video,16,rev,threshold,out var c)&&c.Length==0);
+                      Check("validated_profile_bytes_preserved",Hash(path)==baseline);
+                  }finally{
+                      var report=new{checks,passed=checks.Count(x=>x.Value),failed=checks.Count(x=>!x.Value),dllSha256=Hash(dll),actualDeliveredDll=true,synthetic=true,realPlayerEvent=false,realSong=false,automaticProjectionVerified=false};
+                      File.WriteAllText(Path.Combine(output,"v172.json"),JsonSerializer.Serialize(report));Console.WriteLine("V172_RESULT "+JsonSerializer.Serialize(report));
+                  }
+                  return checks.Values.All(x=>x)?0:1;
+              }
+          }
+          '@ | Set-Content "$test/V172.cs" -Encoding utf8
+          dotnet run --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- --v172 app evidence
+          if($LASTEXITCODE -ne 0){throw 'V172 recovery/handoff qualification failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V172-focused-handoff-evidence
+          path: evidence/v172.json
+          if-no-files-found: warn
