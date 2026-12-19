@@ -1,4 +1,4 @@
-name: V238 gospel discovery bounded live pilot
+name: V238B gospel discovery bounded live pilot
 on:
   push:
     branches: [candidate/v238-gospel-discovery]

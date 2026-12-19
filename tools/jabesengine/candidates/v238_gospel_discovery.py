@@ -62,7 +62,7 @@ class Network:
             return json.loads(raw)
         except Exception:
             self.blocked.add(provider);raise
-def query(url,**params):return url+"?"+urllib.parse.urlencode(params)
+def query(endpoint,**params):return endpoint+"?"+urllib.parse.urlencode(params)
 def row_candidate(row,titles,artist):
     if not isinstance(row,dict):return None
     rid=row.get("id");title=clean(row.get("trackName"));credit=clean(row.get("artistName"))
