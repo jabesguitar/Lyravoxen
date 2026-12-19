@@ -1,0 +1,23 @@
+name: V242 evidence-based route elimination
+on:
+  push:
+    branches: [candidate/v242-evidence-router]
+    paths: ['.github/workflows/jabesengine-v242-evidence-router.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Exhaustive local routing policy tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/jabesengine/candidates/test_v242_evidence_router.py
