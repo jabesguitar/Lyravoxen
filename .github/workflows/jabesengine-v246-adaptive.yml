@@ -1,0 +1,25 @@
+name: V246 adaptive search hypotheses and spelling recovery
+on:
+  push:
+    branches: [candidate/v246-adaptive-search]
+    paths: ['.github/workflows/jabesengine-v246-adaptive.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Regression and adaptive agent controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          d=tools/jabesengine/candidates
+          python "$d/test_v245_vocal_reference.py"
+          python "$d/test_v246_adaptive_search.py"
