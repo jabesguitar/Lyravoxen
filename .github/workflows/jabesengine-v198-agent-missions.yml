@@ -1,0 +1,126 @@
+name: V198 independent free-agent missions
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v198-agent-missions.yml']
+permissions: {}
+jobs:
+  candidate:
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - lane: T1
+            model: opencode/deepseek-v4.1-flash-free
+          - lane: T2
+            model: opencode/mimo-v2.6-flash-free
+          - lane: T5
+            model: opencode/nemotron-3.5-lightning-free
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      LANE: ${{ matrix.lane }}
+      MODEL: ${{ matrix.model }}
+    steps:
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+      - name: Isolated free-model candidate mission
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p evidence "$RUNNER_TEMP/agent-home" "$RUNNER_TEMP/agent-fixture"
+          npm install --global @opencode/cli@2.6.4 --no-audit --no-fund
+          cd "$RUNNER_TEMP/agent-fixture"
+          printf 'def solve(*args):\n    return None\n' > candidate.py
+          cp candidate.py "$RUNNER_TEMP/before.py"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          Path("opencode.json").write_text(json.dumps({"model":os.environ["MODEL"],"permissions":[{"action":"shell","resource":"*","effect":"deny"},{"action":"edit","resource":"*","effect":"deny"},{"action":"edit","resource":"candidate.py","effect":"allow"}]}))
+          PY
+          case "$LANE" in
+            T1) task='Implement solve(title,channel,known_artists) returning (track,artist) or None. Harpa Cristã hymn number first or after title, range 1..640, .mpg and playback/pitch suffixes; distinguish title from collection, never invent singer (empty artist for hymns). For dashless titles remove only a complete uniquely known multiword artist suffix, case/accent insensitive. Ambiguous or unrecognized titles return None. No timing.';;
+            T2) task='Implement solve(reference,target,anchors) for invented discrete feature sequences. Search global affine mapping target index = round(scale*reference index)+offset, scale 0.94..1.06 step .01, integer offset 0..20. Compare Pearson correlation across all mapped samples; reject out of bounds, constant sequences, correlation <.92 or best distinct mapping within .04 correlation. Return mapped anchor indices or None. Handle positive gain and constant offset. Synthetic prototype, not music.';;
+            T5) task='Implement solve(expected_id,expected_session,events), returning accepted clock positions. Each event dict has id,session,state,seconds,duration. Accept matching id/session, state playing, finite seconds/duration, 0<=seconds<=duration, positive duration, nondecreasing seconds, duration stable within 1 second of last accepted event. Reject malformed data, bool as number, stale and backward events. Never consume queue or grant projection authority. Return [] if no eligible events.';;
+          esac
+          safe_env=(env -i "PATH=$PATH" "HOME=$RUNNER_TEMP/agent-home" "CI=1" "TERM=dumb")
+          "${safe_env[@]}" timeout 60s opencode models --standalone > "$GITHUB_WORKSPACE/evidence/models.txt" 2>&1 || true
+          if ! grep -Fxq "$MODEL" "$GITHUB_WORKSPACE/evidence/models.txt"; then
+            echo '{"state":"blocked_free_model_not_listed","productChanged":false}' | tee "$GITHUB_WORKSPACE/evidence/result.json"
+            exit 0
+          fi
+          set +e
+          "${safe_env[@]}" timeout 180s opencode run --standalone --model "$MODEL" --format json "$task Edit only candidate.py. No shell, network tools, installs, git or other files. Standard library only." > "$GITHUB_WORKSPACE/evidence/agent.jsonl" 2>&1
+          agent_exit=$?
+          set -e
+          cp candidate.py "$GITHUB_WORKSPACE/evidence/candidate.py"
+          diff -u "$RUNNER_TEMP/before.py" candidate.py > "$GITHUB_WORKSPACE/evidence/proposed.patch" || true
+          cat > evaluator.py <<'PY'
+          import ast,json,random,sys
+          from pathlib import Path
+          lane=sys.argv[1]; agent_exit=int(sys.argv[2])
+          tree=ast.parse(Path("candidate.py").read_text())
+          allowed={"math","re","unicodedata","statistics","itertools","collections","typing"}
+          for node in ast.walk(tree):
+              if isinstance(node,ast.Import) and any(x.name.split(".")[0] not in allowed for x in node.names):raise ValueError("unexpected import")
+              if isinstance(node,ast.ImportFrom) and (node.level or (node.module or "").split(".")[0] not in allowed):raise ValueError("unexpected import")
+              if isinstance(node,ast.Name) and node.id in {"open","exec","eval","compile","__import__","getattr","setattr","globals","locals","input"}:raise ValueError("unexpected capability")
+              if isinstance(node,ast.Attribute) and node.attr.startswith("__"):raise ValueError("unexpected introspection")
+          from candidate import solve
+          cases=[]
+          if lane=="T1":
+              known=["Shirley Carvalhaes","Álvaro Tito"]
+              cases=[
+                (("Plena Paz - 3 - Harpa Cristã.mpg","Lisdalem",known),("Plena Paz","")),
+                (("Campeões da Luz - 305 - Harpa Cristã.mpg","Lisdalem",known),("Campeões da Luz","")),
+                (("418 - Sou um Soldado - Harpa Cristã - um tom abaixo","Canal de hinos",known),("Sou um Soldado","")),
+                (("O Rei está voltando - 547 Harpa Cristã (Playback - meio tom abaixo)","Paulo Eduardo",known),("O Rei está voltando","")),
+                (("MAR BRAVIO SHIRLEY CARVALHAES PLAYBACK","Canal Louvor para Cristo",known),("MAR BRAVIO","Shirley Carvalhaes")),
+                (("Canção - 641 - Harpa Cristã","Canal",known),None),
+                (("305 - 418 - Harpa Cristã","Canal",known),None),
+                (("Canção desconhecida","Canal de playback",known),None),
+              ]
+          elif lane=="T2":
+              anchors=[2,14,31,47]
+              for seed,scale,offset in [(101,.96,3),(102,1.04,7),(103,1,5),(104,1.06,11),(105,.94,9)]:
+                  r=random.Random(seed)
+                  ref=[r.uniform(-1,1) for _ in range(54)]
+                  target=[r.uniform(-.3,.3) for _ in range(round(scale*len(ref))+offset+5)]
+                  for i,value in enumerate(ref):target[round(scale*i)+offset]=.7*value+.12
+                  cases.append(((ref,target,anchors),[round(scale*i)+offset for i in anchors]))
+              r=random.Random(990)
+              cases.extend([(([0.1]*54,[0.4]*75,anchors),None),((ref,[r.uniform(-1,1) for _ in range(75)],anchors),None)])
+          else:
+              def e(t,id="A",session="S",state="playing",d=120):return dict(id=id,session=session,state=state,seconds=t,duration=d)
+              cases=[
+                (("A","S",[e(1),e(2),e(3)]),[1,2,3]),
+                (("A","S",[e(1),e(5,id="B"),e(3)]),[1,3]),
+                (("A","S",[e(1),e(5,session="OLD"),e(4)]),[1,4]),
+                (("A","S",[e(3),e(2),e(4,state="paused"),e(5)]),[3,5]),
+                (("A","S",[e(float("nan")),e(float("inf")),e(-1),e(121),e(True),e(2)]),[2]),
+                (("A","S",[e(1),e(3,d=140),e(4,d=120.5)]),[1,4]),
+                (("A","S",[{},e(1,d=0),e(1)]),[1]),
+                (("A","S",[]),[]),
+              ]
+          passed=0;details=[]
+          for i,(args,expected) in enumerate(cases):
+              try:
+                  actual=solve(*args)
+                  ok=actual==expected
+                  if lane=="T1" and actual is not None and expected is not None:
+                      ok=isinstance(actual,(tuple,list)) and tuple(str(s).casefold() for s in actual)==tuple(s.casefold() for s in expected)
+                  if lane=="T2" and actual is not None and expected is not None:
+                      ok=isinstance(actual,(tuple,list)) and len(actual)==len(expected) and all(abs(a-b)<=1 for a,b in zip(actual,expected))
+              except Exception:ok=False
+              passed+=bool(ok);details.append({"case":i,"passed":bool(ok)})
+          print(json.dumps(dict(lane=lane,state="candidate_passed" if passed==len(cases) and agent_exit==0 else "candidate_needs_review",passed=passed,total=len(cases),cases=details,agentExit=agent_exit,synthetic=True,productChanged=False)))
+          PY
+          "${safe_env[@]}" timeout 20s python evaluator.py "$LANE" "$agent_exit" | tee "$GITHUB_WORKSPACE/evidence/result.json"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V198-candidate-${{ matrix.lane }}
+          path: evidence/
+          if-no-files-found: warn
