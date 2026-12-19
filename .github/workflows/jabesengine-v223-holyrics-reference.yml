@@ -1,0 +1,90 @@
+name: V223 read-only Holyrics reference resolution
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v223-holyrics-reference.yml']
+permissions:
+  contents: read
+jobs:
+  resolver:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Compile resolver and verify official response shapes without contacting any live Holyrics
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          dotnet new console --framework net8.0 --output proof
+          if($LASTEXITCODE -ne 0){throw 'project'}
+          Copy-Item tools/jabesengine/candidates/HolyricsReferenceResolver.cs proof/
+          New-Item evidence -ItemType Directory -Force | Out-Null
+          @'
+          using System.Text.Json;
+          using R=Lyravoxen.Integration.HolyricsReferenceResolver;
+          const string vid="M0phH2a8iFw", hymn="4zIwbXuygkY";
+          var checks=new Dictionary<string,bool>();
+          void Check(string name,bool good)=>checks[name]=good;
+          object Row(string id,string title,string artist,string video="",string note="",bool archived=false,string author="") =>
+              new {id,title,artist,author,note,archived,streaming=new {audio=new {youtube="https://youtu.be/VCYKcIphGb4"},backing_track=new {youtube=video}},
+                   linked_backing_track_file="C:\\fictional\\reference.wav",slides=new[]{new{text="Original test line A"},new{text="Original test line B"}},order="1,2,1",key="C",bpm=90};
+          string Wrap(object data,string status="ok")=>JsonSerializer.Serialize(new{status,data});
+          var query=new R.Query(vid,"Chuva de Verão","Cícero Nogueira");
+          var correct=Row("a","Chuva de Verão","Cícero Nogueira",vid);
+          var wrong=Row("b","Chuva de Verão","Abdias Guilherme");
+          async Task<(R.Result Result,List<string> Calls)> Run(R.Query q,object[] search,object full,string status="ok"){
+              var calls=new List<string>();
+              var r=await R.ResolveAsync(q,(action,body,ct)=>{
+                  calls.Add(action);
+                  var payload=JsonSerializer.Serialize(body);
+                  if(action=="SearchLyrics"){
+                      using var d=JsonDocument.Parse(payload);
+                      if(d.RootElement.GetProperty("lyrics").GetBoolean())throw new Exception("Unexpected full text search");
+                      return Task.FromResult(Wrap(search,status));
+                  }
+                  if(action=="GetLyrics")return Task.FromResult(Wrap(full));
+                  throw new Exception("Unexpected write action");
+              },CancellationToken.None);
+              return (r,calls);
+          }
+          var a=await Run(query,new[]{wrong,correct},correct);
+          Check("exact_video_binding",a.Result.Reference?.Binding=="video_binding"&&a.Result.Reference.Id=="a");
+          Check("only_two_read_actions",a.Calls.SequenceEqual(new[]{"SearchLyrics","GetLyrics"}));
+          Check("no_projection_or_timing_authority",a.Result.Reference is {RequiresReview:true,ProjectionAuthority:false,TimingVerified:false});
+          Check("preserve_slide_structure",a.Result.Reference?.Slides.Length==2&&a.Result.Reference.Order=="1,2,1");
+          Check("linked_path_not_exposed",a.Result.Reference?.HasLinkedBacking==true&&!JsonSerializer.Serialize(a.Result).Contains("fictional"));
+          Check("vocal_and_playback_separate",a.Result.Reference?.VocalVideoId=="VCYKcIphGb4"&&a.Result.Reference.PlaybackVideoId==vid);
+          var c=Row("c","Chuva de Verão","Cícero Nogueira");
+          Check("composition_only_review",(await Run(query,new[]{c,wrong},c)).Result.Reference?.Binding=="composition_candidate");
+          Check("wrong_artist_rejected",(await Run(query,new[]{wrong},wrong)).Result.Status=="not_found");
+          Check("duplicate_exact_binding_abstains",(await Run(query,new[]{correct,Row("z","Chuva de Verão","Cícero Nogueira",vid)},correct)).Result.Status=="ambiguous");
+          Check("duplicate_composition_abstains",(await Run(query,new[]{c,Row("z","Chuva de Verão","Cícero Nogueira")},c)).Result.Status=="ambiguous");
+          Check("changed_detail_binding_rejected",(await Run(query,new[]{correct},c)).Result.Status=="binding_changed");
+          Check("archived_rejected",(await Run(query,new[]{Row("z","Chuva de Verão","Cícero Nogueira",vid,archived:true)},correct)).Result.Status=="not_found");
+          var hq=new R.Query(hymn,"Face a Face","Coral Orlando V.N.",118);
+          var h=Row("h","Face a Face","",note:"Harpa Cristã 118");
+          Check("explicit_hymn_marker",(await Run(hq,new[]{h},h)).Result.Reference?.Id=="h");
+          Check("unrelated_number_rejected",(await Run(hq,new[]{Row("h","Face a Face","",note:"page 118")},h)).Result.Status=="not_found");
+          Check("wrong_hymn_rejected",(await Run(hq,new[]{Row("h","Face a Face","",note:"Harpa Cristã 1180")},h)).Result.Status=="not_found");
+          Check("status_error_fail_closed",(await Run(query,new[]{correct},correct,"error")).Result.Status=="unavailable");
+          Check("empty_slides_not_lyrics",(await Run(query,new[]{correct},new{id="a",title="Chuva de Verão",artist="Cícero Nogueira",streaming=new{backing_track=new{youtube=vid}},slides=Array.Empty<object>()})).Result.Status=="no_lyrics");
+          Check("exact_url_not_substring",R.VideoId("https://example.com/watch?v="+vid)==""&&R.VideoId("https://youtube.com.evil.test/watch?v="+vid)==""&&R.VideoId("https://www.youtube.com/watch?v="+vid+"&v="+hymn)==""&&R.VideoId("https://youtu.be/"+vid)==vid);
+          var report=new{passed=checks.Values.Count(x=>x),total=checks.Count,checks,syntheticLibrary=true,liveHolyrics=false,projectionAuthority=false};
+          var json=JsonSerializer.Serialize(report);
+          File.WriteAllText("evidence/v223.json",json);
+          Console.WriteLine("V223_HOLYRICS "+json);
+          return checks.Values.All(x=>x)?0:1;
+          '@ | Set-Content proof/Program.cs -Encoding utf8
+          dotnet run --project proof -c Release
+          if($LASTEXITCODE -ne 0){throw 'Resolver qualification failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V223-holyrics-reference-evidence
+          path: evidence/
+          if-no-files-found: warn
