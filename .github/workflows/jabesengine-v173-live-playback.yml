@@ -1,0 +1,162 @@
+name: V173 real Windows playback and projection preview
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v173-live-playback.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  live:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50437513627
+          artifact-ids: 17288254483
+          path: app
+      - name: Open actual packaged application and play two isolated audio recordings
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if((Get-FileHash app/Lyravoxen.dll).Hash -ne '8B78865689A4114791E0AEEDA10BFA5ABBA21829E4F9A0F62E5F0EA880F90492'){throw 'Wrong V171 DLL'}
+          $test='tests/Lyravoxen.DesktopUiSmokeTests'
+          $p="$test/Program.cs";$s=Get-Content $p -Raw
+          $a='    WhisperNoAvxPublishedSmoke.Verify(Path.GetDirectoryName(executable)!);'
+          $b='    PublishedProjectionContract.Verify(Path.GetDirectoryName(executable)!);'
+          $start=$s.IndexOf($a);$end=$s.IndexOf($b,$start)+$b.Length
+          if($start -lt 0 -or $end -lt $start){throw 'Harness anchor absent'}
+          $s=$s.Substring(0,$start)+'    await V173Playback.Seed(Path.GetDirectoryName(executable)!);'+$s.Substring($end)
+          $a='    var aiTab = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiWorkspaceTab"));'
+          if(!$s.Contains($a)){throw 'UI anchor absent'}
+          $s=$s.Replace($a,'    return V173Playback.Verify(mainWindow);'+[Environment]::NewLine+$a)
+          Set-Content $p $s -Encoding utf8
+          @'
+          using System.Reflection;
+          using System.Runtime.Loader;
+          using System.Text;
+          using System.Text.Json;
+          using System.Security.Cryptography;
+          using FlaUI.Core.AutomationElements;
+          internal static class V173Playback
+          {
+              static string Data=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Lyravoxen");
+              static string Out=Path.GetFullPath("evidence");
+              static string Exact="V173 CONTROLE EXATO",Other="V173 OUTRA GRAVACAO";
+              static string Lyrics="Alfa. Beta. Gama. Delta.\nEpsilon. Zeta. Eta. Teta.";
+              static string ProfilePath="",AudioA="",AudioB="",ProfileHash="";
+              static Assembly A=null!;
+              static Type T(string n)=>A.GetType("Lyravoxen."+n,true)!;
+              static object? Call(string t,string m,params object?[] args)=>T(t).GetMethods(BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static).Single(x=>x.Name==m&&x.GetParameters().Length==args.Length).Invoke(null,args);
+              static object Make(string t,object o)=>JsonSerializer.Deserialize(JsonSerializer.Serialize(o),T(t))!;
+              static string Hash(string path)=>Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
+              static async Task<object?> Await(object? o){var t=(Task)o!;await t;return t.GetType().GetProperty("Result")?.GetValue(t);}
+              static void Wave(string path,int shift)
+              {
+                  const int rate=24000,seconds=30;int count=rate*seconds;
+                  using var f=File.Create(path);using var w=new BinaryWriter(f,Encoding.ASCII);
+                  w.Write("RIFF"u8.ToArray());w.Write(36+count*2);w.Write("WAVE"u8.ToArray());w.Write("fmt "u8.ToArray());w.Write(16);
+                  w.Write((ushort)1);w.Write((ushort)1);w.Write(rate);w.Write(rate*2);w.Write((ushort)2);w.Write((ushort)16);
+                  w.Write("data"u8.ToArray());w.Write(count*2);
+                  for(int i=0;i<count;i++){
+                      double freq=220*Math.Pow(2,((i/(rate/2))%8+shift)/12d);
+                      w.Write((short)(4200*Math.Sin(2*Math.PI*freq*i/rate)));
+                  }
+              }
+              internal static async Task Seed(string dir)
+              {
+                  if(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")!="true"||File.Exists(Path.Combine(Data,"library.json"))||Directory.Exists(Path.Combine(Data,"SyncProfiles")))throw new Exception("Refusing to seed nonempty or non-CI data directory");
+                  Directory.CreateDirectory(Data);Directory.CreateDirectory(Out);
+                  AudioA=Path.Combine(Out,"control-a.wav");AudioB=Path.Combine(Out,"control-b.wav");Wave(AudioA,0);Wave(AudioB,5);
+                  A=Assembly.LoadFrom(Path.Combine(dir,"Lyravoxen.dll"));
+                  AssemblyLoadContext.Default.Resolving+=(ctx,n)=>{var path=Path.Combine(dir,n.Name+".dll");return File.Exists(path)?ctx.LoadFromAssemblyPath(path):null;};
+                  object MakeVideo(string title,string path)=>Make("Models.LibraryVideo",new{Title=title,TrackName="Controle V173",Artist="Laboratório",IsOffline=true,LocalPath=path,Format="wav",FullLyrics=Lyrics,LastPlaybackPositionSeconds=0d});
+                  var a=MakeVideo(Exact,AudioA);var b=MakeVideo(Other,AudioB);
+                  var fingerprint=(string)(await Await(Call("Services.LocalAudioFingerprintService","EnsureFingerprintAsync",a,CancellationToken.None)))!;
+                  var mismatch=(string)(await Await(Call("Services.LocalAudioFingerprintService","EnsureFingerprintAsync",b,CancellationToken.None)))!;
+                  if(fingerprint==mismatch||string.IsNullOrWhiteSpace(fingerprint))throw new Exception("Distinct audio fingerprint missing");
+                  // Leave the library records without cached fingerprints or cues; real MediaOpened must prepare them.
+                  var records=new[]{MakeVideo(Exact,AudioA),MakeVideo(Other,AudioB)};
+                  File.WriteAllText(Path.Combine(Data,"library.json"),JsonSerializer.Serialize(new[]{new{Id="v173",Name="V173 CONTROLES",Videos=records}}));
+                  var key=(string)Call("Services.SyncProfileStore","BuildCompositionKey","Controle V173","Laboratório","")!;
+                  var rev=(string)Call("Services.SyncProfileStore","ComputeLyricsRevision",Lyrics)!;
+                  var times=new[]{2d,3d,4d,5d,9d,10d,11d,12d};
+                  var words=Lyrics.Split(new[]{' ','\n'},StringSplitOptions.RemoveEmptyEntries).Select((w,i)=>new{Text=w,StartSeconds=times[i],EndSeconds=times[i]+.3,Confidence=.99}).ToArray();
+                  var p=Make("Models.SyncProfile",new{ProfileId="v173-exact-fixture",CompositionKey=key,ArrangementFingerprint=fingerprint,LyricsRevision=rev,ExpectedWordCount=words.Length,Status=2,Confidence=.99,Words=words});
+                  var profiles=Path.Combine(Data,"SyncProfiles");
+                  await Await(Call("Services.SyncProfileStore","SaveAsync",profiles,p,CancellationToken.None));
+                  ProfilePath=Path.Combine(profiles,"v173-exact-fixture.sync.json");ProfileHash=Hash(ProfilePath);
+                  Console.WriteLine("V173_SEED synthetic audio, exact profile, other fingerprint, zero initial library cues");
+              }
+              static void Shot(Window w,string name){using var capture=FlaUI.Core.Capturing.Capture.Element(w);capture.ToFile(Path.Combine(Out,name+".png"));}
+              static string Logs()=>Directory.Exists(Path.Combine(Data,"logs"))?string.Join("\n",Directory.EnumerateFiles(Path.Combine(Data,"logs"),"*.log").Select(p=>{using var f=new FileStream(p,FileMode.Open,FileAccess.Read,FileShare.ReadWrite);using var r=new StreamReader(f);return r.ReadToEnd();})):"";
+              internal static int Verify(Window window)
+              {
+                  var checks=new Dictionary<string,bool>();
+                  void Check(string k,bool b){checks[k]=b;Console.WriteLine("V173_CASE "+k+" "+b);if(!b)throw new Exception(k);}
+                  AutomationElement? Find(string id)=>window.FindFirstDescendant(cf=>cf.ByAutomationId(id));
+                  string Text(string id)=>Find(id)?.Name??"";
+                  bool Until(Func<bool> predicate,int ms){var end=DateTime.UtcNow.AddMilliseconds(ms);while(DateTime.UtcNow<end){if(predicate())return true;Thread.Sleep(150);}return predicate();}
+                  void Play(string title){
+                      var tab=Find("OfflineLibraryTab")??throw new Exception("Library tab missing");
+                      tab.AsTabItem().Select();
+                      AutomationElement? item=null;
+                      if(!Until(()=>{var list=Find("LibrarySongList");item=list?.FindFirstDescendant(cf=>cf.ByName(title));return item!=null;},10000))throw new Exception("Song not found: "+title);
+                      item!.Patterns.SelectionItem.Pattern.Select();
+                      if(!Until(()=>Find("EngineSyncTab")!=null,10000))throw new Exception("Live tab not selected");
+                      Find("EngineSyncTab")!.AsTabItem().Select();
+                  }
+                  int CountCues(string title){
+                      using var f=new FileStream(Path.Combine(Data,"library.json"),FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete);
+                      using var j=JsonDocument.Parse(f);
+                      return j.RootElement.EnumerateArray().SelectMany(x=>x.GetProperty("Videos").EnumerateArray()).Single(x=>x.GetProperty("Title").GetString()==title).GetProperty("Cues").GetArrayLength();
+                  }
+                  try{
+                      Check("initial_zero_cues",CountCues(Exact)==0&&CountCues(Other)==0);
+                      Play(Exact);
+                      Check("real_mediaopened",Until(()=>Logs().Contains("Áudio local aberto e posicionado"),12000));
+                      Check("exact_profile_applied_in_app",Until(()=>Logs().Contains("[IA local] Perfil Validated exato recuperado"),15000));
+                      Check("library_cues_recovered",CountCues(Exact)==8);
+                      Check("engine_panel_has_eligible_cues",Until(()=>Text("EngineSyncState").Contains("8 frases elegíveis"),5000));
+                      Check("real_clock_first_block",Until(()=>Text("EngineProjectionPreview").Contains("Alfa.",StringComparison.Ordinal),10000));
+                      Shot(window,"first-block");
+                      Check("real_clock_second_block",Until(()=>Text("EngineProjectionPreview").Contains("Epsilon.",StringComparison.Ordinal)&&!Text("EngineProjectionPreview").Contains("Alfa.",StringComparison.Ordinal),14000));
+                      Shot(window,"second-block");
+                      Play(Other);
+                      Check("second_real_mediaopened",Until(()=>Logs().Split("Áudio local aberto e posicionado").Length>=3,12000));
+                      Check("wrong_recording_not_reused",Until(()=>Text("EngineSyncState").Contains("sem tempos elegíveis"),6000)&&CountCues(Other)==0);
+                      Thread.Sleep(1500);
+                      Check("stale_projection_cleared",!Text("EngineProjectionPreview").Contains("Alfa.")&&!Text("EngineProjectionPreview").Contains("Epsilon."));
+                      Check("profile_preserved",Hash(ProfilePath)==ProfileHash);
+                      Shot(window,"wrong-recording");
+                      return 0;
+                  }catch(Exception e){Console.WriteLine("V173_ERROR "+e);try{Shot(window,"failure");}catch{}return 1;}
+                  finally{
+                      var report=new{checks,passed=checks.Count(x=>x.Value),failed=checks.Count(x=>!x.Value),realWindowsMediaElement=true,syntheticAudio=true,realSong=false,holyricsOutputVerified=false,youtubeVerified=false};
+                      File.WriteAllText(Path.Combine(Out,"v173.json"),JsonSerializer.Serialize(report));
+                      File.WriteAllText(Path.Combine(Out,"app-log.txt"),Logs());
+                      Console.WriteLine("V173_RESULT "+JsonSerializer.Serialize(report));
+                  }
+              }
+          }
+          '@ | Set-Content "$test/V173Playback.cs" -Encoding utf8
+          dotnet run --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- app/Lyravoxen.exe
+          if($LASTEXITCODE -ne 0){throw 'Actual playback proof did not pass'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V173-playback-evidence
+          path: |
+            evidence/*.png
+            evidence/v173.json
+            evidence/app-log.txt
+          if-no-files-found: warn
