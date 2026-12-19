@@ -1,4 +1,4 @@
-name: V214 causal harmonic feature clock proof
+name: V215 fractional-hop causal harmonic clock proof
 on:
   push:
     branches: [lab/v126-engine-activation]
@@ -69,12 +69,12 @@ jobs:
           except ValueError:checks['tamper_rejected']=True
           check('no_authority',all(not r['projectionAuthority'] for r in a+b+d+p+z+amb+negatives))
           result=dict(checks=checks,passed=sum(checks.values()),total=len(checks),elapsedSeconds=time.perf_counter()-t,syntheticFeatures=True,realAudio=False,noAvxPhysical=False,projectionAuthority=False)
-          print('V214_CAUSAL '+json.dumps(result),flush=True)
+          print('V215_CAUSAL '+json.dumps(result),flush=True)
           pathlib.Path('evidence/causal.json').write_text(json.dumps(result,indent=2))
           raise SystemExit(int(not all(checks.values())))
           PY
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V214-causal-feature-evidence
+          name: V215-causal-feature-evidence
           path: evidence/
