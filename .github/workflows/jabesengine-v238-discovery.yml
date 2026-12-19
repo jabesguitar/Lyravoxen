@@ -1,0 +1,34 @@
+name: V238 gospel discovery bounded live pilot
+on:
+  push:
+    branches: [candidate/v238-gospel-discovery]
+    paths: ['.github/workflows/jabesengine-v238-discovery.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Offline controls then bounded live metadata discovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          d=tools/jabesengine/candidates
+          python "$d/test_v238_gospel_discovery.py" 2>&1 | tee evidence/v238-tests.txt
+          for id in M0phH2a8iFw 4zIwbXuygkY; do
+            python "$d/v238_gospel_discovery.py" --video "$id" --db evidence/quota.sqlite --budget 5 | tee "evidence/$id.json"
+          done
+          rm -f evidence/quota.sqlite
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V238-discovery-evidence
+          path: evidence/
