@@ -89,8 +89,13 @@ public static class ProbeMetric {
     if(@($children|Where-Object{$_.Process.HasExited}).Count -gt 0){throw 'source exited before capture'}
     $wav=Join-Path $dir "probe-$($source.Hz).wav"
     # Only own child PIDs; separate capture process for each case.
-    $log=(& $sample $source.Process.Id includetree $wav 2>&1 | Out-String)
-    $exit=$LASTEXITCODE
+    $stdout=Join-Path $dir "stdout-$($source.Hz).txt"
+    $stderr=Join-Path $dir "stderr-$($source.Hz).txt"
+    $capture=Start-Process -FilePath $sample -ArgumentList "$($source.Process.Id) includetree `"$wav`"" -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru -WindowStyle Hidden
+    if(!$capture.WaitForExit(18000)){Stop-Process -Id $capture.Id -Force -ErrorAction SilentlyContinue;throw 'capture timeout'}
+    $capture.Refresh()
+    $exit=$capture.ExitCode
+    $log=(Get-Content $stdout,$stderr -Raw -ErrorAction SilentlyContinue | Out-String)
     $case=[ordered]@{hz=$source.Hz;otherHz=$other;exit=$exit;sampleCompleted=($exit -eq 0 -and $log -match 'Capturing 10 seconds' -and $log -match 'Finished\.' -and $log -notmatch 'Failed');metrics=$null;passed=$false}
     if($case.sampleCompleted -and (Test-Path $wav)){
       $m=[ProbeMetric]::Analyze($wav,$source.Hz,$other)
