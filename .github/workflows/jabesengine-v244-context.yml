@@ -1,0 +1,20 @@
+name: V244 YouTube context first
+on:
+  push:
+    branches: [candidate/v244-youtube-context]
+    paths: ['.github/workflows/jabesengine-v244-context.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Test description, cover, comments, credits and no-key fallback
+        run: python tools/jabesengine/candidates/test_v244_youtube_context.py
