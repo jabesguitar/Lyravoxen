@@ -1,3 +1,6 @@
+# PRA-L — Retomada auditada obrigatória (19/12/2026)
+Ao receber `RETOMAR LYRAVOXEN — AUDITORIA INTEGRAL` ou retomar o projeto em nova conversa, ler primeiro `docs/RETOMADA_LYRAVOXEN.md`, seguir seu auditor de continuidade, consultar JABESMEMORY e verificar HEAD, jobs, logs e evidências atuais antes de repetir ou implementar qualquer lote. Atualizar o índice e o checkpoint privado ao fechar cada rodada. Não exigir recontextualização do operador nem afirmar agente autônomo inexistente. O índice complementa o histórico integral e não altera critérios de aceite ou proteções.
+
 ## V120 — Alerta de atraso e continuidade
 
 Antes de executar uma decisão que interrompa o avanço funcional, avisar com destaque **ALERTA DE ATRASO**, impacto e alternativa gratuita. Evitar repetir tentativas idênticas. Continuar as ações independentes. Na retomada, consultar o registro privado mais recente e conferir a capacidade da conta antes de um lote grande. Alertar ao atingir 80%, 90% ou 95%. Se faltar espaço, sugerir outro volume privado gratuito. Nunca apagar originais, comprar espaço ou transferir a terceiros por iniciativa própria.
