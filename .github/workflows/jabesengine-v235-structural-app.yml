@@ -1,4 +1,4 @@
-name: V235 integrate structural generation into existing Windows lyrics review
+name: V235B integrate structural generation into existing Windows lyrics review
 on:
   push:
     branches: [candidate/v231-untimed-structural-clock]
@@ -1891,7 +1891,20 @@ jobs:
             Copy-Item "$base/$file" "$src/Services/" -Force
           }
           Copy-Item "$base/MainWindow.StructuralTiming.cs" "$src/" -Force
-          Swap "$src/MainWindow.xaml" '<MenuItem Header="Preparar por referência vocal" Click="PrepareAcousticReference_Click"/>' '<MenuItem Header="Preparar por referência vocal" Click="PrepareAcousticReference_Click"/><MenuItem Header="Gerar sincronismo por estrutura musical" Click="PrepareStructuralTiming_Click" AutomationProperties.AutomationId="StructuralTimingReview"/>'
+          # The V180/V182 layout rebuild replaced the earlier menu. Locate
+          # its final button by exact automation identity, not obsolete text.
+          $xp="$src/MainWindow.xaml"
+          $xs=[IO.File]::ReadAllText((Join-Path $PWD $xp))
+          $hits=[regex]::Matches($xs,'<Button\b[^>]*\bAutomationProperties\.AutomationId="EngineActionsButton"[^>]*>','Singleline')
+          if($hits.Count -ne 1){throw "V235B final motor actions count: $($hits.Count)"}
+          $start=$hits[0].Index+$hits[0].Length
+          $end=$xs.IndexOf('</Button>',$start)
+          $menu=$xs.IndexOf('</ContextMenu>',$start)
+          if($end -lt 0 -or $menu -lt $start -or $menu -ge $end){throw 'V235B final motor context menu missing'}
+          $item='<MenuItem Header="Gerar sincronismo por estrutura musical" Click="PrepareStructuralTiming_Click" AutomationProperties.AutomationId="StructuralTimingReview"/>'
+          if($xs.Contains('AutomationProperties.AutomationId="StructuralTimingReview"')){throw 'V235B duplicate structural action'}
+          [IO.File]::WriteAllText((Join-Path $PWD $xp),$xs.Insert($menu,$item))
+          Write-Host 'V235B structural action inserted in final motor context menu'
           dotnet build "$src/Lyravoxen.Desktop.csproj" -c Release -r win-x64 -o artifacts/candidate-assembly
           if($LASTEXITCODE -ne 0){throw 'Full candidate build failed'}
           Copy-Item artifacts/original-app artifacts/candidate-app -Recurse
@@ -2468,7 +2481,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V235-build-evidence-${{ matrix.os }}
+          name: V235B-build-evidence-${{ matrix.os }}
           path: |
             evidence/*.png
             evidence/v180.json
@@ -2489,7 +2502,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V235-DIAGNOSTIC-NOT-FOR-PRODUCTION
+          name: V235B-DIAGNOSTIC-NOT-FOR-PRODUCTION
           path: artifacts/field-distribution/
           retention-days: 3
           if-no-files-found: error
