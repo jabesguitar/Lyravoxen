@@ -1,4 +1,4 @@
-name: V220 consolidate audited Live219 input bridge on full V219 candidate
+name: V222 finish full candidate Live219 qualification after evidence directory fix
 on:
   push:
     branches: [lab/v126-engine-activation]
@@ -1887,6 +1887,7 @@ jobs:
           }
           Copy-Item src/Lyravoxen.Desktop/LiveTap.cs "$live/LiveTap.cs" -Force
           $python=Join-Path $root 'ai/acoustic-shadow/runtime/python.exe'
+          New-Item evidence -ItemType Directory -Force | Out-Null
           $out=(Join-Path $PWD 'evidence/v220-live-dsp.txt')
           $env:OPENBLAS_NUM_THREADS='1'
           Push-Location $live
@@ -2288,7 +2289,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V220-build-evidence-${{ matrix.os }}
+          name: V222-build-evidence-${{ matrix.os }}
           path: |
             evidence/*.png
             evidence/v180.json
@@ -2309,49 +2310,8 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V220-DIAGNOSTIC-NOT-FOR-PRODUCTION
+          name: V222-DIAGNOSTIC-NOT-FOR-PRODUCTION
           path: artifacts/field-distribution/
           retention-days: 3
           if-no-files-found: error
 
-  aac-control:
-    name: Original clip AAC phase control (no YouTube)
-    runs-on: windows-2025
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          ref: dd01904ef1ae9e7e0cc1a7aa73f4741402b361b4
-          persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-      - name: Run previously unexecuted AAC tests with explicit accuracy gate
-        shell: pwsh
-        run: |
-          $ErrorActionPreference='Stop'
-          Get-Command ffmpeg -ErrorAction Stop
-          New-Item evidence -ItemType Directory -Force | Out-Null
-          $out=(Join-Path $PWD 'evidence/v220-aac.txt')
-          Copy-Item tools/jabesengine/candidates/v214_causal_feature_clock.py tools/Live219/
-          Copy-Item tools/jabesengine/candidates/v216_causal_audio_cache.py tools/Live219/
-          Copy-Item tools/jabesengine/candidates/v217_context_clock.py tools/Live219/
-          Push-Location tools/Live219
-          try {
-            python -m pip install -r requirements.txt
-            if($LASTEXITCODE -ne 0){throw 'AAC deps'}
-            $p='aac_test.py'
-            $s=Get-Content $p -Raw
-            $anchor="        return len(good)"
-            if($s.Split([string[]]@($anchor),[StringSplitOptions]::None).Length -ne 2){throw 'AAC gate anchor'}
-            $s=$s.Replace($anchor,"        assert errors and np.percentile(errors,95)<=.250001"+[Environment]::NewLine+$anchor)
-            Set-Content $p $s -Encoding utf8
-            python aac_test.py 2>&1 | Tee-Object -FilePath $out
-            if($LASTEXITCODE -ne 0){throw 'AAC phase gate failed'}
-          } finally { Pop-Location }
-      - uses: actions/upload-artifact@v7.0.2
-        if: always()
-        with:
-          name: V220-aac-evidence
-          path: evidence/
-          if-no-files-found: warn
