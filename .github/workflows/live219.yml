@@ -1,0 +1,48 @@
+name: Live219 authorized source WPF diagnostic
+on:
+  push:
+    branches: [candidate/acoustic-live-v219a]
+    paths: ['.github/workflows/live219.yml','tools/Live219/*.cs','tools/Live219/*.py']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          path: lab219
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Build instrumented original player
+        shell: pwsh
+        run: |
+          python lab219/tools/Live219/install.py .
+          if ($LASTEXITCODE) { throw "patch failed" }
+          dotnet build src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj -c Release -r win-x64 -o dist
+      - name: Reuse actual tracker and test
+        shell: pwsh
+        run: |
+          Copy-Item lab219/tools/Live219 dist/Live219 -Recurse
+          foreach ($f in 'v214_causal_feature_clock.py','v216_causal_audio_cache.py','v217_context_clock.py') {
+            Copy-Item "lab219/tools/jabesengine/candidates/$f" dist/Live219
+          }
+          cd dist/Live219
+          python -m pip install -r requirements.txt
+          if ($LASTEXITCODE) { throw "dependency failure" }
+          python test_live.py
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Live219-diagnostic-win-x64
+          path: dist
+          retention-days: 7
