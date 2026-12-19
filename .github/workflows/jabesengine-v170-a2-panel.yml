@@ -1,4 +1,4 @@
-name: V170 A2 - automatic profile recovery and live engine panel
+name: V171 A2 - accessible engine panel and verified preview geometry
 on:
   push:
     branches: [lab/v126-engine-activation]
@@ -713,15 +713,25 @@ jobs:
                   }
                   var live=mainWindow.FindFirstDescendant(cf=>cf.ByAutomationId("LiveWorkspaceTab")) ?? throw new InvalidOperationException("Live tab absent");
                   live.AsTabItem().Select();
-                  Thread.Sleep(750);
-                  foreach(var id in new[]{"EngineStatusPanel","EngineLoadState","EngineLyricsState","EngineSyncState","EngineProjectionState","EnginePrepareReference","EngineActivityExpander"})
+                  Thread.Sleep(500);
+                  var syncTab=mainWindow.FindFirstDescendant(cf=>cf.ByAutomationId("EngineSyncTab")) ?? throw new InvalidOperationException("Synchronization tab absent");
+                  syncTab.AsTabItem().Select();
+                  Shot("A2-engine-panel");
+                  var elements=new Dictionary<string,FlaUI.Core.AutomationElements.AutomationElement>();
+                  foreach(var id in new[]{"EngineStatusPanel","EngineLoadState","EngineLyricsState","EngineSyncState","EngineProjectionState","EnginePrepareReference","EngineActivityExpander","EngineProjectionPreview"})
                   {
                       var element=mainWindow.FindFirstDescendant(cf=>cf.ByAutomationId(id)) ?? throw new InvalidOperationException("Engine panel control missing: "+id);
-                      if(element.BoundingRectangle.Width<25||element.BoundingRectangle.Height<10)throw new InvalidOperationException("Engine panel invisible: "+id);
+                      var r=element.BoundingRectangle;
+                      Console.WriteLine("V171_GEOMETRY "+id+" "+r);
+                      if(r.Width<25||r.Height<10||r.Bottom>mainWindow.BoundingRectangle.Bottom||r.Right>mainWindow.BoundingRectangle.Right)throw new InvalidOperationException("Engine panel control outside viewport: "+id);
+                      elements.Add(id,element);
                   }
-                  Shot("A2-engine-panel");
+                  if(elements["EngineProjectionPreview"].BoundingRectangle.Top<elements["EngineProjectionState"].BoundingRectangle.Bottom)
+                      throw new InvalidOperationException("Projection preview overlaps engine status");
+                  if(elements["EngineSyncState"].Name.Contains("Sincronizado (automático)",StringComparison.OrdinalIgnoreCase))
+                      throw new InvalidOperationException("Unexpected automatic-sync claim on empty launch");
                   File.WriteAllText(Path.Combine(layoutEvidence, "layout-screens.json"), System.Text.Json.JsonSerializer.Serialize(receipts));
-                  Console.WriteLine("V170_ENGINE_PANEL visible controls=7; no automatic alignment acceptance");
+                  Console.WriteLine("V171_ENGINE_PANEL visible controls=8; preview below status; no automatic alignment acceptance");
               }
               if (lab is not null) YouTubeNativeLab.Run(mainWindow, lab);
           '@
@@ -732,11 +742,11 @@ jobs:
           '@
           $new=@'
                    <StackPanel Grid.Row="0" Margin="0,0,0,5">
-                    <Border AutomationProperties.AutomationId="EngineStatusPanel" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="9" Padding="8,5">
+                    <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="9" Padding="8,5">
                      <StackPanel>
                       <DockPanel LastChildFill="True">
                        <Button DockPanel.Dock="Right" AutomationProperties.AutomationId="EnginePrepareReference" Content="Preparar referência" Click="PrepareAcousticReference_Click" FontSize="10" Padding="6,2" MinHeight="24" Margin="3,0,0,0" ToolTip="Abrir a preparação acústica por referência vocal validada e WAVs locais"/>
-                       <TextBlock Text="JABESENGINE · Status e sincronização" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                       <TextBlock AutomationProperties.AutomationId="EngineStatusPanel" Text="JABESENGINE · Status e sincronização" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" TextWrapping="Wrap"/>
                       </DockPanel>
                       <TextBlock x:Name="EngineLoadState" AutomationProperties.AutomationId="EngineLoadState" Text="Carregamento: aguardando música" FontSize="11" TextWrapping="Wrap"/>
                       <TextBlock x:Name="EngineLyricsState" AutomationProperties.AutomationId="EngineLyricsState" Text="Letra: aguardando música" FontSize="11" TextWrapping="Wrap"/>
@@ -756,6 +766,8 @@ jobs:
           '@
           Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
           Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' 'MinHeight="350" ClipToBounds="True" VerticalAlignment="Stretch"' 'MinHeight="160" ClipToBounds="True" VerticalAlignment="Stretch"'
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' '<TabItem Header="Sincronização">' '<TabItem Header="Sincronização" AutomationProperties.AutomationId="EngineSyncTab">'
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' 'x:Name="ProjectionPreviewText" Text=' 'x:Name="ProjectionPreviewText" AutomationProperties.AutomationId="EngineProjectionPreview" Text='
           Swap 'src/Lyravoxen.Desktop/MainWindow.xaml.cs' '        InitializeAiPreparationIntegration();' '        InitializeAiPreparationIntegration(); InitializeEngineStatusPanel();'
           $old=@'
                           var previousDuration = _playerDurationSeconds;
@@ -1004,7 +1016,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V170-A2-panel-evidence
+          name: V171-A2-panel-evidence
           path: |
             layout-evidence/*.png
             layout-evidence/layout-screens.json
@@ -1015,7 +1027,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success() && matrix.os == 'windows-2025'
         with:
-          name: V170-engine-panel-app
+          name: V171-engine-panel-app
           path: artifacts/field-distribution/
           retention-days: 7
           if-no-files-found: error
