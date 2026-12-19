@@ -1,4 +1,4 @@
-name: V201 isolated acoustic compatibility correction
+name: V202 validate SyncToolbox path index contract
 on:
   push:
     branches: [lab/v126-engine-activation]
@@ -67,7 +67,14 @@ jobs:
               c=features(y)
               # Resampling changes pitch slightly. Compare untransposed chroma only in this first candidate.
               wp=sync_via_mrmsdtw(refc,c,input_feature_rate=FR,verbose=False)
-              a,b=np.asarray(wp)
+              path=np.asarray(wp)
+              if path.ndim!=2 or path.shape[0]!=2 or path.shape[1]==0 or not np.isfinite(path).all():
+                  raise ValueError("Invalid DTW path shape or nonfinite index")
+              if not np.allclose(path,np.rint(path),rtol=0,atol=1e-8):
+                  raise ValueError("Nonintegral DTW path index")
+              a,b=np.rint(path).astype(np.intp)
+              if np.any(a<0) or np.any(a>=refc.shape[1]) or np.any(b<0) or np.any(b>=c.shape[1]) or np.any(np.diff(a)<0) or np.any(np.diff(b)<0):
+                  raise ValueError("Out of bounds or nonmonotone DTW path")
               uniq=np.unique(a)
               mapping=np.array([np.median(b[a==i]) for i in uniq])
               pred=np.interp(anchors*FR,uniq,mapping)/FR
@@ -85,13 +92,13 @@ jobs:
                   row['falsePositive']=bool(accepted)
               rows.append(row)
           result=dict(syntheticAudio=True,realSong=False,projectionAuthority=False,baseline='unchanged reference timestamps, NOT existing engine',algorithm='SyncToolbox 1.4.2 chroma MrMsDTW',cases=rows)
-          print('V201_ACOUSTIC '+json.dumps(result,allow_nan=False))
+          print('V202_ACOUSTIC '+json.dumps(result,allow_nan=False))
           open('evidence/acoustic.json','w').write(json.dumps(result,indent=2,allow_nan=False))
           PY
           python experiment.py
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V201-acoustic
+          name: V202-acoustic
           path: evidence/
           if-no-files-found: warn
