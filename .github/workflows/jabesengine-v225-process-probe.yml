@@ -1,0 +1,92 @@
+name: V225 original WASAPI renderer and process isolation field probe
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v225-process-probe.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  probe:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50529253275
+          artifact-ids: 17326386442
+          path: v224
+      - name: Reuse existing Microsoft capture binary and publish diagnostic source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Path probe,evidence,tone -Force | Out-Null
+          $expected=(Get-Content v224/evidence/binary-sha.txt | Select-String 'Hash\s*:' | Select-Object -First 1).Line -replace '^.*Hash\s*:\s*',''
+          if((Get-FileHash v224/probe/ApplicationLoopback.exe).Hash -ne $expected.Trim()){throw 'V224 binary identity mismatch'}
+          Copy-Item v224/probe/ApplicationLoopback.exe,v224/probe/MICROSOFT-LICENSE.txt probe/
+          Copy-Item tools/jabesengine/candidates/v225-process-probe/Probe.ps1 probe/
+          Copy-Item tools/jabesengine/candidates/v225-process-probe/OriginalTone.cs tone/Program.cs
+          @'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>Exe</OutputType>
+              <TargetFramework>net8.0-windows</TargetFramework>
+              <ImplicitUsings>enable</ImplicitUsings>
+              <Nullable>enable</Nullable>
+              <AssemblyName>OriginalTone</AssemblyName>
+              <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+              <SelfContained>true</SelfContained>
+              <PublishSingleFile>true</PublishSingleFile>
+              <PublishTrimmed>false</PublishTrimmed>
+              <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+            </PropertyGroup>
+            <ItemGroup><PackageReference Include="NAudio" Version="2.2.1"/></ItemGroup>
+          </Project>
+          '@ | Set-Content tone/OriginalTone.csproj -Encoding UTF8
+          dotnet publish tone/OriginalTone.csproj -c Release -o tone-out
+          if($LASTEXITCODE -ne 0){throw 'source build failed'}
+          Copy-Item tone-out/OriginalTone.exe probe/
+          @'
+          @echo off
+          cd /d "%~dp0"
+          echo LYRAVOXEN - teste de compatibilidade com dois tons proprios.
+          echo Abaixe o volume. Nao execute durante um culto.
+          pause
+          powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "%~dp0Probe.ps1"
+          echo Resultado: probe-result.json
+          pause
+          '@ | Set-Content probe/Iniciar-teste.cmd -Encoding ASCII
+          @'
+          V225: test with two original signals only.
+          Run Iniciar-teste.cmd outside events. Lower volume before proceeding.
+          No media link or external PID is accepted by the wrapper. Only generated
+          tone captures are temporary; the result JSON reports metrics and endpoint status.
+          No YouTube or projection claim. The Windows 19045 result requires that machine.
+          If execution policy blocks the script, verify the source and local policy;
+          do not disable security policy to run this test.
+          '@ | Set-Content probe/README.txt -Encoding UTF8
+          Get-FileHash probe/*.exe | Format-List | Out-File evidence/binaries-sha.txt
+      - name: Check actual endpoint and process isolation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $out=Join-Path (Resolve-Path evidence).Path 'probe-result.json'
+          & ./probe/Probe.ps1 -Output $out
+          $r=Get-Content $out -Raw | ConvertFrom-Json
+          if(!$r.temporaryFilesRemoved){throw 'temporary tone cleanup failed'}
+          Write-Host "Capability status: $($r.status); driverVerified=$($r.driverVerified); build=$($r.build)"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V225-field-probe
+          path: |
+            probe/
+            evidence/
+          if-no-files-found: warn
