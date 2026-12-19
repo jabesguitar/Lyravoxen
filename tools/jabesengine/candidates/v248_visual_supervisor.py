@@ -5,7 +5,8 @@ Positive OCR observations supplement (never replace) phonetic/harmonic evidence.
 import hashlib,math,re,time
 from pathlib import Path
 from v242_evidence_router import Binding,Evidence,decision,Route
-from video_caption_evidence import scan,normalized
+from video_caption_evidence import normalized
+from v249_fast_visual import scan_fast
 def digest(path):
     h=hashlib.sha256()
     with path.open("rb") as f:
@@ -15,7 +16,7 @@ def visual(path,binding,expected_sha,roi,authorized_local):
     if not isinstance(binding,Binding) or authorized_local is not True or not re.fullmatch(r"[0-9a-f]{64}",str(expected_sha)):raise ValueError("source authorization/binding")
     p=Path(path).resolve(strict=True)
     if not p.is_file() or p.stat().st_size>250_000_000 or digest(p)!=expected_sha:raise ValueError("source integrity")
-    start=time.perf_counter();raw=scan(p,roi)
+    start=time.perf_counter();raw=scan_fast(p,roi)
     if digest(p)!=expected_sha:raise ValueError("source changed")
     cards=raw["cards"];duration=raw["sourceDuration"]
     if not math.isfinite(duration) or not 0<duration<=300 or len(cards)>1200:raise ValueError("visual inventory")
@@ -29,7 +30,7 @@ def visual(path,binding,expected_sha,roi,authorized_local):
     observed=Evidence(binding,"visual","dynamic","local_ocr:"+expected_sha,True,False,0.) if dynamic else None
     elapsed=time.perf_counter()-start
     return observed,dict(method="local_video_ocr",source_sha256=expected_sha,duration=duration,cards=checked,
-        dynamic_candidate=dynamic,samples=raw["samples"],ocr_calls=raw["ocrCalls"],elapsed_seconds=elapsed,
+        dynamic_candidate=dynamic,samples=raw["samples"],ocr_calls=raw["ocrCalls"],ocr_processes=raw["ocrProcesses"],elapsed_seconds=elapsed,
         scan_realtime_factor=duration/max(elapsed,.000001),projection_authority=False,lyrics_verified=False)
 def coordinate(binding,observations=(),visual_report=None,discovery=None):
     if not isinstance(binding,Binding) or len(observations)>32:raise ValueError("binding")
