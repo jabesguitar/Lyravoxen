@@ -203,7 +203,8 @@ public static class SyncProfileStore
             reason = "A revisão da letra mudou; gere um novo rascunho.";
             return false;
         }
-        if (!double.IsFinite(profile.Confidence) || profile.Confidence < minimumConfidence || profile.Confidence > 1)
+        if (!double.IsFinite(minimumConfidence) || minimumConfidence < 0 || minimumConfidence > 1 ||
+            !double.IsFinite(profile.Confidence) || profile.Confidence < minimumConfidence || profile.Confidence > 1)
         {
             reason = $"Confiança abaixo do mínimo exigido ({minimumConfidence:P0}).";
             return false;
@@ -250,6 +251,7 @@ public static class SyncProfileStore
                 StringComparison.OrdinalIgnoreCase) ||
             string.IsNullOrWhiteSpace(expectedLyricsRevision) ||
             !string.Equals(profile.LyricsRevision, expectedLyricsRevision, StringComparison.Ordinal) ||
+            !double.IsFinite(minimumConfidence) || minimumConfidence < 0 || minimumConfidence > 1 ||
             !double.IsFinite(profile.Confidence) || profile.Confidence < minimumConfidence || profile.Confidence > 1)
             return false;
         var words = profile.Words ?? new List<WordCue>();
@@ -296,7 +298,8 @@ public static class SyncProfileStore
             reason = "A revisão da letra mudou; gere um novo rascunho.";
             return false;
         }
-        if (!double.IsFinite(profile.Confidence) || profile.Confidence < minimumConfidence || profile.Confidence > 1)
+        if (!double.IsFinite(minimumConfidence) || minimumConfidence < 0 || minimumConfidence > 1 ||
+            !double.IsFinite(profile.Confidence) || profile.Confidence < minimumConfidence || profile.Confidence > 1)
         {
             reason = $"Confiança abaixo do mínimo exigido ({minimumConfidence:P0}).";
             return false;
