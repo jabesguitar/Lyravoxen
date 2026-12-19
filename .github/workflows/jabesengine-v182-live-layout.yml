@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        os: [windows-2025]
+        os: [windows-2022, windows-2025]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -1554,7 +1554,6 @@ jobs:
           & $runtime -E -s -B candidate-tooling/tools/jabesengine/candidates/blind_pipeline_fixture.py (Join-Path $PWD 'field-test-fixture')
           if($LASTEXITCODE -ne 0){throw 'Fixture creation failed'}
       - name: Freeze clean distribution before launching any application
-        if: matrix.os == 'windows-2025'
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
@@ -1564,6 +1563,55 @@ jobs:
           foreach($file in @('Lyravoxen.dll','ai/acoustic-worker/runtime/python.exe')){
             if((Get-FileHash "artifacts/candidate-app/$file").Hash -ne (Get-FileHash "artifacts/field-distribution/$file").Hash){throw 'Distribution identity mismatch'}
           }
+      - name: V188 physical factor combinations on bundled acoustic worker
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $partition=if('${{ matrix.os }}' -eq 'windows-2022'){0}else{1}
+          @'
+          import itertools,json,pathlib,sys,hashlib
+          import numpy as np
+          from scipy.io import wavfile
+          from scipy.signal import resample_poly
+          root=pathlib.Path(sys.argv[1]).resolve()
+          partition=int(sys.argv[2])
+          rate,x=wavfile.read(root/"reference.wav")
+          assert rate==22050 and x.dtype==np.int16
+          x=x.astype(np.float64)/32768
+          rng=np.random.default_rng(188000+partition)
+          def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          ref=json.loads((root/"manifest.json").read_text(encoding="utf-8"))["pairs"][0]["reference"]
+          starts=[1.,9.,17.,25.]
+          pairs=[];truth=[]
+          def add(name,y,expected):
+              n=len(pairs);path=root/(name+".wav")
+              wavfile.write(path,rate,np.round(np.clip(y,-.999,.999)*32767).astype(np.int16))
+              target=dict(video_id=f"V188{partition}{n:06d}",wav=path.name,sha256=digest(path))
+              pairs.append(dict(pair_id=name,reference=ref,target=target))
+              truth.append(dict(pair_id=name,target_id=target["video_id"],sha256=target["sha256"],expected=expected))
+          for i,(delay,gain,noise,polarity) in enumerate(itertools.product([1,3,5],[.4,.85],[0,.025],[1,-1])):
+              if i%2!=partition:continue
+              y=np.r_[np.zeros(delay*rate),polarity*gain*x+rng.normal(0,noise,len(x))]
+              add(f"factor-{i:02d}",y,[t+delay for t in starts])
+          if partition==0:
+              add("insert-and-noise",np.r_[np.zeros(2*rate),x[:16*rate],np.zeros(3*rate),x[16*rate:]]+rng.normal(0,.01,39*rate),[3,11,22,30])
+              add("cut-and-gain",np.r_[np.zeros(2*rate),x[:16*rate],x[24*rate:]]*.65,[3,11,None,19])
+              add("speed-104",np.r_[np.zeros(rate),resample_poly(x,25,26)],[1+t*25/26 for t in starts])
+              add("negative-independent",rng.normal(0,.14,36*rate),[None]*4)
+          else:
+              add("insert-cut",np.r_[np.zeros(2*rate),x[:16*rate],np.zeros(3*rate),x[24*rate:]],[3,11,None,22])
+              add("speed-96",np.r_[np.zeros(rate),resample_poly(x,25,24)],[1+t*25/24 for t in starts])
+              add("clipped",np.r_[np.zeros(2*rate),np.clip(x*4,-.6,.6)],[3,11,19,27])
+              add("negative-reversed",np.r_[np.zeros(2*rate),x[::-1]],[None]*4)
+          assert len(pairs)==16 and len({p["pair_id"] for p in pairs})==16
+          (root/"matrix-manifest.json").write_text(json.dumps(dict(authorized_local_inputs=True,pairs=pairs)),encoding="utf-8")
+          (root/"matrix-truth.json").write_text(json.dumps(truth),encoding="utf-8")
+          '@ | Set-Content v188-matrix.py -Encoding utf8
+          $runtime='artifacts/field-distribution/ai/acoustic-worker/runtime/python.exe'
+          & $runtime -E -s -B v188-matrix.py field-test-fixture $partition
+          if($LASTEXITCODE -ne 0){throw 'Matrix generator failed'}
+          & $runtime -E -s -B artifacts/field-distribution/ai/acoustic-worker/blind_phrase_draft.py field-test-fixture/matrix-manifest.json field-test-fixture/matrix-receipts.json
+          if($LASTEXITCODE -ne 0){throw 'Acoustic matrix worker failed'}
       - name: Targeted catalogue identity tests on delivered DLL
         shell: pwsh
         run: |
@@ -1685,6 +1733,48 @@ jobs:
                       Check("duration_hour_boundary",Duration(3599.99)=="59:59"&&Duration(3600)=="1:00:00");
                       Check("duration_long_no_wrap",Duration(3661)=="1:01:01"&&Duration(86399)=="23:59:59");
                       Check("duration_out_of_range_unknown",Duration(86400)=="—:—");
+                      // V188: actual acoustic receipts cross the real DLL review boundary.
+                      var bridge=assembly.GetType("Lyravoxen.Services.BlindPhraseReviewBridge",true)!;
+                      var bindingType=bridge.GetNestedType("Binding")!;
+                      var lineType=bridge.GetNestedType("Line")!;
+                      var cueType=assembly.GetType("Lyravoxen.Models.LyricCue",true)!;
+                      var build=bridge.GetMethod("Build",BindingFlags.Public|BindingFlags.Static)!;
+                      var canonical=Array.CreateInstance(lineType,4);
+                      for(int i=0;i<4;i++)canonical.SetValue(Activator.CreateInstance(lineType,i.ToString(),"verse",1,i,"linha controle "+i),i);
+                      var empty=Array.CreateInstance(cueType,0);
+                      var root=Path.GetFullPath("field-test-fixture");
+                      using var reports=JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"matrix-receipts.json")));
+                      using var truths=JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"matrix-truth.json")));
+                      var truth=truths.RootElement.EnumerateArray().ToDictionary(x=>x.GetProperty("pair_id").GetString()!);
+                      var matrix=new List<object>();int wrong=0,abstentions=0,correctCount=0,expectedCount=0;
+                      var errors=new List<double>();
+                      foreach(var receipt in reports.RootElement.EnumerateArray()){
+                          string S(string n)=>receipt.GetProperty(n).GetString()!;
+                          var id=S("pair_id");var t=truth[id];var expected=t.GetProperty("expected").EnumerateArray().ToArray();
+                          var binding=Activator.CreateInstance(bindingType,id,S("reference_id"),t.GetProperty("target_id").GetString()!,t.GetProperty("sha256").GetString()!,S("reference_annotation_sha256"),receipt.GetProperty("target_duration").GetDouble())!;
+                          var result=build.Invoke(null,new object[]{receipt.GetRawText(),binding,canonical,empty})!;
+                          bool accepted=Get(result,"Accepted")=="True",auto=Get(result,"CanApplyAutomatically")=="True";
+                          var drafts=((System.Collections.IEnumerable)result.GetType().GetProperty("Drafts")!.GetValue(result)!).Cast<object>().ToArray();
+                          int proposals=receipt.GetProperty("proposed").GetInt32();
+                          Check("matrix_bridge_"+id,!auto&&accepted&&drafts.Length==proposals&&drafts.All(c=>Get(c,"NeedsReview")=="True"&&Get(c,"IsManual")=="False"));
+                          int bad=0,good=0,missing=0;
+                          foreach(var row in receipt.GetProperty("rows").EnumerateArray()){
+                              int k=int.Parse(row.GetProperty("line_id").GetString()!);
+                              bool hasTruth=expected[k].ValueKind==JsonValueKind.Number;
+                              if(hasTruth)expectedCount++;
+                              if(row.GetProperty("status").GetString()!="review"){if(hasTruth){missing++;abstentions++;}continue;}
+                              double err=hasTruth?Math.Abs(row.GetProperty("start").GetDouble()-expected[k].GetDouble())*1000:double.PositiveInfinity;
+                              if(err<=100){good++;correctCount++;errors.Add(err);}else{bad++;wrong++;}
+                          }
+                          matrix.Add(new{id,proposals,accepted,correct=good,wrong=bad,abstained=missing});
+                      }
+                      errors.Sort();
+                      double? Percentile(double p)=>errors.Count==0?null:errors[(int)Math.Ceiling(p*errors.Count)-1];
+                      var matrixReport=new{replica=Environment.OSVersion.ToString(),pairs=matrix.Count,expectedCount,correctCount,abstentions,wrong,coverage=expectedCount==0?0d:(double)correctCount/expectedCount,medianMs=Percentile(.5),p95Ms=Percentile(.95),cases=matrix,synthetic=true,realAcousticVerified=false,automaticProjection=false};
+                      File.WriteAllText("evidence/v188-matrix.json",JsonSerializer.Serialize(matrixReport));
+                      Console.WriteLine("V188_MATRIX "+JsonSerializer.Serialize(matrixReport));
+                      Check("matrix_inventory",matrix.Count==16);
+                      Check("matrix_no_incorrect_candidate",wrong==0);
                       var live=window.FindFirstDescendant(cf=>cf.ByAutomationId("LiveWorkspaceTab"))??throw new Exception("Live missing");
                       live.AsTabItem().Select();Thread.Sleep(300);
                       var sync=window.FindFirstDescendant(cf=>cf.ByAutomationId("EngineSyncTab"))??throw new Exception("Sync missing");
@@ -1723,7 +1813,7 @@ jobs:
                       File.WriteAllText("evidence/v180.json",JsonSerializer.Serialize(r));
                       Console.WriteLine("V180_RESULT "+JsonSerializer.Serialize(r));
                   }
-                  return error==null&&checks.Count>=46&&checks.Values.All(x=>x)?0:1;
+                  return error==null&&checks.Count>=64&&checks.Values.All(x=>x)?0:1;
               }
           }
           '@ | Set-Content "$test/T1Proof.cs" -Encoding utf8
@@ -1732,9 +1822,12 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V182-live-layout-evidence
+          name: V188-integrated-matrix-${{ matrix.os }}
           path: |
             evidence/*.png
             evidence/v180.json
+            evidence/v188-matrix.json
+            field-test-fixture/matrix-receipts.json
+            field-test-fixture/matrix-truth.json
             candidate-identity.json
           if-no-files-found: warn
