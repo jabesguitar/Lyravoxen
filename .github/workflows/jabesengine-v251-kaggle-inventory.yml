@@ -1,0 +1,76 @@
+name: V251 reconcile available Kaggle lab replicas read only
+on:
+  push:
+    branches: [candidate/v251-kaggle-inventory]
+    paths: ['.github/workflows/jabesengine-v251-kaggle-inventory.yml']
+permissions:
+  contents: read
+concurrency:
+  group: kaggle-reconcile-readonly
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'kaggle==2.2.5' 'six==1.17.0'
+      - name: Check existing project kernels and quota, no resubmission
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          python -u - <<'PY'
+          import os,re,io,contextlib,json,pathlib
+          raw=os.environ.get("KAGGLE_API_TOKEN","").strip()
+          m=re.fullmatch(r"(?:export\s+)?KAGGLE_API_TOKEN\s*=\s*(.*)",raw)
+          token=(m.group(1).strip() if m else raw).strip("'\"")
+          if not re.fullmatch(r"KGAT_[0-9a-fA-F]{32}",token):raise SystemExit("TOKEN_FORMAT_INVALID")
+          os.environ["KAGGLE_API_TOKEN"]=token
+          from kaggle.api.kaggle_api_extended import KaggleApi
+          api=KaggleApi()
+          def call(fn):
+              with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):return fn()
+          call(api.authenticate)
+          owner=api.get_config_value("username")
+          if not isinstance(owner,str) or not re.fullmatch(r"[A-Za-z0-9_-]+",owner):raise SystemExit("OWNER_UNCONFIRMED")
+          refs=set();complete=False;errors=[]
+          for page in range(1,6):
+              try:
+                  rows=call(lambda:api.kernels_list(mine=True,page=page,page_size=20))
+                  for item in rows:
+                      ref=str(getattr(item,"ref",""))
+                      if ref.startswith(owner+"/") and re.fullmatch(r"(?:jabesengine|lyravoxen)[a-zA-Z0-9_-]*",ref.split("/")[-1]):refs.add(ref)
+                  if len(rows)<20:complete=True;break
+              except Exception as e:
+                  errors.append({"stage":"list","type":type(e).__name__});break
+          results=[]
+          for ref in sorted(refs)[:20]:
+              row={"slug":ref.split("/")[-1],"state":"unknown"}
+              try:
+                  s=call(lambda:api.kernels_status(ref))
+                  raw=str(getattr(getattr(s,"status",None),"name",getattr(s,"status",None))).lower()
+                  row["state"]=next((v for v in ("complete","completed","running","queued","error","failed","cancelled","canceled") if raw.endswith(v)),"unknown")
+              except Exception as e:
+                  row["error_type"]=type(e).__name__;http=getattr(getattr(e,"response",None),"status_code",None)
+                  if isinstance(http,int):row["http"]=http
+              results.append(row)
+              if row.get("http")==429:break
+          quota={}
+          if not any(r.get("http")==429 for r in results):
+              try:
+                  q=call(api.quota_view)
+                  for kind in ("gpu","tpu"):
+                      obj=getattr(q,kind+"_quota",None);u=getattr(obj,"time_used",None);t=getattr(obj,"total_time_allowed",None)
+                      quota[kind]=round(max(0,(t-u).total_seconds()/3600),2) if hasattr(t,"total_seconds") and hasattr(u,"total_seconds") else None
+              except Exception as e:errors.append({"stage":"quota","type":type(e).__name__})
+          report={"schema":"v251-kaggle-inventory","project_count":len(refs),"listing_complete":complete,"status_checks":results,"remaining_hours":quota,"errors":errors,"submitted":0,"wpf_verified":False,"read_only":True}
+          print("V251_KAGGLE "+json.dumps(report))
+          pathlib.Path("kaggle-inventory.json").write_text(json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: V251-kaggle-inventory
+          path: kaggle-inventory.json
