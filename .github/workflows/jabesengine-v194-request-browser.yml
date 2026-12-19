@@ -1,0 +1,96 @@
+name: V194 PSV public request form through normal browser
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v194-request-browser.yml']
+permissions:
+  contents: read
+concurrency:
+  group: v194-public-request
+  cancel-in-progress: false
+jobs:
+  browser:
+    runs-on: windows-2025
+    timeout-minutes: 7
+    steps:
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+      - name: Ordinary Edge session, one marked request at most
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory evidence -Force | Out-Null
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.51.1
+          if($LASTEXITCODE -ne 0){throw 'Playwright setup failed'}
+          @'
+          const { chromium } = require('playwright-core');
+          const fs = require('node:fs');
+          const out={rootOpened:false,formVisible:false,generated:false,submitted:false,accepted:false,privateQueueRead:false,stage:'launch'};
+          const root='https://lyravoxen-pedidos.ferkt319.workers.dev/';
+          const marker='LABORATORIO V194 TESTE NAO TOCAR NO CULTO';
+          const link='https://www.youtube.com/watch?v=0sZgp0yJicI';
+          (async()=>{
+            let browser;
+            try {
+              browser=await chromium.launch({channel:'msedge',headless:false});
+              const page=await browser.newPage({viewport:{width:1366,height:900}});
+              out.stage='open_root';
+              const response=await page.goto(root,{waitUntil:'domcontentloaded',timeout:25000});
+              out.http=response?.status()??null;
+              out.rootOpened=!!response?.ok();
+              out.finalPath=new URL(page.url()).pathname;
+              if(!out.rootOpened){out.stage='access_refused';return;}
+              const group=page.getByPlaceholder(/Grupo de Louvor Jovem/i);
+              const name=page.getByPlaceholder(/Nome da música/i);
+              const url=page.getByPlaceholder(/Cole o link/i);
+              const generate=page.getByRole('button',{name:/Gerar mensagem/i});
+              out.stage='public_form';
+              await group.waitFor({state:'visible',timeout:12000});
+              await name.first().waitFor({state:'visible',timeout:8000});
+              await url.first().waitFor({state:'visible',timeout:8000});
+              out.formVisible=true;
+              await page.screenshot({path:'evidence/public-form.png',fullPage:true});
+              await group.fill(marker);
+              await name.first().fill('A Cura - Cassiane (Playback)');
+              await url.first().fill(link);
+              await generate.click({timeout:8000});
+              out.stage='generated_message';
+              const message=page.locator('textarea:visible').first();
+              await message.waitFor({state:'visible',timeout:8000});
+              const text=await message.inputValue();
+              out.generated=text.includes(marker)&&text.includes(link);
+              await message.screenshot({path:'evidence/generated-message.png'});
+              if(!out.generated)return;
+              if(process.env.GITHUB_RUN_ATTEMPT!=='1'){out.stage='retry_no_submission';return;}
+              const send=page.getByRole('button',{name:/Enviar pedido ao operador|Enviar.*Lyravoxen/i});
+              if(await send.count()!==1||!await send.isVisible()){out.stage='send_control_unconfirmed';return;}
+              const responsePromise=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).origin===new URL(root).origin&&new URL(r.url()).pathname==='/enviar',{timeout:15000}).catch(()=>null);
+              out.stage='submit_once';
+              out.submitted=true;
+              await send.click({timeout:8000});
+              const sent=await responsePromise;
+              if(sent){
+                out.sendHttp=sent.status();
+                const body=await sent.json().catch(()=>null);
+                out.accepted=sent.ok()&&body?.ok===true;
+              }
+              const confirmation=page.getByText(/Pedido enviado!/i).first();
+              try{await confirmation.waitFor({state:'visible',timeout:5000});out.confirmationVisible=true;await confirmation.screenshot({path:'evidence/confirmation.png'});}catch{}
+              out.stage=out.accepted?'accepted_by_public_worker':'submission_unconfirmed';
+            }catch(e){out.error=e.name;out.reason=String(e.message).slice(0,180);}
+            finally{
+              fs.writeFileSync('evidence/report.json',JSON.stringify(out));
+              console.log('V194_PUBLIC '+JSON.stringify(out));
+              if(browser)await browser.close();
+            }
+          })().catch(e=>{console.error(e.name);process.exitCode=1;});
+          '@ | Set-Content v194.cjs -Encoding utf8
+          node v194.cjs
+          if($LASTEXITCODE -ne 0){throw 'Browser diagnostic failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V194-public-browser-supervision
+          path: evidence/
+          if-no-files-found: warn
