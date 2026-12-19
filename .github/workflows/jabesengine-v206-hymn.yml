@@ -1,0 +1,131 @@
+name: V206 T1 explicit hymn identity and query candidate
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v206-hymn.yml']
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: windows-2025
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Extract actual parser and query methods into an isolated harness
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory evidence | Out-Null
+          dotnet new console --framework net8.0 --no-restore -o candidate
+          if($LASTEXITCODE -ne 0){throw 'setup failed'}
+          @'
+          from pathlib import Path
+          source=Path('src/Lyravoxen.Desktop/Services')
+          p=(source/'TrackTitleParser.cs').read_text(encoding='utf-8-sig')
+          q=(source/'LyricsPreviewService.cs').read_text(encoding='utf-8-sig')
+          start=q.index('    public static string CleanTitle(')
+          end=q.index('    /// <summary>Escolhe, entre os resultados',start)
+          methods=q[start:end]
+          wrap=lambda x,ns: 'using System.Text; using System.Text.RegularExpressions; using System.Globalization;\nnamespace '+ns+';\ninternal static class LyricsPreviewService\n{\n'+x+'\n}\n'
+          out=Path('candidate')
+          (out/'BaselineParser.cs').write_text(p.replace('namespace Lyravoxen.Services;', 'namespace Baseline;'),encoding='utf-8')
+          (out/'BaselineQueries.cs').write_text(wrap(methods,'Baseline'),encoding='utf-8')
+          code=r'''
+              internal static (int Number, string Title)? TryParseHymn(string? raw)
+              {
+                  const string book = @"harpa(?:\s+crist[ãa])?";
+                  var text=raw ?? "";
+                  var patterns=new[] {
+                      @"^\s*"+book+@"\s*[-–—|:]?\s*(?:hino\s+)?(?<number>\d{1,3})\s*[-–—|:]\s*(?<title>.+)$",
+                      @"^\s*hino\s+(?<number>\d{1,3})\s+(?:da\s+)?"+book+@"\s*[-–—|:]\s*(?<title>.+)$",
+                      @"^\s*(?<title>.+?)\s*[-–—|:]\s*"+book+@"\s+(?<number>\d{1,3})\s*$",
+                      @"^\s*(?<number>\d{1,3})\s*[-–—|:]\s*(?<title>.+?)\s*[-–—|:]\s*"+book+@"\s*$",
+                      @"^\s*(?<title>.+?)\s*\(\s*"+book+@"\s+(?<number>\d{1,3})\s*\)\s*$"
+                  };
+                  // Clean only after recognizing the explicit hymnal marker; do not infer from a bare number.
+                  foreach(var pattern in patterns)
+                  {
+                      var m=Regex.Match(text,pattern,RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+                      if(!m.Success||!int.TryParse(m.Groups["number"].Value,out var n)||n<=0)continue;
+                      var title=LyricsPreviewService.CleanTitle(m.Groups["title"].Value);
+                      if(SplitParts(title).Count!=1||LyricsPreviewService.Normalize(title).Length<3)continue;
+                      if(Regex.IsMatch(title,@"\bharpa\s+(?:crist[ãa]|\d+)\b",RegexOptions.IgnoreCase))continue;
+                      return (n,title);
+                  }
+                  return null;
+              }
+          '''
+          anchor='    public static ParsedTrack Parse('
+          assert p.count(anchor)==1
+          p=p.replace(anchor,code+'\n'+anchor)
+          anchor='        var channelName = CleanChannel(channel);'
+          assert p.count(anchor)==1
+          p=p.replace(anchor,'        if (TryParseHymn(videoTitle) is {} hymn) return new ParsedTrack(hymn.Title, "", true);\n'+anchor)
+          # The hymn title is known; no performer is inferred from the book/channel.
+          anchor='        var cleaned = CleanTitle(title);\n        var queries = new List<string>();'
+          assert methods.count(anchor)==1
+          methods=methods.replace(anchor,'''        if (TrackTitleParser.TryParseHymn(title) is {} hymn)
+                      return new List<string> { hymn.Title, $"Harpa Cristã {hymn.Number} {hymn.Title}", $"Harpa {hymn.Number}" };
+                  var cleaned = CleanTitle(title);
+                  var queries = new List<string>();''')
+          (out/'CandidateParser.cs').write_text(p,encoding='utf-8')
+          (out/'CandidateQueries.cs').write_text(wrap(methods,'Lyravoxen.Services'),encoding='utf-8')
+          '@ | Set-Content prepare.py -Encoding utf8
+          python prepare.py
+          if($LASTEXITCODE -ne 0){throw 'source extraction failed'}
+      - name: Compare metadata cases and verify no regressions
+        shell: pwsh
+        run: |
+          @'
+          using System.Text.Json;
+          using C=Lyravoxen.Services.TrackTitleParser;
+          using B=Baseline.TrackTitleParser;
+          using CQ=Lyravoxen.Services.LyricsPreviewService;
+          using BQ=Baseline.LyricsPreviewService;
+          var cases=new (string raw,string channel,string title,int number)[]{
+              ("Harpa 305 — Campeões da Luz","Canal de Playback","Campeões da Luz",305),
+              ("Harpa 3 — Plena Paz","Harpa Cristã","Plena Paz",3),
+              ("O Rei Está Voltando — Harpa 547","Harpa Cristã","O Rei Está Voltando",547),
+              ("Hino 418 da Harpa Cristã - Título de teste","Canal Gospel","Título de teste",418),
+              ("Harpa Cristã - 305 - Campeões da Luz","Canal Gospel","Campeões da Luz",305),
+              ("305 - Campeões da Luz - Harpa Cristã","Canal Gospel","Campeões da Luz",305),
+              ("Plena Paz (Harpa 3)","Canal Gospel","Plena Paz",3)
+          };
+          var report=new List<object>();int baseline=0,candidate=0;
+          foreach(var x in cases){
+              var old=B.Parse(x.raw,x.channel);var now=C.Parse(x.raw,x.channel);
+              var q0=BQ.BuildQueries(x.raw,x.channel);var q1=CQ.BuildQueries(x.raw,x.channel);
+              bool a=old.Track==x.title&&old.Artist==""&&q0.Contains(x.title);
+              bool b=now.Track==x.title&&now.Artist==""&&now.Confident&&q1.Contains(x.title)&&q1.Any(q=>q.Contains(x.number.ToString()));
+              if(a)baseline++;if(b)candidate++;
+              report.Add(new{x.raw,baseline=a,candidate=b,old.Track,old.Artist,candidateTrack=now.Track,candidateArtist=now.Artist,queries=q1});
+          }
+          var controls=new[]{("01 - Santo","Canal de Playback"),("A Cura - Cassiane","Cassiane"),("Chuva de Verão Cícero Nogueira","Cícero Nogueira"),("Face a Face","Coral Orlando"),("Harpa de Ouro","Canal de Playback"),("Harpa 0 - Teste","Canal de Playback"),("Harpa 3 - Título - Outro","Canal Gospel")};
+          int stable=0;
+          foreach(var x in controls){
+              var a=B.Parse(x.Item1,x.Item2);var b=C.Parse(x.Item1,x.Item2);
+              bool same=a.Track==b.Track&&a.Artist==b.Artist&&a.Confident==b.Confident&&a.PartA==b.PartA&&a.PartB==b.PartB&&BQ.BuildQueries(x.Item1,x.Item2).SequenceEqual(CQ.BuildQueries(x.Item1,x.Item2));
+              if(same)stable++;
+          }
+          var result=new{baseline,candidate,total=cases.Length,stable,controls=controls.Length,metadataOnly=true,realCatalogue=false,projectionAuthority=false,report};
+          var json=JsonSerializer.Serialize(result);
+          File.WriteAllText("evidence/hymn.json",json);
+          Console.WriteLine("V206_HYMN "+json);
+          return candidate==cases.Length&&stable==controls.Length?0:1;
+          '@ | Set-Content candidate/Program.cs -Encoding utf8
+          dotnet run --project candidate -c Release
+          if($LASTEXITCODE -ne 0){throw 'qualification failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V206-hymn
+          path: evidence/
+          if-no-files-found: warn
