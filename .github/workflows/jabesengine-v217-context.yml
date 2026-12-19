@@ -1,0 +1,113 @@
+name: V217 vectorized context and real audio coverage comparison
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v217-context.yml']
+permissions:
+  contents: read
+jobs:
+  real-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+      NUMBA_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Fetch only two identified public domain catalogue files
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import hashlib,urllib.request,pathlib,json
+          entries=[
+          ('coral','https://upload.wikimedia.org/wikipedia/commons/e/ee/Hino-Nacional-Brasil-coral-mec.ogg','2c833a237214afa98c09c244dc6715b88feb70f7',3326497,'https://commons.wikimedia.org/wiki/File:Hino-Nacional-Brasil-coral-mec.ogg'),
+          ('instrumental','https://upload.wikimedia.org/wikipedia/commons/0/0d/Hino-Nacional-Brasil-instrumental-mec.ogg','61f67b1f444a46e3dac05a22b5f4ababe2f67a5a',9466396,'https://commons.wikimedia.org/wiki/File:Hino-Nacional-Brasil-instrumental-mec.ogg')]
+          receipt=[]
+          for name,url,sha,size,source in entries:
+              req=urllib.request.Request(url,headers={'User-Agent':'LYRAVOXEN-research-pilot/1.0 (internal acoustic validation; GitHub Actions)'})
+              with urllib.request.urlopen(req,timeout=45) as res:
+                  if not res.geturl().startswith('https://upload.wikimedia.org/'):raise RuntimeError('unexpected host')
+                  data=res.read(size+1)
+              if len(data)!=size or hashlib.sha1(data).hexdigest()!=sha or not data.startswith(b'OggS'):raise RuntimeError('file identity mismatch')
+              pathlib.Path(name+'.ogg').write_bytes(data)
+              receipt.append(dict(role=name,source=source,recordingAttribution='Ministério da Educação, Brasil',declaredStatus='Public domain per Commons file description',sha1=sha,sha256=hashlib.sha256(data).hexdigest(),bytes=size))
+          pathlib.Path('evidence/provenance.json').write_text(json.dumps(receipt,indent=2))
+          PY
+      - name: Install prior qualified acoustic environment
+        run: |
+          python -m pip install 'synctoolbox==1.4.2' 'mir_eval==0.8.2' 'numpy==2.4.6' 'scipy==1.17.1' 'numba==0.65.1' 'librosa==0.11.0'
+          python -m pip check
+          python -m pip freeze > evidence/dependencies.txt
+      - name: Compare causal implementations on identical post-warmup intervals
+        run: |
+          PYTHONPATH=tools/jabesengine/candidates python - <<'PY'
+          import hashlib,json,time,pathlib
+          import numpy as np,librosa
+          from v216_causal_audio_cache import cache,open_cache,frame,SR,HOP
+          from v214_causal_feature_clock import CausalClock
+          from v217_context_clock import ContextClock
+          a,_=librosa.load('coral.ogg',sr=SR,mono=True)
+          b,_=librosa.load('instrumental.ogg',sr=SR,mono=True)
+          source=hashlib.sha256(pathlib.Path('coral.ogg').read_bytes()).hexdigest()
+          blob=cache(a,'MEC-coral',source)
+          ref=open_cache(blob,hashlib.sha256(blob).hexdigest(),'MEC-coral',source)
+          rows=[];timings={k:[] for k in ('old8','new8','new16')}
+          def run(label,pcm,first,offset,reverse=False):
+              engines={'old8':CausalClock(ref,'s','target'),'new8':ContextClock(ref,'s','target',8),'new16':ContextClock(ref,'s','target',16)}
+              out={k:[] for k in engines};parity=0;compared=0
+              for i in range(32):
+                  t=first+(i-8)*HOP
+                  v=frame(pcm[round(t*SR):round((t+HOP)*SR)])
+                  results={}
+                  for k,c in engines.items():
+                      start=time.perf_counter()
+                      r=c.step('s','target',t,'playing',v)
+                      timings[k].append((time.perf_counter()-start)*1000)
+                      results[k]=r
+                      # Same 17 scored frames as V216; extra eight frames are prior context.
+                      if i>=15:out[k].append(dict(t=t,estimate=r.get('referenceSeconds'),reason=r['reason']))
+                  x,y=results['old8'],results['new8']
+                  compared+=1
+                  parity+=int(x['reason']==y['reason'] and x.get('referenceSeconds')==y.get('referenceSeconds') and x.get('rotation')==y.get('rotation'))
+              result=dict(case=label,known=offset is not None,negative=reverse,parity=parity,compared=compared,metrics={})
+              for k,v in out.items():
+                  accepted=[r for r in v if r['estimate'] is not None]
+                  errors=[abs(r['estimate']-(r['t']-offset))*1000 for r in accepted] if offset is not None else []
+                  result['metrics'][k]=dict(eligible=len(v),accepted=len(accepted),correct=sum(e<=250.001 for e in errors),wrong=sum(e>250.001 for e in errors),p95Ms=float(np.percentile(errors,95)) if errors else None,rows=v)
+              rows.append(result)
+              print('V217_CASE '+json.dumps({**result,'metrics':{k:{n:x for n,x in m.items() if n!='rows'} for k,m in result['metrics'].items()}},allow_nan=False),flush=True)
+          delayed=np.r_[np.zeros(2*SR),a]
+          for t in (20.,70.,120.):run('delay-'+str(t),delayed,t+2,2.)
+          for t in (20.,70.,120.):run('cross-'+str(t),b,t,None)
+          # Hard controls derived from the same authorized recording.
+          run('reversed',a[::-1],70.,None,True)
+          run('silence',np.zeros_like(a),70.,None,True)
+          summary={}
+          for k in timings:
+              known=[r['metrics'][k] for r in rows if r['known']]
+              cross=[r['metrics'][k] for r in rows if not r['known'] and not r['negative']]
+              neg=[r['metrics'][k] for r in rows if r['negative']]
+              summary[k]=dict(knownCorrect=sum(r['correct'] for r in known),knownWrong=sum(r['wrong'] for r in known),knownEligible=sum(r['eligible'] for r in known),
+                  crossProposals=sum(r['accepted'] for r in cross),crossEligible=sum(r['eligible'] for r in cross),
+                  negativeProposals=sum(r['accepted'] for r in neg),negativeEligible=sum(r['eligible'] for r in neg),
+                  computeP95Ms=float(np.percentile(timings[k],95)))
+          report=dict(summary=summary,parity=sum(r['parity'] for r in rows),compared=sum(r['compared'] for r in rows),
+                      independentHumanTruth=False,projectionAuthority=False,realAudio=True,rows=rows)
+          print('V217_RESULT '+json.dumps({k:v for k,v in report.items() if k!='rows'},allow_nan=False),flush=True)
+          pathlib.Path('evidence/context.json').write_text(json.dumps(report,indent=2,allow_nan=False))
+          # Parity is the optimization gate. Wider context is exploratory;
+          # any wrong or negative proposal prevents its promotion.
+          raise SystemExit(int(report['parity']!=report['compared'] or summary['new16']['knownWrong']>0 or summary['new16']['negativeProposals']>0))
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V217-context-evidence
+          path: evidence/
+          if-no-files-found: warn
