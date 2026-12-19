@@ -1,4 +1,4 @@
-name: V173 real Windows playback and projection preview
+name: V173B real Windows playback and projection preview
 on:
   push:
     branches: [lab/v126-engine-activation]
@@ -91,10 +91,11 @@ jobs:
                   var rev=(string)Call("Services.SyncProfileStore","ComputeLyricsRevision",Lyrics)!;
                   var times=new[]{2d,3d,4d,5d,9d,10d,11d,12d};
                   var words=Lyrics.Split(new[]{' ','\n'},StringSplitOptions.RemoveEmptyEntries).Select((w,i)=>new{Text=w,StartSeconds=times[i],EndSeconds=times[i]+.3,Confidence=.99}).ToArray();
-                  var p=Make("Models.SyncProfile",new{ProfileId="v173-exact-fixture",CompositionKey=key,ArrangementFingerprint=fingerprint,LyricsRevision=rev,ExpectedWordCount=words.Length,Status=2,Confidence=.99,Words=words});
+                  string profileId=Guid.NewGuid().ToString("N");
+                  var p=Make("Models.SyncProfile",new{ProfileId=profileId,CompositionKey=key,ArrangementFingerprint=fingerprint,LyricsRevision=rev,ExpectedWordCount=words.Length,Status=2,Confidence=.99,Words=words});
                   var profiles=Path.Combine(Data,"SyncProfiles");
                   await Await(Call("Services.SyncProfileStore","SaveAsync",profiles,p,CancellationToken.None));
-                  ProfilePath=Path.Combine(profiles,"v173-exact-fixture.sync.json");ProfileHash=Hash(ProfilePath);
+                  ProfilePath=Path.Combine(profiles,profileId+".sync.json");ProfileHash=Hash(ProfilePath);
                   Console.WriteLine("V173_SEED synthetic audio, exact profile, other fingerprint, zero initial library cues");
               }
               static void Shot(Window w,string name){using var capture=FlaUI.Core.Capturing.Capture.Element(w);capture.ToFile(Path.Combine(Out,name+".png"));}
@@ -110,7 +111,7 @@ jobs:
                       var tab=Find("OfflineLibraryTab")??throw new Exception("Library tab missing");
                       tab.AsTabItem().Select();
                       AutomationElement? item=null;
-                      if(!Until(()=>{var list=Find("LibrarySongList");item=list?.FindFirstDescendant(cf=>cf.ByName(title));return item!=null;},10000))throw new Exception("Song not found: "+title);
+                      if(!Until(()=>{var list=Find("LibrarySongList");item=list?.FindFirstDescendant(cf=>cf.ByName(title).And(cf.ByControlType(FlaUI.Core.Definitions.ControlType.ListItem)));return item!=null;},10000))throw new Exception("Song not found: "+title);
                       item!.Patterns.SelectionItem.Pattern.Select();
                       if(!Until(()=>Find("EngineSyncTab")!=null,10000))throw new Exception("Live tab not selected");
                       Find("EngineSyncTab")!.AsTabItem().Select();
