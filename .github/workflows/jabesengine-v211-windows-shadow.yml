@@ -1,0 +1,118 @@
+name: V211 Windows tonal shadow worker qualification
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v211-windows-shadow.yml']
+permissions:
+  contents: read
+jobs:
+  real-pilot:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+      NUMBA_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Fetch only two identified public domain catalogue files
+        shell: bash
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import hashlib,urllib.request,pathlib,json
+          entries=[
+          ('coral','https://upload.wikimedia.org/wikipedia/commons/e/ee/Hino-Nacional-Brasil-coral-mec.ogg','2c833a237214afa98c09c244dc6715b88feb70f7',3326497,'https://commons.wikimedia.org/wiki/File:Hino-Nacional-Brasil-coral-mec.ogg'),
+          ('instrumental','https://upload.wikimedia.org/wikipedia/commons/0/0d/Hino-Nacional-Brasil-instrumental-mec.ogg','61f67b1f444a46e3dac05a22b5f4ababe2f67a5a',9466396,'https://commons.wikimedia.org/wiki/File:Hino-Nacional-Brasil-instrumental-mec.ogg')]
+          receipt=[]
+          for name,url,sha,size,source in entries:
+              req=urllib.request.Request(url,headers={'User-Agent':'LYRAVOXEN-research-pilot/1.0 (internal acoustic validation; GitHub Actions)'})
+              with urllib.request.urlopen(req,timeout=45) as res:
+                  if not res.geturl().startswith('https://upload.wikimedia.org/'):raise RuntimeError('unexpected host')
+                  data=res.read(size+1)
+              if len(data)!=size or hashlib.sha1(data).hexdigest()!=sha or not data.startswith(b'OggS'):raise RuntimeError('file identity mismatch')
+              pathlib.Path(name+'.ogg').write_bytes(data)
+              receipt.append(dict(role=name,source=source,recordingAttribution='Ministério da Educação, Brasil',declaredStatus='Public domain per Commons file description',sha1=sha,sha256=hashlib.sha256(data).hexdigest(),bytes=size))
+          pathlib.Path('evidence/provenance.json').write_text(json.dumps(receipt,indent=2))
+          PY
+      - name: Install prior qualified acoustic environment
+        shell: bash
+        run: |
+          python -m pip install 'synctoolbox==1.4.2' 'mir_eval==0.8.2' 'numpy==2.4.6' 'scipy==1.17.1' 'numba==0.65.1' 'librosa==0.11.0'
+          python -m pip check
+          python -m pip freeze > evidence/dependencies.txt
+      - name: Evaluate real audio without fabricated phrase truth
+        shell: bash
+        run: |
+          PYTHONPATH=tools/jabesengine/candidates python - <<'PY'
+          import json,time,numpy as np,librosa
+          from v203_tonal_clock_alignment import compare,SR
+          a,_=librosa.load('coral.ogg',sr=SR,mono=True)
+          b,_=librosa.load('instrumental.ogg',sr=SR,mono=True)
+          # Arbitrary sampling times, NOT human lyric boundaries.
+          anchors=np.arange(10.,min(len(a)/SR,len(b)/SR)-10.,10.)
+          start=time.perf_counter()
+          forward=compare(a,b,anchors)
+          reverse=compare(b,a,anchors)
+          report=dict(realAudio=True,source='MEC national anthem recordings',sameCompositionAccordingToCatalogue=True,
+                      independentHumanTruth=False,certificationPairs=0,projectionAuthority=False,
+                      timingAccuracyMs=None,arbitrarySampleTimes=anchors.tolist(),
+                      durationCoral=len(a)/SR,durationInstrumental=len(b)/SR,
+                      forward=forward,reverse=reverse,elapsedSeconds=time.perf_counter()-start)
+          print('V211_PILOT '+json.dumps(report,allow_nan=False),flush=True)
+          with open('evidence/pilot.json','w') as f:json.dump(report,f,indent=2,allow_nan=False)
+          PY
+      - name: Exercise the new manifest adapter with distinct test inputs and no target truth
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib,sys,json,hashlib,numpy as np
+          from scipy.io import wavfile
+          sys.path.insert(0,'tools/jabesengine/candidates')
+          from v203_tonal_clock_alignment import signal,SR
+          from v211_tonal_shadow_worker import shadow
+          root=pathlib.Path('v211-fixture').resolve();root.mkdir(exist_ok=True)
+          x,bounds,chunks=signal(19041)
+          def write(name,z):
+              path=root/name
+              wavfile.write(path,SR,np.clip(z*28000,-32768,32767).astype(np.int16))
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+          def annotations():
+              path=root/'reference.json'
+              ids=[4,9,14,19,24,29,33]
+              rows=[dict(line_id=str(i),start=float(bounds[k]),end=float(bounds[k]+.15)) for i,k in enumerate(ids)]
+              path.write_text(json.dumps(dict(recording_id="REF00000001",annotator_id="controlled-reference",lines=rows)),encoding='utf-8')
+              return rows,hashlib.sha256(path.read_bytes()).hexdigest()
+          rows,sha=annotations()
+          a=dict(video_id="REF00000001",wav="reference.wav",sha256=write("reference.wav",x),annotations="reference.json",annotations_sha256=sha)
+          tests=[("delay",np.r_[np.zeros(SR*2),x],2.),("wrong",signal(90127)[0],None)]
+          report=[]
+          for label,y,offset in tests:
+              b=dict(video_id="TGT00000001",wav=label+".wav",sha256=write(label+".wav",y))
+              p=dict(pair_id=label,reference=a,target=b)
+              result=shadow(root,p)
+              predicted=[z['proposed_start'] for z in result['rows']]
+              good=sum(t is not None and offset is not None and abs(t-(r['start']+offset))<=.1 for r,t in zip(rows,predicted))
+              wrong=sum(t is not None for t in predicted)-good
+              report.append(dict(case=label,correct=good,wrong=wrong,unresolved=sum(t is None for t in predicted),receipt=result))
+          # Input identity tampering must fail rather than produce a shadow receipt.
+          p['target']['sha256']='0'*64
+          rejected=False
+          try:shadow(root,p)
+          except ValueError:rejected=True
+          out=dict(syntheticAdapterTests=True,windowsRunner=True,noAvxVerified=False,correct=report[0]['correct'],wrong=sum(r['wrong'] for r in report),tamperedRejected=rejected,cases=report)
+          print('V211_ADAPTER '+json.dumps(out,allow_nan=False),flush=True)
+          pathlib.Path('evidence/adapter.json').write_text(json.dumps(out,indent=2,allow_nan=False))
+          raise SystemExit(int(out['correct']<7 or out['wrong']!=0 or not rejected))
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V211-windows-shadow-metrics
+          path: evidence/
+          if-no-files-found: warn
