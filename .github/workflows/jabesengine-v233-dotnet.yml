@@ -1,0 +1,38 @@
+name: V233 dotnet structural review process
+on:
+  push:
+    branches: [candidate/v231-untimed-structural-clock]
+    paths: ['.github/workflows/jabesengine-v233-dotnet.yml','tools/jabesengine/candidates/*V233*','tools/jabesengine/candidates/*v233*','tools/jabesengine/candidates/StructuralReviewProcess.cs']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+      - run: python -m pip install numpy==1.26.4 scipy==1.12.0
+      - name: Compile actual dotnet client and execute PCM worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          d="$PWD/tools/jabesengine/candidates"
+          python "$d/v233_fixture.py" "$PWD/evidence/manifest.json"
+          dotnet new console --framework net8.0 -o "$RUNNER_TEMP/v233" --no-restore
+          cp "$d/StructuralReviewProcess.cs" "$RUNNER_TEMP/v233/"
+          cp "$d/V233Proof.cs" "$RUNNER_TEMP/v233/Program.cs"
+          dotnet run --project "$RUNNER_TEMP/v233" -c Release -- "$PWD/evidence/manifest.json" "$(command -v python)" "$d/v233_structural_worker.py" | tee evidence/v233.txt
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V233-dotnet-worker-evidence
+          path: evidence/v233.txt
