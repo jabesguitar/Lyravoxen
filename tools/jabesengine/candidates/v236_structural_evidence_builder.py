@@ -40,10 +40,13 @@ def audio(root,entry,recording):
     open_cache(blob,digest,recording,expected)
     return dict(blob=base64.b64encode(blob).decode("ascii"),digest=digest,source=expected)
 
-def build(plan_path):
+def build(plan_path,expected_digest=None):
     path=Path(plan_path).resolve(strict=True);root=path.parent
     if path.stat().st_size>2_000_000:raise ValueError("plan limit")
-    plan=json.loads(path.read_text(encoding="utf-8-sig"),object_pairs_hook=unique)
+    raw=path.read_bytes()
+    if len(raw)>2_000_000 or (expected_digest is not None and sha(raw)!=expected_digest):
+        raise ValueError("plan digest")
+    plan=json.loads(raw.decode("utf-8-sig"),object_pairs_hook=unique)
     if plan["schema"]!="lyravoxen-structural-plan-v236" or plan["authorized_local_inputs"] is not True:raise ValueError("scope")
     b=Binding(**plan["binding"])
     c,o=plan["chords"],plan["occurrences"]
@@ -59,8 +62,8 @@ def build(plan_path):
     return m,dict(proposed=sum(t is not None for _,t in p.lines),total=len(p.lines),anchors=len(p.anchors),duration=p.target_duration,projectionAuthority=False)
 
 def main():
-    if len(sys.argv)!=3:raise ValueError("plan and output")
-    manifest,report=build(sys.argv[1])
+    if len(sys.argv) not in (3,4):raise ValueError("plan and output")
+    manifest,report=build(sys.argv[1],sys.argv[3] if len(sys.argv)==4 else None)
     with Path(sys.argv[2]).open("x",encoding="utf-8") as f:json.dump(manifest,f,separators=(",",":"),allow_nan=False)
     print("V236_RESULT "+json.dumps(report,allow_nan=False))
 if __name__=="__main__":main()

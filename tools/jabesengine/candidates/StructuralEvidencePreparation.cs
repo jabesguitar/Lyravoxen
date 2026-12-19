@@ -1,4 +1,5 @@
 using System.IO;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -15,8 +16,61 @@ internal static class StructuralEvidencePreparation
         var key=Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(videoId))).ToLowerInvariant();
         return Path.Combine(root,"StructuralEvidence",key+".json");
     }
+
+    internal static string PlanPath(string root,string videoId)=>Path.Combine(root,"StructuralPlans",Path.GetFileName(CandidatePath(root,videoId)));
     static StructuralEditorDraftAdapter.Stage Fail(string reason)=>new(false,reason,null,0,0,0);
+    static bool Unique(JsonElement e)=>e.ValueKind switch{
+        JsonValueKind.Object=>e.EnumerateObject().Select(p=>p.Name).Distinct(StringComparer.Ordinal).Count()==e.EnumerateObject().Count()&&e.EnumerateObject().All(p=>Unique(p.Value)),
+        JsonValueKind.Array=>e.EnumerateArray().All(Unique),_=>true};
     internal static async Task<StructuralEditorDraftAdapter.Stage> RunAsync(string app,string source,string scratch,LibraryVideo video,
+        int size,string session,double duration,CancellationToken ct)
+    {
+        if(!Path.IsPathFullyQualified(source)||!File.Exists(source)||!double.IsFinite(duration)||duration<8||duration>330||
+           video.IsOffline||string.IsNullOrWhiteSpace(session)||session.Length>256)return Fail("unavailable");
+        string? generated=null;
+        try{
+            if(new FileInfo(source).Length>5_000_000)return Fail("manifest_limit");
+            var raw=await File.ReadAllBytesAsync(source,ct);
+            if(raw.Length>5_000_000)return Fail("manifest_limit");
+            using var doc=JsonDocument.Parse(raw);var root=doc.RootElement;
+            if(!Unique(root))return Fail("duplicate_manifest_members");
+            if(root.GetProperty("schema").GetString()!="lyravoxen-structural-plan-v236")
+                return await RunManifestAsync(app,source,scratch,video,size,session,duration,ct);
+            if(raw.Length>2_000_000||!root.GetProperty("authorized_local_inputs").GetBoolean())return Fail("plan_scope");
+            var identity=root.GetProperty("binding");
+            var composition=SyncProfileStore.BuildCompositionKey(video.TrackName,video.Artist,video.Composer);
+            if(string.IsNullOrWhiteSpace(composition)||identity.GetProperty("composition").GetString()!=composition||
+               identity.GetProperty("recording").GetString()!=video.VideoId)return Fail("recording_binding");
+            var cards=StructuralEditorDraftAdapter.Cards(video,size);
+            var ids=cards.Select(StructuralEditorDraftAdapter.Id).ToArray();
+            var rows=root.GetProperty("occurrences");
+            if(ids.Length==0||rows.GetArrayLength()!=ids.Length||!rows.EnumerateArray().Select(x=>x[0].GetString()).SequenceEqual(ids))
+                return Fail("occurrence_binding");
+            var revision=StructuralEditorDraftAdapter.Revision(video,size);
+            var worker=Path.Combine(app,"ai","acoustic-shadow");
+            var python=Path.Combine(worker,"runtime","python.exe");
+            var script=Path.Combine(worker,"v236_structural_evidence_builder.py");
+            if(!File.Exists(python)||!File.Exists(script))return Fail("builder_unavailable");
+            Directory.CreateDirectory(scratch);
+            generated=Path.GetFullPath(Path.Combine(scratch,Guid.NewGuid().ToString("N")+".generated.json"));
+            var digest=Convert.ToHexString(SHA256.HashData(raw)).ToLowerInvariant();
+            var start=new ProcessStartInfo(python){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=worker};
+            foreach(var arg in new[]{"-E","-s","-B",script,source,generated,digest})start.ArgumentList.Add(arg);
+            start.Environment["OPENBLAS_NUM_THREADS"]="1";start.Environment["OMP_NUM_THREADS"]="1";
+            using var proc=new Process{StartInfo=start};
+            using var deadline=CancellationTokenSource.CreateLinkedTokenSource(ct);deadline.CancelAfter(TimeSpan.FromSeconds(90));
+            if(!proc.Start())return Fail("builder_start");
+            try{
+                await proc.WaitForExitAsync(deadline.Token);
+                if(proc.ExitCode!=0||!File.Exists(generated))return Fail("builder_rejected");
+            }finally{if(!proc.HasExited){try{proc.Kill(true);}catch(InvalidOperationException){}}}
+            if(StructuralEditorDraftAdapter.Revision(video,size)!=revision)return Fail("stale_revision");
+            return await RunManifestAsync(app,generated,scratch,video,size,session,duration,ct);
+        }catch(OperationCanceledException) when(!ct.IsCancellationRequested){return Fail("builder_timeout");}
+        catch(Exception ex) when(ex is IOException or JsonException or InvalidOperationException or ArgumentException or KeyNotFoundException or FormatException or OverflowException or NullReferenceException or UnauthorizedAccessException or System.ComponentModel.Win32Exception){return Fail("invalid_plan");}
+        finally{if(generated is not null)try{File.Delete(generated);}catch(IOException){}catch(UnauthorizedAccessException){}}
+    }
+    private static async Task<StructuralEditorDraftAdapter.Stage> RunManifestAsync(string app,string source,string scratch,LibraryVideo video,
         int size,string session,double duration,CancellationToken ct)
     {
         if(!Path.IsPathFullyQualified(source)||!File.Exists(source)||!double.IsFinite(duration)||duration<8||duration>330||
@@ -28,9 +82,6 @@ internal static class StructuralEvidencePreparation
             if(bytes.Length>5_000_000)return Fail("manifest_limit");
             // Parse once before rebuilding to refuse duplicate properties.
             using var check=JsonDocument.Parse(bytes);
-            bool Unique(JsonElement e)=>e.ValueKind switch{
-                JsonValueKind.Object=>e.EnumerateObject().Select(p=>p.Name).Distinct(StringComparer.Ordinal).Count()==e.EnumerateObject().Count()&&e.EnumerateObject().All(p=>Unique(p.Value)),
-                JsonValueKind.Array=>e.EnumerateArray().All(Unique),_=>true};
             if(!Unique(check.RootElement))return Fail("duplicate_manifest_members");
             var root=JsonNode.Parse(bytes)!.AsObject();
             string S(JsonNode n,string k)=>n[k]!.GetValue<string>();

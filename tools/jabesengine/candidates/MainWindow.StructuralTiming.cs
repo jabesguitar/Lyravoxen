@@ -23,8 +23,9 @@ public partial class MainWindow
         try{
             var dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Lyravoxen");
             string source=StructuralEvidencePreparation.CandidatePath(dir,video.VideoId);
+            if(!File.Exists(source))source=StructuralEvidencePreparation.PlanPath(dir,video.VideoId);
             if(!File.Exists(source)){
-                var picker=new Microsoft.Win32.OpenFileDialog{Title="Evidência musical autorizada da gravação atual (estrutura e características)",Filter="Pacote estrutural JSON (*.json)|*.json",Multiselect=false};
+                var picker=new Microsoft.Win32.OpenFileDialog{Title="Evidência ou plano musical autorizado da gravação atual",Filter="Plano ou pacote estrutural JSON (*.json)|*.json",Multiselect=false};
                 if(picker.ShowDialog(this)!=true||!CanStage())return;
                 source=picker.FileName;
             }
