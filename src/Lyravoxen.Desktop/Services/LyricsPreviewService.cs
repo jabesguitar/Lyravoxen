@@ -402,17 +402,14 @@ internal static class LyricsPreviewService
             for (var index = 0; index < uniqueQueries.Count; index++)
             {
                 var response = await SearchCandidateCatalogQueryAsync(uniqueQueries[index]);
-                items.AddRange(response.Items);
+                items.AddRange(response.Items.Take(20));
                 if (response.RateLimited) { rateLimited = true; break; }
-                if (items.Count >= 20)
-                {
-                    items = items.Take(20).ToList();
-                    break;
-                }
+                // Keep bounded results from every planned query, including title-only fallback.
+                // Do not let an early broad query consume the entire candidate budget.
                 if (index + 1 < uniqueQueries.Count) await Task.Delay(750);
             }
 
-            var candidates = CandidatesByNames(items.Take(20), track, artist);
+            var candidates = CandidatesByNames(items, track, artist);
             var message = rateLimited
                 ? "O catálogo pediu uma pausa por limite de consultas. Confira os resultados já recebidos ou tente novamente mais tarde."
                 : candidates.Count == 0
@@ -898,7 +895,7 @@ internal static class LyricsPreviewService
     {
         var cleanedTitle = CleanTitle(title);
         var normalizedTitle = Normalize(cleanedTitle);
-        var normalizedAuthor = Normalize(Regex.Replace(author ?? "", @"\s*-\s*topic$|vevo$|\s+oficial$|\s+official$", "", RegexOptions.IgnoreCase));
+        var normalizedAuthor = Normalize(TrackTitleParser.CleanChannel(author));
         var titleParts = Regex.Split(cleanedTitle, @"\s+[-–—|]\s+").Select(Normalize).Where(part => part.Length > 0).ToList();
 
         var parsedIdentity = TrackTitleParser.Parse(title, author);
@@ -921,33 +918,49 @@ internal static class LyricsPreviewService
             var artistOk = normalizedArtist.Length >= 3 &&
                            (ContainsPhrase(normalizedTitle, normalizedArtist) || ContainsPhrase(normalizedAuthor, normalizedArtist) ||
                             ContainsPhrase(normalizedArtist, normalizedAuthor) && normalizedAuthor.Length >= 3);
-            if (parsedIdentity.Confident && normalizedAuthor.Length >= 3 && !artistOk) continue;
+            // An exact composition title from a cover/uploader channel is a text candidate,
+            // not proof of the performer or the recording. Never transfer its timeline.
+            if (parsedTrack.Length > 0 && !exact) continue;
+            if (parsedIdentity.Confident && !artistOk && !exact) continue;
             var syncedText = Str("syncedLyrics");
             var plain = Str("plainLyrics");
             var cues = string.IsNullOrWhiteSpace(syncedText) ? new List<LyricCue>() : ParseLrc(syncedText);
             var isSynced = cues.Count >= 2;
             var text = isSynced ? syncedText : (!string.IsNullOrWhiteSpace(plain) ? plain : "");
             if (string.IsNullOrWhiteSpace(text)) continue;
-            var score = (exact ? 4 : 0) + (artistOk ? 3 : 0) + Math.Min(normalizedTrack.Length, 40) / 100d;
+            var score = (exact ? 8 : 0) + (artistOk ? 3 : 0) + Math.Min(normalizedTrack.Length, 40) / 100d;
             best.Add((score, isSynced, artistOk, foundTrack, foundArtist, text, cues));
         }
 
         if (best.Count == 0) return new LyricsPreview { Availability = LyricsAvailability.NotFound, VideoTitle = title };
         // Identity comes before timing. A timed homonym or substring must not
         // displace a better composition/artist match that has only plain text.
-        var pick = best.OrderByDescending(candidate => candidate.Score)
+        var ranked = best.OrderByDescending(candidate => candidate.Score)
             .ThenByDescending(candidate => CatalogueLocalePriority(candidate.Synced ? string.Join("\n", LrcTextLines(candidate.Text)) : candidate.Text))
-            .ThenByDescending(candidate => candidate.Synced).ThenBy(candidate => candidate.Text, StringComparer.Ordinal).First();
+            .ThenByDescending(candidate => candidate.Synced).ThenBy(candidate => candidate.Text, StringComparer.Ordinal).ToList();
+        var pick = ranked[0];
         var lines = pick.Synced ? LrcTextLines(pick.Text) : pick.Text.Replace("\r", "").Split('\n');
+        var differentText = ranked.Skip(1).FirstOrDefault(candidate =>
+            Normalize(string.Join("\n", candidate.Synced ? LrcTextLines(candidate.Text) : candidate.Text.Split('\n'))) !=
+            Normalize(string.Join("\n", lines)));
+        bool ambiguous = differentText.Text is not null && pick.Score - differentText.Score < 1.0;
+        if (ambiguous)
+            return new LyricsPreview { Availability = LyricsAvailability.NotFound, VideoTitle = title, CatalogResults = best.Count };
+        bool safeCandidateTiming = pick.Synced && pick.ArtistOk;
         return new LyricsPreview
         {
-            Availability = pick.Synced ? LyricsAvailability.Synced : LyricsAvailability.PlainOnly,
+            Availability = safeCandidateTiming ? LyricsAvailability.Synced : LyricsAvailability.PlainOnly,
             VideoTitle = title,
             FoundTrack = pick.Track,
             FoundArtist = pick.Artist,
             ArtistMatches = pick.ArtistOk,
             Preview = FirstLines(lines),
-            Cues = pick.Synced ? pick.Cues : new List<LyricCue>(),
+            Cues = safeCandidateTiming ? pick.Cues : new List<LyricCue>(),
+            CueCount = safeCandidateTiming ? pick.Cues.Count : 0,
+            CatalogResults = best.Count,
+            MatchScore = pick.Score,
+            CandidateCount = ranked.Count,
+            MatchMargin = differentText.Text is null ? pick.Score : pick.Score - differentText.Score,
             PlainText = string.Join("\n", pick.Synced ? LrcTextLines(pick.Text) : pick.Text.Replace("\r", "").Split('\n')).Trim()
         };
     }
