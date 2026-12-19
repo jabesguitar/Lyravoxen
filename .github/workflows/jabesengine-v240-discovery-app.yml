@@ -1910,16 +1910,16 @@ jobs:
           $gp="$src/MainWindow.AiPreparationIntegration.cs"
           Swap $gp 'private Task<LyricsPreview> PrepareAiLyricsAsync(' 'private async Task<LyricsPreview> PrepareAiLyricsAsync('
           $ga=@'
-        return _aiPreparation.PrepareLyricsAsync(
-            videoId, snapshot, priority, _aiPreparationMode, force, cancellationToken);
-'@
-          $gb=@'
-        var result = await _aiPreparation.PrepareLyricsAsync(
-            videoId, snapshot, priority, _aiPreparationMode, force, cancellationToken);
-        if (!cancellationToken.IsCancellationRequested && result.CueCount == 0)
-            _ = QueueGospelDiscovery(videoId);
-        return result;
-'@
+                  return _aiPreparation.PrepareLyricsAsync(
+                      videoId, snapshot, priority, _aiPreparationMode, force, cancellationToken);
+          '@
+                    $gb=@'
+                  var result = await _aiPreparation.PrepareLyricsAsync(
+                      videoId, snapshot, priority, _aiPreparationMode, force, cancellationToken);
+                  if (!cancellationToken.IsCancellationRequested && result.CueCount == 0)
+                      _ = QueueGospelDiscovery(videoId);
+                  return result;
+          '@
           Swap $gp $ga $gb
           Swap $gp '_aiPreparation.PlaybackAlignment.CancelAll();' '_aiPreparation.PlaybackAlignment.CancelAll(); StopGospelDiscovery();'
           Swap "$src/MainWindow.xaml" 'AutomationProperties.AutomationId="StructuralTimingReview"/>' 'AutomationProperties.AutomationId="StructuralTimingReview"/><MenuItem Header="Consultar fontes musicais" Click="GospelDiscovery_Click" AutomationProperties.AutomationId="GospelDiscoveryReview"/>'
