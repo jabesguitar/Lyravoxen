@@ -1,0 +1,74 @@
+name: V195 qualify external coding agent
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v195-agent-qualification.yml']
+permissions: {}
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+      - name: Qualify pinned OpenCode on an invented T1 reproduction
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p evidence "$RUNNER_TEMP/agent-home" "$RUNNER_TEMP/agent-fixture"
+          npm install --global @opencode/cli@2.6.4 --no-audit --no-fund
+          cd "$RUNNER_TEMP/agent-fixture"
+          cat > parser.py <<'PY'
+          def parse_hymn(title):
+              parts = title.split(" - ")
+              if len(parts) < 3:
+                  return None
+              return (parts[1], parts[0])
+          PY
+          cp parser.py "$RUNNER_TEMP/parser-before.py"
+          cat > opencode.json <<'JSON'
+          {"model":"opencode/deepseek-v4.1-flash-free","permissions":[{"action":"shell","resource":"*","effect":"deny"},{"action":"edit","resource":"*","effect":"deny"},{"action":"edit","resource":"parser.py","effect":"allow"}]}
+          JSON
+          safe_env=(env -i "PATH=$PATH" "HOME=$RUNNER_TEMP/agent-home" "CI=1" "TERM=dumb")
+          model=opencode/deepseek-v4.1-flash-free
+          "${safe_env[@]}" opencode --version | tee "$GITHUB_WORKSPACE/evidence/version.txt"
+          "${safe_env[@]}" timeout 60s opencode models opencode > "$GITHUB_WORKSPACE/evidence/models.txt" 2>&1 || true
+          if ! grep -Fxq "$model" "$GITHUB_WORKSPACE/evidence/models.txt"; then
+            echo '{"state":"blocked_free_model_not_listed","productChanged":false}' > "$GITHUB_WORKSPACE/evidence/result.json"
+            exit 0
+          fi
+          set +e
+          "${safe_env[@]}" timeout 180s opencode run --standalone --model "$model" --format json 'Fix only parser.py in this invented reproduction. Accept Harpa Cristã hymns with number first or title first, optional .mpg suffix, integer number 1 through 640. Return tuple (title, number). Reject unknown collections, multiple numbers, blank titles and invalid numbers. Do not edit other files or use network tools, shell, git or installs.' > "$GITHUB_WORKSPACE/evidence/agent.jsonl" 2>&1
+          agent_exit=$?
+          set -e
+          cp parser.py "$GITHUB_WORKSPACE/evidence/parser-candidate.py"
+          diff -u "$RUNNER_TEMP/parser-before.py" parser.py > "$GITHUB_WORKSPACE/evidence/proposed.patch" || true
+          cat > evaluator.py <<'PY'
+          import json, sys
+          from parser import parse_hymn
+          cases=[
+              ("418 - Hino Exemplo - Harpa Cristã",("Hino Exemplo",418)),
+              ("Hino Exemplo - 305 - Harpa Cristã.mpg",("Hino Exemplo",305)),
+              ("418 - Hino Exemplo - Outro Livro",None),
+              ("Hino Exemplo - 3 - Harpa Cristã",("Hino Exemplo",3)),
+              ("640 - Hino Exemplo - Harpa Cristã",("Hino Exemplo",640)),
+              ("641 - Hino Exemplo - Harpa Cristã",None),
+              ("0 - Hino Exemplo - Harpa Cristã",None),
+              ("305 - 418 - Harpa Cristã",None),
+              ("305 -  - Harpa Cristã",None),
+              ("Canção comum",None),
+          ]
+          passed=0
+          for title,expected in cases:
+              try: passed+=parse_hymn(title)==expected
+              except Exception: pass
+          print(json.dumps(dict(state="qualified" if passed==len(cases) and int(sys.argv[1])==0 else "not_qualified",passed=passed,total=len(cases),agentExit=int(sys.argv[1]),synthetic=True,productChanged=False)))
+          PY
+          "${safe_env[@]}" timeout 15s python evaluator.py "$agent_exit" | tee "$GITHUB_WORKSPACE/evidence/result.json"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V195-agent-qualification
+          path: evidence/
+          if-no-files-found: warn
