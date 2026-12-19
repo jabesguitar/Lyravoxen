@@ -1,4 +1,4 @@
-name: V192 operator routes on exact V190 portable app
+name: V193 PSV browser-native search and isolated request preparation
 on:
   push:
     branches: [lab/v126-engine-activation]
@@ -10,45 +10,7 @@ concurrency:
   group: v192-operator-routes
   cancel-in-progress: false
 jobs:
-  public-request:
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps:
-      - name: One explicitly marked public request, no private queue access
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p evidence
-          python - <<'PY'
-          import json,os,pathlib,urllib.request,urllib.error
-          base="https://lyravoxen-pedidos.ferkt319.workers.dev"
-          out={"publicForm":False,"submitted":False,"accepted":False,"privateQueueRead":False}
-          try:
-              with urllib.request.urlopen(base+"/pedido",timeout=15) as r:
-                  page=r.read(250000).decode("utf-8",errors="replace")
-                  out["publicForm"]=r.status==200 and "/enviar" in page
-              if out["publicForm"] and os.environ.get("GITHUB_RUN_ATTEMPT")=="1":
-                  text="Conjunto: LABORATORIO LYRAVOXEN V192 TESTE - NAO TOCAR NO CULTO\nA Cura - Cassiane (Playback) https://www.youtube.com/watch?v=0sZgp0yJicI"
-                  req=urllib.request.Request(base+"/enviar",data=json.dumps({"text":text}).encode(),headers={"Content-Type":"application/json"},method="POST")
-                  out["submitted"]=True
-                  with urllib.request.urlopen(req,timeout=15) as r:
-                      reply=json.load(r)
-                      out.update(http=r.status,accepted=r.status==200 and reply.get("ok") is True,status=str(reply.get("status",""))[:160])
-          except urllib.error.HTTPError as e:out.update(http=e.code,error="http_error")
-          except Exception as e:out.update(error=type(e).__name__)
-          finally:
-              pathlib.Path("evidence/public-request.json").write_text(json.dumps(out))
-              print("V192_PUBLIC "+json.dumps(out))
-          PY
-      - uses: actions/upload-artifact@v7.0.2
-        if: always()
-        with:
-          name: V192-public-request
-          path: evidence/public-request.json
-          if-no-files-found: error
   routes:
-    needs: public-request
-    if: always()
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -111,7 +73,7 @@ jobs:
           $p="$test/Program.cs";$s=Get-Content $p -Raw
           $a='    var aiTab = mainWindow.FindFirstDescendant'
           if(!$s.Contains($a)){throw 'Harness entry missing'}
-          $s=$s.Replace($a,'    if (lab is not null) { V192Operator.Run(mainWindow,app,automation,lab); return 0; }'+[Environment]::NewLine+$a)
+          $s=$s.Replace($a,'    if (lab is not null) { V193Operator.Run(mainWindow,app,automation,lab); return 0; }'+[Environment]::NewLine+$a)
           $a='    WhisperNoAvxPublishedSmoke.Verify(Path.GetDirectoryName(executable)!);'
           $b='    PublishedProjectionContract.Verify(Path.GetDirectoryName(executable)!);'
           $start=$s.IndexOf($a);$end=$s.IndexOf($b,$start)+$b.Length
@@ -127,7 +89,7 @@ jobs:
           using FlaUI.Core.AutomationElements;
           using FlaUI.Core.Definitions;
           using FlaUI.UIA3;
-          internal static class V192Operator
+          internal static class V193Operator
           {
               static AutomationElement ById(Window w,string id)=>w.FindFirstDescendant(c=>c.ByAutomationId(id))??throw new Exception("missing:"+id);
               static AutomationElement? Button(Window w,string label)=>w.FindAllDescendants(c=>c.ByControlType(ControlType.Button)).FirstOrDefault(x=>x.IsEnabled&&!x.IsOffscreen&&(x.Name??"").Contains(label,StringComparison.OrdinalIgnoreCase));
@@ -185,8 +147,9 @@ jobs:
                   if(!System.Text.RegularExpressions.Regex.IsMatch(idArg,@"^[A-Za-z0-9_-]{11}$"))throw new Exception("invalid_id");
                   var list=new[]{(titleArg,idArg)};
                   var results=new List<object>();bool blocked=false;
-                  foreach(var (title,id) in list)
+                  foreach(var (title,initialId) in list)
                   {
+                      string id=initialId;object? browserEvidence=null;
                       bool entered=false,prepared=false,confirmed=false;string stage="start";
                       if(blocked){results.Add(new{id,stage="not_attempted_prior_queue",entered,prepared,confirmed});continue;}
                       try
@@ -221,7 +184,15 @@ jobs:
                                   if(dialog==null)dialog=automation.GetDesktop().FindAllChildren(c=>c.ByControlType(ControlType.Window)).Where(x=>x.Properties.ProcessId.ValueOrDefault==app.ProcessId).Select(x=>x.AsWindow()).FirstOrDefault(x=>x.Title.Contains("Pedidos recebidos",StringComparison.OrdinalIgnoreCase));
                                   return dialog!=null;},20))throw new Exception("dialog_missing");
                               stage="prepare_request";AutomationElement? prepare=null;
-                              if(!Wait(()=>{foreach(var e in dialog!.FindAllDescendants()){try{if(!(e.Name??"").Contains(title,StringComparison.OrdinalIgnoreCase)||!e.Patterns.ExpandCollapse.IsSupported)continue;e.Patterns.ExpandCollapse.Pattern.Expand();prepare=ButtonForCard(e);if(prepare!=null)return true;}catch(Exception ex) when(ex is System.Runtime.InteropServices.COMException or InvalidOperationException){}}return false;},30))throw new Exception("prepare_missing");
+                              if(!Wait(()=>{
+                                  // This profile has exactly one imported test request. The prepare
+                                  // button is a sibling of the expander, not its descendant.
+                                  var controls=dialog!.FindAllDescendants(c=>c.ByControlType(ControlType.Button))
+                                      .Where(x=>x.IsEnabled&&!x.IsOffscreen&&(x.Name??"").Contains("Preparar próxima",StringComparison.OrdinalIgnoreCase)).ToArray();
+                                  if(controls.Length!=1||!Imported(id))return false;
+                                  prepare=controls[0];return true;
+                              },30))throw new Exception("prepare_button_not_unique_or_missing");
+                              Shot(prepare!,output,"request-prepare");
                               prepare!.AsButton().Invoke();if(!Wait(()=>Queued(id),35))throw new Exception("queue_identity");prepared=true;
                               if(dialog!=null)try{dialog.Close();}catch{}
                           }
@@ -237,19 +208,42 @@ jobs:
                                       var n=x.Name??"";return !x.IsOffscreen&&x.IsEnabled&&n.Contains("A Cura",StringComparison.OrdinalIgnoreCase)&&n.Contains("Playback",StringComparison.OrdinalIgnoreCase);
                                   });return selected!=null;
                               },35))throw new Exception("matching_result_not_accessible");
-                              selected!.Click();
+                              string chosen=selected!.Name??"";Shot(selected,output,"search-result");
+                              selected.Click();
                               stage="copy_browser_link";
+                              ClipboardCommand("Set-Clipboard -Value 'V193_PENDING'");
+                              string actualId="";
                               if(!Wait(()=>{
                                   var copy=Button(w,"Copiar link");if(copy==null)return false;
-                                  copy.AsButton().Invoke();Thread.Sleep(500);
-                                  var st=w.FindFirstDescendant(c=>c.ByAutomationId("StatusText"))?.Name??"";
-                                  var m=System.Text.RegularExpressions.Regex.Match(st,@"https?://(?:www\.)?youtube\.com/watch\?[^ ]*?v=([A-Za-z0-9_-]{11})");
-                                  return m.Success&&m.Groups[1].Value==id;
-                              },22))throw new Exception("selected_recording_not_expected");
+                                  copy.AsButton().Invoke();Thread.Sleep(600);
+                                  var clipboard=ClipboardCommand("Get-Clipboard -Raw").Trim();
+                                  if(!Uri.TryCreate(clipboard,UriKind.Absolute,out var u)||u.Scheme!="https"||
+                                      !(u.Host=="www.youtube.com"||u.Host=="youtube.com"))return false;
+                                  var m=System.Text.RegularExpressions.Regex.Match(u.Query,@"(?:^|[?&])v=([A-Za-z0-9_-]{11})(?:&|$)");
+                                  if(u.AbsolutePath!="/watch"||!m.Success)return false;
+                                  actualId=m.Groups[1].Value;Shot(copy,output,"copied-link-control");return true;
+                              },22))throw new Exception("browser_clipboard_video_not_observed");
+                              // A real search may return a different legitimate recording.
+                              // Confirm its public metadata rather than forcing an external link.
+                              stage="verify_selected_recording";
+                              using(var http=new HttpClient{Timeout=TimeSpan.FromSeconds(8)}){
+                                  var endpoint="https://www.youtube.com/oembed?format=json&url="+Uri.EscapeDataString("https://www.youtube.com/watch?v="+actualId);
+                                  using var meta=JsonDocument.Parse(http.GetStringAsync(endpoint).GetAwaiter().GetResult());
+                                  string actualTitle=meta.RootElement.GetProperty("title").GetString()??"";
+                                  string author=meta.RootElement.GetProperty("author_name").GetString()??"";
+                                  if(!actualTitle.Contains("A Cura",StringComparison.OrdinalIgnoreCase)||
+                                     !actualTitle.Contains("Playback",StringComparison.OrdinalIgnoreCase)||
+                                     !(actualTitle+" "+author).Contains("Cassiane",StringComparison.OrdinalIgnoreCase))
+                                      throw new Exception("search_result_identity_unconfirmed");
+                              }
+                              id=actualId;
+                              stage="observe_native_browser";
+                              browserEvidence=ObserveBrowser(w,output);
+                              Shot(ById(w,"YoutubeSearchBox"),output,"search-control");
                               stage="prepare_next";(Button(w,"Preparar próxima")??throw new Exception("prepare_missing")).AsButton().Invoke();
                               if(!Wait(()=>Queued(id),35))throw new Exception("queue_identity");prepared=true;
                               stage="confirm";var confirm=Button(w,"Confirmar");
-                              if(confirm!=null){confirm.AsButton().Invoke();confirmed=true;}
+                              if(confirm!=null){Shot(confirm,output,"confirm-control");confirm.AsButton().Invoke();confirmed=true;}
                               else throw new Exception("confirm_control_not_available");
                           }
                           else
@@ -262,18 +256,56 @@ jobs:
                           if(lane!="live")
                           {
                               stage="play_next";ById(w,"LiveWorkspaceTab").AsTabItem().Select();var play=ById(w,"PlayNextButton");
-                              if(!Wait(()=>play.IsEnabled,25))throw new Exception("play_next_disabled");started=DateTime.UtcNow;play.AsButton().Invoke();
+                              if(!Wait(()=>play.IsEnabled,25))throw new Exception("play_next_disabled");Shot(play,output,"play-next-control");
+                              started=DateTime.UtcNow;play.AsButton().Invoke();
                           }
-                          stage="audit";var evidence=Audit(w,output,id,started);
+                          stage="handoff_observation";
+                          Thread.Sleep(3500);
+                          Shot(w.FindFirstDescendant(c=>c.ByAutomationId("EngineLoadState")),output,"engine-load-state");
+                          var evidence=new{queueStillPresent=Queued(id),playNextInvoked=lane!="live",browserEvidence,acousticVerified=false,projectionVerified=false};
                           results.Add(new{id,stage,entered,prepared,confirmClicked=confirmed,evidence});
                           // A failed playback can leave a protected queue head. Do not play a wrong recording.
                           if(lane!="live"&&Queued(id))blocked=true;
                       }
-                      catch(Exception ex){results.Add(new{id,stage,entered,prepared,confirmClicked=confirmed,errorType=ex.GetType().Name,reason=ex.Message.Length>120?ex.Message[..120]:ex.Message,uiStatus=StatusCategory(w),windowTitles=Windows(app,automation)});if(lane!="live")blocked=true;}
-                      File.WriteAllText(Path.Combine(output,"v192-route-report.json"),JsonSerializer.Serialize(results));
+                      catch(Exception ex){Shot(w.FindFirstDescendant(c=>c.ByAutomationId("YoutubeSearchBox")),output,"failure-search-control");Shot(w.FindFirstDescendant(c=>c.ByAutomationId("EngineLoadState")),output,"failure-engine-state");results.Add(new{id,stage,entered,prepared,confirmClicked=confirmed,browserEvidence,errorType=ex.GetType().Name,reason=ex.Message.Length>120?ex.Message[..120]:ex.Message,uiStatus=StatusCategory(w),windowTitles=Windows(app,automation)});if(lane!="live")blocked=true;}
+                      File.WriteAllText(Path.Combine(output,"v193-route-report.json"),JsonSerializer.Serialize(results));
                   }
-                  File.WriteAllText(Path.Combine(output,"v192-route-report.json"),JsonSerializer.Serialize(results));
-                  Console.WriteLine("V192_ROUTE "+JsonSerializer.Serialize(new{lane,results,productionTouched=false,uiAutomation=true,independentAcousticTruth=false}));
+                  File.WriteAllText(Path.Combine(output,"v193-route-report.json"),JsonSerializer.Serialize(results));
+                  Console.WriteLine("V193_ROUTE "+JsonSerializer.Serialize(new{lane,results,productionTouched=false,uiAutomation=true,independentAcousticTruth=false}));
+              }
+              static void Shot(AutomationElement? element,string output,string name)
+              {
+                  try{if(element!=null&&!element.IsOffscreen&&element.BoundingRectangle.Width>1&&element.BoundingRectangle.Height>1)
+                      using(var shot=FlaUI.Core.Capturing.Capture.Element(element))shot.ToFile(Path.Combine(output,name+".png"));}catch{}
+              }
+              static string ClipboardCommand(string command)
+              {
+                  var psi=new System.Diagnostics.ProcessStartInfo("powershell.exe"){UseShellExecute=false,RedirectStandardOutput=true,CreateNoWindow=true};
+                  psi.ArgumentList.Add("-NoProfile");psi.ArgumentList.Add("-STA");psi.ArgumentList.Add("-Command");psi.ArgumentList.Add(command);
+                  using var p=System.Diagnostics.Process.Start(psi)!;string value=p.StandardOutput.ReadToEnd();
+                  if(!p.WaitForExit(5000)){p.Kill();throw new Exception("clipboard_timeout");}
+                  return p.ExitCode==0?value:"";
+              }
+              static object ObserveBrowser(Window w,string output)
+              {
+                  // Read the ordinary browser accessibility controls; no stream capture,
+                  // no change to YouTube restrictions or playback implementation.
+                  var values=new List<double>();bool clicked=false;string? observedControl=null;
+                  var end=DateTime.UtcNow.AddSeconds(20);
+                  while(DateTime.UtcNow<end){
+                      try{
+                          foreach(var slider in w.FindAllDescendants(c=>c.ByControlType(ControlType.Slider))){
+                              string n=slider.Name??"";
+                              if(slider.IsOffscreen||!(n.Contains("seek",StringComparison.OrdinalIgnoreCase)||n.Contains("progresso",StringComparison.OrdinalIgnoreCase)||n.Contains("progress",StringComparison.OrdinalIgnoreCase)||n.Contains("tempo",StringComparison.OrdinalIgnoreCase)))continue;
+                              double value=slider.AsSlider().Value;
+                              if(double.IsFinite(value)){values.Add(value);observedControl=n;Shot(slider,output,"browser-clock");break;}
+                          }
+                          if(!clicked&&values.Count<2){var play=w.FindAllDescendants(c=>c.ByControlType(ControlType.Button)).FirstOrDefault(x=>x.IsEnabled&&!x.IsOffscreen&&new[]{"Play","Reproduzir","Play (k)","Reproduzir (k)"}.Contains(x.Name,StringComparer.OrdinalIgnoreCase));if(play!=null){play.Click();clicked=true;}}
+                          if(values.Count>=3&&values[^1]-values[0]>2)break;
+                      }catch{}
+                      Thread.Sleep(900);
+                  }
+                  return new{clockAdvanced=values.Count>=3&&values[^1]-values[0]>2,samples=values.Count,first=values.Count==0?(double?)null:values[0],last=values.Count==0?(double?)null:values[^1],control=observedControl,playClicked=clicked,acousticVerified=false};
               }
               static string StatusCategory(Window w)
               {
@@ -284,20 +316,22 @@ jobs:
               {try{return app.GetAllTopLevelWindows(automation).Select(x=>x.Title.Contains("Pedidos recebidos",StringComparison.OrdinalIgnoreCase)?"requests":x.Title.Contains("Estúdio de Letras",StringComparison.OrdinalIgnoreCase)?"main":"other").ToArray();}catch{return Array.Empty<string>();}}
               static AutomationElement? ButtonForCard(AutomationElement card)=>card.FindAllDescendants(c=>c.ByControlType(ControlType.Button)).FirstOrDefault(x=>x.IsEnabled&&(x.Name??"").Contains("Preparar próxima",StringComparison.OrdinalIgnoreCase));
           }
-          '@ | Set-Content "$test/V192Operator.cs" -Encoding utf8
+          '@ | Set-Content "$test/V193Operator.cs" -Encoding utf8
           try{
             dotnet run --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- app/Lyravoxen.exe --youtube-lab evidence
             $exitCode=$LASTEXITCODE
           }finally{
             if($proc -and !$proc.HasExited){Stop-Process -Id $proc.Id -ErrorAction SilentlyContinue}
-            if(Test-Path evidence/v192-route-report.json){Write-Host ("V192_REPORT "+(Get-Content evidence/v192-route-report.json -Raw))}
+            if(Test-Path evidence/v193-route-report.json){Write-Host ("V193_REPORT "+(Get-Content evidence/v193-route-report.json -Raw))}
           }
           if($exitCode -ne 0){exit $exitCode}
-          $report=@(Get-Content evidence/v192-route-report.json -Raw | ConvertFrom-Json)
+          $report=@(Get-Content evidence/v193-route-report.json -Raw | ConvertFrom-Json)
           if($report.Count -ne 1 -or !$report[0].prepared){throw 'Route preparation not verified'}
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V192-route-${{ matrix.lane }}
-          path: evidence/v192-route-report.json
+          name: V193-route-${{ matrix.lane }}
+          path: |
+            evidence/v193-route-report.json
+            evidence/*.png
           if-no-files-found: warn
