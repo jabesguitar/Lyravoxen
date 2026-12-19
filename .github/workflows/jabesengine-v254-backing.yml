@@ -1,4 +1,4 @@
-name: V254 weak vocal evidence on human recordings
+name: V254B weak vocal evidence on human recordings
 on:
   push:
     branches: [candidate/v254-backing-vocal-probe]

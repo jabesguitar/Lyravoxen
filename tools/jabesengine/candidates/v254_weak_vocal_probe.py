@@ -14,7 +14,7 @@ def read(name):
     if hashlib.sha1(p.read_bytes()).hexdigest()!=expected:raise ValueError("source digest")
     raw=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-ss","16","-i",str(p),"-t","40","-ac","1","-ar",str(R),"-f","f32le","-"],timeout=60)
     a=np.frombuffer(raw,dtype="<f4").copy()
-    if len(a)!=40*R or not np.isfinite(a).all():raise ValueError("audio")
+    if not 30*R<=len(a)<=40*R or not np.isfinite(a).all():raise ValueError("audio length "+str(len(a)))
     return a
 def norm(s):return re.findall(r"[a-z0-9]+",unicodedata.normalize("NFKD",s).encode("ascii","ignore").decode().lower())
 # Public-domain anthem text, never sent as a prompt to ASR.
@@ -33,7 +33,7 @@ def decode(model,a):
             z=words[j:j+len(line)]
             if [x[0] for x in z]==line:hits.append({"line":i+1,"start":z[0][1],"end":z[-1][2]})
     return dict(exact_lines=sorted(set(x["line"] for x in hits)),hits=hits,words=len(words),seconds=time.perf_counter()-start)
-a=read("choral");b=read("instrumental");model=WhisperModel(str(ROOT/"small"),device="cpu",compute_type="int8",cpu_threads=4,num_workers=1,local_files_only=True)
+a=read("choral");b=read("instrumental");n=min(len(a),len(b));a=a[:n];b=b[:n];print("V254_COMMON_SAMPLES",n,flush=True);model=WhisperModel(str(ROOT/"small"),device="cpu",compute_type="int8",cpu_threads=4,num_workers=1,local_files_only=True)
 rows={}
 def run(label,x):
     x=(x/max(1.,float(np.max(np.abs(x))))).astype(np.float32)
