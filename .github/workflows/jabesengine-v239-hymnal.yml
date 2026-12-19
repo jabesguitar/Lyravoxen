@@ -1,0 +1,36 @@
+name: V239 hymnal discovery and metadata cache
+on:
+  push:
+    branches: [candidate/v239-hymnal-discovery]
+    paths: ['.github/workflows/jabesengine-v239-hymnal.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Regression, new controls, live discovery and repeat
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          d=tools/jabesengine/candidates
+          python "$d/test_v238_gospel_discovery.py" 2>&1 | tee evidence/v238.txt
+          python "$d/test_v239_hymnal_discovery.py" 2>&1 | tee evidence/v239.txt
+          for id in M0phH2a8iFw 4zIwbXuygkY; do
+            python "$d/v239_hymnal_discovery.py" --video "$id" --db evidence/cache.sqlite --budget 8 | tee "evidence/$id.json"
+            python "$d/v239_hymnal_discovery.py" --video "$id" --db evidence/cache.sqlite --budget 8 | tee "evidence/$id-cache.json"
+          done
+          rm -f evidence/cache.sqlite
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V239-hymnal-discovery-evidence
+          path: evidence/

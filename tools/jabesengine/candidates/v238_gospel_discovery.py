@@ -55,11 +55,11 @@ class Network:
             c.execute("insert into usage values(?,?,1) on conflict(day,provider) do update set n=n+1",(day,provider))
         self.left-=1;self.calls+=1
         try:
-            req=urllib.request.Request(url,headers={"User-Agent":"Lyravoxen-Discovery/1.0","Accept":"application/json"})
+            req=urllib.request.Request(url,headers={"User-Agent":"Lyravoxen-Discovery/1.0","Accept":"text/csv" if provider=="hymnary_csv" else "application/json"})
             with urllib.request.build_opener(NoRedirect()).open(req,timeout=8) as resp:
                 raw=resp.read(2_000_001)
             if len(raw)>2_000_000:raise ValueError("response limit")
-            return json.loads(raw)
+            return raw.decode("utf-8-sig") if provider=="hymnary_csv" else json.loads(raw)
         except Exception:
             self.blocked.add(provider);raise
 def query(endpoint,**params):return endpoint+"?"+urllib.parse.urlencode(params)
