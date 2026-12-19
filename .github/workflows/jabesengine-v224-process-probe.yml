@@ -1,0 +1,74 @@
+name: V224 isolated original tone process loopback probe
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v224-process-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: microsoft/Windows-classic-samples
+          ref: 434f6002bdf9cf9829406c3ff2b33387982d6168
+          path: microsoft-samples
+          sparse-checkout: |
+            Samples/ApplicationLoopback
+            LICENSE
+          persist-credentials: false
+      - name: Build pinned Microsoft sample and package own-signal-only probe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Path probe,evidence -Force | Out-Null
+          $out=(Resolve-Path probe).Path
+          $src=(Resolve-Path microsoft-samples/Samples/ApplicationLoopback/cpp).Path
+          $vswhere=Join-Path ([Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $msbuild=(& $vswhere -latest -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1)
+          if(!$msbuild -or !(Test-Path $msbuild)){throw 'MSBuild unavailable'}
+          Push-Location $src
+          try{
+            nuget restore packages.config -PackagesDirectory packages -NonInteractive
+            if($LASTEXITCODE -ne 0){throw 'NuGet restore failed'}
+            & $msbuild ApplicationLoopback.vcxproj /m /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 "/p:OutDir=$out\"
+            if($LASTEXITCODE -ne 0){throw 'sample build failed'}
+          }finally{Pop-Location}
+          if(!(Test-Path probe/ApplicationLoopback.exe)){throw 'binary missing'}
+          Copy-Item tools/jabesengine/candidates/v224-process-probe/Probe.ps1 probe/
+          Copy-Item microsoft-samples/LICENSE probe/MICROSOFT-LICENSE.txt
+          Get-ChildItem probe -File | Where-Object {$_.Name -notin @('ApplicationLoopback.exe','Probe.ps1','MICROSOFT-LICENSE.txt')} | Remove-Item
+          @'
+          LYRAVOXEN V224 - original signal compatibility probe (not production).
+          Open PowerShell in this directory and run .\Probe.ps1.
+          This starts two own test tone processes at 440 and 1000 Hz; lower speaker volume before starting.
+          Do not use during an event. It never accepts an external process ID or a media link.
+          Temporary WAV files contain only the generated tones and are removed after analysis.
+          Keep probe-result.json only. No YouTube playback or projection is tested.
+          The Windows 19045 result requires running on that exact machine.
+          Microsoft sample source: https://github.com/microsoft/Windows-classic-samples/tree/434f6002bdf9cf9829406c3ff2b33387982d6168/Samples/ApplicationLoopback
+          '@ | Set-Content probe/README.txt -Encoding UTF8
+          Get-FileHash probe/ApplicationLoopback.exe | Format-List | Out-File evidence/binary-sha.txt
+      - name: Measure actual runner capability without claiming Windows 19045 proof
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $out=Join-Path (Resolve-Path evidence).Path 'probe-result.json'
+          & ./probe/Probe.ps1 -Output $out
+          if(!(Test-Path $out)){throw 'no result'}
+          $r=Get-Content $out -Raw | ConvertFrom-Json
+          if(!$r.temporaryFilesRemoved){throw 'temporary tone cleanup failed'}
+          Write-Host "Capability status: $($r.status); driverVerified=$($r.driverVerified); build=$($r.build)"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V224-process-probe
+          path: |
+            probe/
+            evidence/
+          if-no-files-found: warn
