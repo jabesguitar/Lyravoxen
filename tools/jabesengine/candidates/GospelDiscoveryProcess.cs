@@ -20,7 +20,9 @@ internal static class GospelDiscoveryProcess
             if(!ValidId(id)||text.Length>500000)return Fail(id,"invalid_response");
             using var doc=JsonDocument.Parse(text);var r=doc.RootElement;
             string S(JsonElement x,string k)=>x.GetProperty(k).GetString()??"";
-            if(!Unique(r)||S(r,"schema")!="lyravoxen-discovery-v239"||S(r,"playback_id")!=id||
+            string schema=S(r,"schema");
+            bool unified=schema=="lyravoxen-discovery-v247";
+            if(!Unique(r)||(!unified&&schema!="lyravoxen-discovery-v239")||S(r,"playback_id")!=id||
                r.GetProperty("projection_authority").ValueKind!=JsonValueKind.False||r.GetProperty("plan").ValueKind!=JsonValueKind.Null||
                r.GetProperty("composition_id").ValueKind!=JsonValueKind.Null)return Fail(id,"identity_or_authority");
             var output=new List<Candidate>();
@@ -38,6 +40,36 @@ internal static class GospelDiscoveryProcess
                     output.Add(new(k,title,detail));
                 }
             }
+            if(unified){
+                var agent=r.GetProperty("adaptive_agent");
+                if(agent.GetProperty("identity_verified").ValueKind!=JsonValueKind.False||
+                   agent.GetProperty("planned_queries").GetArrayLength()>32)return Fail(id,"adaptive_scope");
+                var obs=r.GetProperty("observation_status");
+                if(new[]{"visual","voice","melody"}.Any(k=>S(obs,k)!="unknown")||S(obs,"timing")!="unverified")return Fail(id,"unqualified_observation");
+                var tracks=new Dictionary<int,(int Album,bool Playback,string Title)>();
+                var inventory=r.GetProperty("discography_candidates");
+                if(inventory.GetArrayLength()>40)return Fail(id,"discography_inventory");
+                foreach(var row in inventory.EnumerateArray()){
+                    if(row.GetProperty("content_authorized").ValueKind!=JsonValueKind.False||
+                       row.GetProperty("recording_verified").ValueKind!=JsonValueKind.False)return Fail(id,"discography_scope");
+                    int tid=row.GetProperty("track_id").GetInt32(),album=row.GetProperty("collection_id").GetInt32();
+                    string title=Bound(S(row,"title"));bool playback=row.GetProperty("playback").GetBoolean();
+                    if(tid<=0||album<=0||string.IsNullOrWhiteSpace(title)||!tracks.TryAdd(tid,(album,playback,title)))return Fail(id,"discography_identity");
+                    output.Add(new("discography_candidates",title,Bound(S(row,"artist"))+" — "+Bound(S(row,"album"))+(playback?" (playback)":" (referência candidata)")));
+                }
+                var pairs=r.GetProperty("discography_pairs");
+                if(pairs.GetArrayLength()>40)return Fail(id,"pair_inventory");
+                foreach(var pair in pairs.EnumerateArray()){
+                    if(pair.GetProperty("projection_authority").ValueKind!=JsonValueKind.False||
+                       pair.GetProperty("recording_verified").ValueKind!=JsonValueKind.False)return Fail(id,"pair_scope");
+                    if(!tracks.TryGetValue(pair.GetProperty("playback_track").GetInt32(),out var p)||
+                       !tracks.TryGetValue(pair.GetProperty("vocal_candidate").GetInt32(),out var v)||
+                       !p.Playback||v.Playback||p.Album!=v.Album||p.Album!=pair.GetProperty("collection_id").GetInt32())return Fail(id,"pair_identity");
+                    int delta=pair.GetProperty("duration_difference_ms").GetInt32();
+                    if(delta<0||delta>3600000)return Fail(id,"pair_duration");
+                    output.Insert(0,new("discography_pairs",p.Title+" ↔ "+v.Title,"Mesmo álbum; diferença "+(delta/1000.0).ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+" s; não validado acusticamente"));
+                }
+            }
             int count=r.GetProperty("requests").GetInt32();
             if(count<0||count>8)return Fail(id,"budget");
             return new(true,Bound(S(r,"hymnal_status")),id,output.AsReadOnly(),r.GetProperty("cache_hit").GetBoolean(),count);
@@ -52,7 +84,7 @@ internal static class GospelDiscoveryProcess
         if(!ValidId(id))return Fail(id,"invalid_id");
         try{
             var worker=Path.Combine(app,"ai","acoustic-shadow");
-            var python=Path.Combine(worker,"runtime","python.exe");var script=Path.Combine(worker,"v239_hymnal_discovery.py");
+            var python=Path.Combine(worker,"runtime","python.exe");var script=Path.Combine(worker,"v247_unified_discovery.py");
             if(!File.Exists(python)||!File.Exists(script))return Fail(id,"runtime_unavailable");
             Directory.CreateDirectory(root);
             var start=new ProcessStartInfo(python){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,WorkingDirectory=worker};

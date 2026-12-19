@@ -41,7 +41,7 @@ public partial class MainWindow
             var result=await job;
             if(_linkCheckToken!=token||!ReferenceEquals(v,_currentVideo)||_aiPreparationMode==AiPreparationMode.Offline)return;
             string body=result.Ready
-                ? (result.Candidates.Count==0?"Nenhuma fonte candidata localizada.":string.Join("\n",result.Candidates.Take(12).Select(x=>x.Title+" — "+x.Detail)))+"\n\nEstado: "+result.Reason+"; consultas: "+result.Requests+"\nFontes para revisão, sem alteração de letra ou projeção."
+                ? (result.Candidates.Count==0?"Nenhuma fonte candidata localizada.":string.Join("\n",result.Candidates.Take(12).Select(x=>x.Title+" — "+x.Detail)))+"\n\nEstado: "+result.Reason+"; consultas: "+result.Requests+"\nFontes para revisão. Duração e álbum são pistas, não prova de sincronismo. Nenhuma alteração de letra ou projeção."
                 :"Descoberta indisponível: "+result.Reason;
             Wpf.MessageBox.Show(this,body,"Motor LYRAVOXEN — fontes musicais");
         }catch(Exception ex){AppLog.Error("Falha na descoberta musical.",ex);}

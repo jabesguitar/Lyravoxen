@@ -1,0 +1,45 @@
+name: V247 unified Python preflight
+on:
+  push:
+    branches: [candidate/v247-unified-discovery-app]
+    paths: ['.github/workflows/jabesengine-v247-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Regression and real discovery on unified worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          d=tools/jabesengine/candidates
+          for n in 238_gospel_discovery 239_hymnal_discovery 242_evidence_router 244_youtube_context 245_vocal_reference 246_adaptive_search 247_unified_discovery; do python "$d/test_v$n.py"; done
+          mkdir -p evidence
+          for id in M0phH2a8iFw 4zIwbXuygkY; do
+            python "$d/v247_unified_discovery.py" --video "$id" --db "$RUNNER_TEMP/unified.sqlite" | tee "evidence/$id.json"
+            python "$d/v247_unified_discovery.py" --video "$id" --db "$RUNNER_TEMP/unified.sqlite" | tee "evidence/$id-cache.json"
+          done
+          python - <<'PY'
+          import json,pathlib
+          def get(name):return json.loads(pathlib.Path("evidence/"+name+".json").read_text())
+          a=get("M0phH2a8iFw");b=get("4zIwbXuygkY")
+          assert a["lyrics_candidates"] and a["discography_candidates"]
+          assert b["hymnal_candidates"] and b["discography_pairs"]
+          for v in ("M0phH2a8iFw","4zIwbXuygkY"):
+              c=get(v+"-cache")
+              assert c["cache_hit"] and c["requests"]==0 and c["projection_authority"] is False
+          print("V247_PREFLIGHT_OK")
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V247-unified-preflight-evidence
+          path: evidence/
