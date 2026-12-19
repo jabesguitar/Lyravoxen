@@ -1,0 +1,80 @@
+name: V214 causal harmonic feature clock proof
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v214-causal-clock.yml']
+permissions:
+  contents: read
+jobs:
+  causal:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Evaluate causal feature stream without native numerical packages
+        shell: bash
+        run: |
+          mkdir -p evidence
+          PYTHONPATH=tools/jabesengine/candidates python - <<'PY'
+          import json,hashlib,random,time,pathlib
+          from v214_causal_feature_clock import CausalClock,load_reference,FEATURE,HOP
+          rng=random.Random(190413)
+          def vector():
+              x=[0.]*12
+              for j in rng.sample(range(12),3):x[j]=rng.uniform(.5,1.)
+              return x
+          frames=[vector() for _ in range(96)]
+          source='a'*64;annotation='b'*64
+          blob=json.dumps(dict(schema=FEATURE,recording='REF00000001',source_sha256=source,annotation_sha256=annotation,hop=HOP,frames=frames)).encode()
+          sha=hashlib.sha256(blob).hexdigest()
+          ref=load_reference(blob,sha,'REF00000001',source,annotation)
+          checks={}
+          def check(k,v):checks[k]=bool(v)
+          def clock(r=ref):return CausalClock(r,'session','target')
+          def run(c,indices,shift=0,start=0):
+              out=[]
+              for i,j in enumerate(indices):
+                  v=frames[j];v=v[-shift:]+v[:-shift] if shift else v
+                  out.append(c.step('session','target',start+i*HOP,'playing',v))
+              return out
+          c=clock();t=time.perf_counter()
+          a=run(c,list(range(18,34)))
+          check('causal_no_future_lock',all(r['reason']=='warming' for r in a[:7]))
+          check('normal_location',all(r['reason']=='candidate' and abs(r['referenceSeconds']-j*HOP)<=HOP for j,r in zip(range(25,34),a[7:])))
+          b=run(clock(),list(range(42,58)),shift=5)
+          check('transposed_location',all(r['reason']=='candidate' and abs(r['referenceSeconds']-j*HOP)<=HOP and r['rotation']==5 for j,r in zip(range(49,58),b[7:])))
+          indices=[round(10+i*1.2) for i in range(16)]
+          d=run(clock(),indices)
+          check('rate_hypothesis',all(r['reason']=='candidate' and abs(r['referenceSeconds']-j*HOP)<=HOP for j,r in zip(indices[7:],d[7:])))
+          check('wrong_session',c.step('old','target',4,'playing',frames[35])['reason']=='identity')
+          check('wrong_video',c.step('session','different',4,'playing',frames[35])['reason']=='identity')
+          check('pause',c.step('session','target',4,'paused',frames[35])['reason']=='not_playing')
+          p=run(c,list(range(40,48)),start=4.25)
+          check('pause_reacquire',all(r['reason']=='warming' for r in p[:7]) and p[-1]['reason']=='candidate')
+          z=run(c,list(range(62,70)),start=15)
+          check('seek_reacquire',all(r['reason']=='warming' for r in z[:7]) and z[-1]['reason']=='candidate')
+          check('silence_no_lock',c.step('session','target',17,'playing',[0.]*12)['reason']=='insufficient_evidence')
+          duplicate=clock(ref+ref)
+          amb=run(duplicate,list(range(18,26)))
+          check('duplicate_reference_abstains',amb[-1]['reason']=='ambiguous')
+          other=clock()
+          negatives=[other.step('session','target',i*HOP,'playing',vector()) for i in range(16)]
+          check('unrelated_abstains',all(r['reason']!='candidate' for r in negatives))
+          try:load_reference(blob+b' ',sha,'REF00000001',source,annotation);checks['tamper_rejected']=False
+          except ValueError:checks['tamper_rejected']=True
+          check('no_authority',all(not r['projectionAuthority'] for r in a+b+d+p+z+amb+negatives))
+          result=dict(checks=checks,passed=sum(checks.values()),total=len(checks),elapsedSeconds=time.perf_counter()-t,syntheticFeatures=True,realAudio=False,noAvxPhysical=False,projectionAuthority=False)
+          print('V214_CAUSAL '+json.dumps(result),flush=True)
+          pathlib.Path('evidence/causal.json').write_text(json.dumps(result,indent=2))
+          raise SystemExit(int(not all(checks.values())))
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V214-causal-feature-evidence
+          path: evidence/
