@@ -1,0 +1,151 @@
+name: V191 real YouTube links on exact V190 Windows replicas
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v191-real-links.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  real-links:
+    name: V190 real links (${{ matrix.lane }})
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - os: windows-2022
+            lane: classic
+          - os: windows-2025
+            lane: 2000s
+          - os: windows-2025
+            lane: incidents
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    env:
+      V191_LANE: ${{ matrix.lane }}
+      V191_DLL: A3238160468A4F80F434972B47E2A18B724BA422DB9D98291E14B71C3327EA5F
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50497361027
+          artifact-ids: 17312634639
+          path: app
+      - name: Open exact portable application and exercise real online catalogue
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if((Get-FileHash app/Lyravoxen.dll).Hash -ne $env:V191_DLL){throw 'V190 DLL mismatch'}
+          $test='tests/Lyravoxen.DesktopUiSmokeTests'
+          $p="$test/Program.cs";$s=Get-Content $p -Raw
+          $a='    var aiTab = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiWorkspaceTab"));'
+          if(!$s.Contains($a)){throw 'UI anchor absent'}
+          $s=$s.Replace($a,'    return V191RealLinks.Run(mainWindow,Path.GetDirectoryName(executable)!,lab!);'+[Environment]::NewLine+$a)
+          $a='    WhisperNoAvxPublishedSmoke.Verify(Path.GetDirectoryName(executable)!);'
+          $b='    PublishedProjectionContract.Verify(Path.GetDirectoryName(executable)!);'
+          $start=$s.IndexOf($a);$finish=$s.IndexOf($b,$start)+$b.Length
+          if($start -lt 0 -or $finish -lt $start){throw 'Harness anchor absent'}
+          $s=$s.Substring(0,$start)+$s.Substring($finish)
+          Set-Content $p $s -Encoding utf8
+          @'
+          using System.Reflection;
+          using System.Text.Json;
+          using System.Security.Cryptography;
+          using System.Text;
+          using FlaUI.Core.AutomationElements;
+          internal static class V191RealLinks
+          {
+              static string S(object obj,string name)=>obj.GetType().GetProperty(name)?.GetValue(obj)?.ToString()??"";
+              static string Hash(string value)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+              static async Task<object?> Result(object task){var t=(Task)task;await t;return t.GetType().GetProperty("Result")!.GetValue(t);}
+              static AutomationElement? ById(Window w,string id)=>w.FindFirstDescendant(c=>c.ByAutomationId(id));
+              internal static int Run(Window window,string appDir,string lab)
+              {
+                  Directory.CreateDirectory("evidence");
+                  var lane=Environment.GetEnvironmentVariable("V191_LANE")??throw new Exception("lane missing");
+                  var expected=Environment.GetEnvironmentVariable("V191_DLL")??"";
+                  var dll=Path.Combine(appDir,"Lyravoxen.dll");
+                  var digest=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(dll)));
+                  if(digest!=expected)throw new Exception("wrong V190 DLL");
+                  System.Runtime.Loader.AssemblyLoadContext.Default.Resolving+=(ctx,name)=>{var p=Path.Combine(appDir,name.Name+".dll");return File.Exists(p)?ctx.LoadFromAssemblyPath(p):null;};
+                  var a=Assembly.LoadFrom(dll);var service=a.GetType("Lyravoxen.Services.LyricsPreviewService",true)!;
+                  const BindingFlags flags=BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic;
+                  var check=service.GetMethod("CheckOnlineAsync",flags)!;
+                  var safe=service.GetMethod("IsSafeAutomaticMatch",flags)!;
+                  var library=Array.CreateInstance(a.GetType("Lyravoxen.Models.LibraryFolder",true)!,0);
+                  var ids=lane switch{
+                      "classic"=>new[]{"61LfgEmczBg","b2J_R3rIarY","j0dCk_abyCA","jOOwj-Ki4-Q","-Bpog5BEPWw","Yd1QaMhz6ac"},
+                      "2000s"=>new[]{"0sZgp0yJicI","DnTc_3RiVJw","EVdvQ2Jzy0Q","zv9_FyyrTDs","PtJRxq4-0o0","ZjjVdY6D_40"},
+                      "incidents"=>new[]{"M0phH2a8iFw","4zIwbXuygkY","NSeFBGOv_X8","awD0R5YION8","JnbCKGdBm_Y","gbekbIG-f5A"},
+                      _=>throw new Exception("unknown lane")};
+                  var results=new List<object>();int unsafeCount=0,errors=0;string? fatal=null;object? ui=null;
+                  try{
+                      foreach(var id in ids){
+                          var watch=System.Diagnostics.Stopwatch.StartNew();
+                          var p=Result(check.Invoke(null,new object[]{id,library})!).GetAwaiter().GetResult()!;
+                          var status=S(p,"Availability");var text=S(p,"PlainText");
+                          bool automatic=(bool)safe.Invoke(null,new object[]{p,id})!;
+                          if(automatic)unsafeCount++;
+                          results.Add(new{id,status,title=S(p,"VideoTitle"),channel=S(p,"VideoChannel"),track=S(p,"FoundTrack"),artist=S(p,"FoundArtist"),guessedTrack=S(p,"GuessTrack"),guessedArtist=S(p,"GuessArtist"),candidateCount=S(p,"CatalogResults"),cueCount=S(p,"CueCount"),hasText=!string.IsNullOrWhiteSpace(text),textHash=Hash(text),automatic,elapsedMs=watch.ElapsedMilliseconds,acousticVerified=false});
+                          if(status=="Error"){errors++;break;} // no blind retries on provider failure
+                          Thread.Sleep(900);
+                      }
+                      // One actual UI load on the new packaged DLL; other lanes do not repeat playback probes.
+                      if(lane=="classic"){
+                          const string id="j0dCk_abyCA";
+                          var end=DateTime.UtcNow.AddSeconds(55);
+                          while(!File.Exists(Path.Combine(lab,"player-ready.txt"))&&DateTime.UtcNow<end)Thread.Sleep(500);
+                          if(!File.Exists(Path.Combine(lab,"player-ready.txt")))ui=new{id,stage="webview_not_ready",clockVerified=false};
+                          else {
+                              ById(window,"LiveWorkspaceTab")!.AsTabItem().Select();
+                              Thread.Sleep(500);
+                              var sync=ById(window,"EngineSyncTab");if(sync!=null)sync.AsTabItem().Select();
+                              var box=ById(window,"YoutubeUrlBox")??throw new Exception("URL control missing");
+                              box.AsTextBox().Text="https://www.youtube.com/watch?v="+id;
+                              var load=ById(window,"LoadYoutubeButton")??throw new Exception("load control missing");
+                              if(!load.IsEnabled)throw new Exception("load disabled");
+                              var started=DateTime.UtcNow;load.AsButton().Invoke();
+                              var deadline=DateTime.UtcNow.AddSeconds(35);var times=new List<double>();int? error=null;int projection=0;bool clicked=false;
+                              while(DateTime.UtcNow<deadline){
+                                  Thread.Sleep(500);times.Clear();projection=0;
+                                  string path=Path.Combine(lab,"player-samples.jsonl");
+                                  if(File.Exists(path))try{foreach(var line in File.ReadAllLines(path)){
+                                      try{using var d=JsonDocument.Parse(line);var r=d.RootElement;
+                                          if(r.GetProperty("videoId").GetString()!=id||r.GetProperty("utc").GetDateTime()<started)continue;
+                                          string kind=r.GetProperty("kind").GetString()??"";
+                                          if(kind=="error"&&r.GetProperty("error").ValueKind==JsonValueKind.Number)error=r.GetProperty("error").GetInt32();
+                                          if(kind=="time"&&r.GetProperty("state").GetInt32()==1&&r.GetProperty("ready").GetBoolean())times.Add(r.GetProperty("seconds").GetDouble());
+                                          if(r.GetProperty("projectionObserved").GetBoolean())projection++;
+                                      }catch(JsonException){}
+                                  }}catch(IOException){}
+                                  if(error.HasValue||times.Count>=3&&times[^1]-times[0]>3)break;
+                                  if(!clicked&&times.Count==0){var play=window.FindAllDescendants(c=>c.ByControlType(FlaUI.Core.Definitions.ControlType.Button)).FirstOrDefault(x=>x.IsEnabled&&!x.IsOffscreen&&new[]{"Play","Reproduzir","Play (k)","Reproduzir (k)"}.Contains(x.Name,StringComparer.OrdinalIgnoreCase));if(play!=null){play.Click();clicked=true;}}
+                              }
+                              bool clock=!error.HasValue&&times.Count>=3&&times[^1]-times[0]>3;
+                              ui=new{id,stage="actual_ui_load",error,clockVerified=clock,timeSamples=times.Count,projectionEvents=projection,load=ById(window,"EngineLoadState")?.Name,lyrics=ById(window,"EngineLyricsState")?.Name,sync=ById(window,"EngineSyncState")?.Name,acousticVerified=false};
+                          }
+                      }
+                  }catch(Exception ex){fatal=ex.GetType().Name+": "+ex.Message;}
+                  var report=new{lane,planned=ids.Length,attempted=results.Count,errors,unsafeCount,actualWpfOpened=true,actualDeliveredDll=true,dllSha256=digest,results,ui,fatal,realLinks=true,acousticVerified=false,productionPublished=false};
+                  var json=JsonSerializer.Serialize(report);
+                  File.WriteAllText("evidence/v191-real.json",json);Console.WriteLine("V191_REAL "+json);
+                  return fatal==null&&unsafeCount==0?0:1;
+              }
+          }
+          '@ | Set-Content "$test/V191RealLinks.cs" -Encoding utf8
+          dotnet run --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- app/Lyravoxen.exe --youtube-lab evidence/player
+          if($LASTEXITCODE -ne 0){throw 'V191 diagnostic failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V191-real-${{ matrix.lane }}
+          path: evidence/v191-real.json
+          if-no-files-found: warn
