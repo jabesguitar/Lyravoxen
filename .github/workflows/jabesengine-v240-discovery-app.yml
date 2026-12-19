@@ -2473,7 +2473,8 @@ jobs:
                           object Parse240(string payload,string id="M0phH2a8iFw")=>FieldCall(d240,"Read",payload,id)!;
                           Check("v240_advisory_contract", (bool)FieldProp(Parse240(valid240),"Ready"));
                           Check("v240_wrong_recording_rejected",!(bool)FieldProp(Parse240(valid240,"4zIwbXuygkY"),"Ready"));
-                          Check("v240_authority_rejected",!(bool)FieldProp(Parse240(valid240.Replace("\\\"projection_authority\\\":false","\\\"projection_authority\\\":true")),"Ready"));
+                          var tampered240=System.Text.Json.Nodes.JsonNode.Parse(valid240)!;tampered240["projection_authority"]=true;
+                          Check("v240_authority_rejected",!(bool)FieldProp(Parse240(tampered240.ToJsonString()),"Ready"));
                           Check("v240_bundled_worker_present",File.Exists(Path.Combine(fieldApp,"ai","acoustic-shadow","v239_hymnal_discovery.py")));
                           string db240=Path.Combine(fieldData,"discovery240");Directory.CreateDirectory(db240);
                           object Run240(string id){
