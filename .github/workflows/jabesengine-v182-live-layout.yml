@@ -1117,8 +1117,8 @@ jobs:
           Attr $syncTab 'Header' 'Motor'
           $metadataTab=Elem 'TabItem';Attr $metadataTab 'Header' 'Letra e ajustes';Attr $metadata 'Grid.Column' '0';Attr $metadata 'Margin' '2';Child $metadataTab $metadata;[void]$tabs.InsertAfter($metadataTab,$syncTab)
           $queue=BorderPanel '1' '0'
-          $host=Elem 'ContentControl';$host.SetAttribute('Name','http://schemas.microsoft.com/winfx/2006/xaml','LiveQueueHost');Attr $host 'AutomationProperties.AutomationId' 'LiveQueueHost';Attr $host 'HorizontalContentAlignment' 'Stretch';Attr $host 'VerticalContentAlignment' 'Stretch'
-          Child $queue $host;Child $liveGrid $queue
+          $liveQueueHostNode=Elem 'ContentControl';$liveQueueHostNode.SetAttribute('Name','http://schemas.microsoft.com/winfx/2006/xaml','LiveQueueHost');Attr $liveQueueHostNode 'AutomationProperties.AutomationId' 'LiveQueueHost';Attr $liveQueueHostNode 'HorizontalContentAlignment' 'Stretch';Attr $liveQueueHostNode 'VerticalContentAlignment' 'Stretch'
+          Child $queue $liveQueueHostNode;Child $liveGrid $queue
           # The queue button is retained as a shortcut to the original popup; the embedded queue uses the same actions.
           $doc.Save((Join-Path $PWD $xaml))
           Write-Host 'V182 aligned player/preview and queue/motor via structural relocation'
