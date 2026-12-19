@@ -1,0 +1,77 @@
+name: V256 cooperative vocal recognition on real human source recordings
+on:
+  push:
+    branches: [candidate/v256-phonetic-cooperation]
+    paths: ['.github/workflows/jabesengine-v256-cooperation.yml']
+permissions:
+  contents: read
+jobs:
+  agents:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [asr, ctc]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      OMP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0 huggingface_hub==0.34.4
+      - name: Prepare fixed sources and agent model
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/v256";mkdir -p "$root"
+          curl --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 60 --max-filesize 20000000 --user-agent 'LyravoxenAcousticLab/1.0 (https://github.com/jabesguitar/Lyravoxen)' --output "$root/choral.ogg" 'https://upload.wikimedia.org/wikipedia/commons/e/ee/Hino-Nacional-Brasil-coral-mec.ogg'
+          curl --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 60 --max-filesize 20000000 --user-agent 'LyravoxenAcousticLab/1.0 (https://github.com/jabesguitar/Lyravoxen)' --output "$root/instrumental.ogg" 'https://upload.wikimedia.org/wikipedia/commons/0/0d/Hino-Nacional-Brasil-instrumental-mec.ogg'
+          echo "2c833a237214afa98c09c244dc6715b88feb70f7  $root/choral.ogg" | sha1sum -c -
+          echo "61f67b1f444a46e3dac05a22b5f4ababe2f67a5a  $root/instrumental.ogg" | sha1sum -c -
+          if [ "${{ matrix.mode }}" = asr ]; then
+            python -m pip install faster-whisper==1.2.1
+            python - "$root" <<'PY'
+          import hashlib,pathlib,sys
+          from huggingface_hub import snapshot_download
+          p=pathlib.Path(snapshot_download("Systran/faster-whisper-small",revision="536b0662742c02347bc0e980a01041f333bce120",local_dir=pathlib.Path(sys.argv[1])/"small",allow_patterns=["model.bin","config.json","tokenizer.json","vocabulary.txt"]))
+          with (p/"model.bin").open("rb") as f:assert hashlib.file_digest(f,"sha256").hexdigest()=="3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"
+          PY
+          else
+            sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng
+            python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+            python -m pip install transformers==4.51.3 safetensors==0.5.3
+            python tools/jabesengine/candidates/v112_ptbr.py --prepare-apt "$root/apt"
+          fi
+      - name: Execute independent agent on five acoustic conditions
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: python -u tools/jabesengine/candidates/v256_cooperative_vocal.py "$RUNNER_TEMP/v256" "${{ matrix.mode }}"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v256-${{ matrix.mode }}
+          path: v256-${{ matrix.mode }}.json
+  combinations:
+    needs: agents
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: v256-*
+          path: receipts
+      - run: python tools/jabesengine/candidates/v256_compare_agents.py
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: v256-combinations
+          path: v256-combinations.json
