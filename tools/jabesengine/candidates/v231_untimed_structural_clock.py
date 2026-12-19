@@ -46,6 +46,12 @@ def path(sim,minimum,maximum,forbid=None):
             q=(prefix[i,d:]-prefix[i,:-d])/d
             v=prior[:-d]+q
             v[q<.88]=-np.inf
+            # Open start must follow an observed harmonic transition, or start
+            # at the clip edge (which is not itself onset evidence). Do not
+            # treat arbitrary suffixes of a sustained first chord as rivals.
+            if i==0:
+                inside=(starts>0)&(sim[0,np.maximum(starts-1,0)]>=.75)
+                v[inside]=-np.inf
             if forbid and i==forbid[0]:
                 v[np.abs(starts-forbid[1])<=forbid[2]]=-np.inf
             good=v>cur[d:]
@@ -84,6 +90,7 @@ def draft(binding,chords,occurrences,target,minimum=2,maximum=16):
     best,shift,bounds=candidates[0]
     if best/len(c)<.93:return result("weak",[missing(a,"weak") for a,_ in rows])
     def unique(i):
+        if i==0 and bounds[0]==0:return False
         alt=path(sims[shift],minimum,maximum,(i,bounds[i],1))
         rivals=[v for v,k,p in candidates[1:] if abs(p[i]-bounds[i])>1 or k!=shift]
         if alt is not None:rivals.append(alt[0])

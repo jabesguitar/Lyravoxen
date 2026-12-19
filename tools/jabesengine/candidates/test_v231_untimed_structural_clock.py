@@ -15,6 +15,10 @@ class Test(unittest.TestCase):
         self.assertEqual([x["start"] for x in r["lines"]],[1.75,5.5,7.5])
         self.assertFalse(r["projectionAuthority"])
         self.assertTrue(r["requiresReview"])
+    def test_clip_edge_is_not_first_line_onset(self):
+        r=draft(B,C,O,T[7:])
+        self.assertIsNone(r["lines"][0]["start"])
+        self.assertEqual([x["start"] for x in r["lines"][1:]],[3.75,5.75])
     def test_no_signal(self):
         self.assertTrue(all(x["start"] is None for x in draft(B,C,O,np.zeros_like(T))["lines"]))
     def test_two_occurrences_ambiguous(self):
