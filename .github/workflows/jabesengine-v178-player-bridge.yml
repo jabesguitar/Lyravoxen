@@ -1,4 +1,4 @@
-name: V178 - native WebView2 bridge and motor integration
+name: V178B - native WebView2 bridge, terminal clock and explicit replay
 on:
   push:
     branches: [lab/v126-engine-activation]
@@ -895,7 +895,28 @@ jobs:
           # Keep the official YouTube player; reject late clock messages after terminal playback.
           Swap 'src/Lyravoxen.Desktop/MainWindow.xaml.cs' '            if (type.GetString() != "time") return;' '            if (type.GetString() != "time" || _playbackEnded || _isLocalAudioPlaying || _pendingLocalSeek) return;'
           # Async lookup must not apply after the player ended or ownership moved.
-          Swap 'src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs' 'if (requestToken != _linkCheckToken || !ReferenceEquals(_currentVideo, targetVideo) ||' 'if (_playbackEnded || _isLocalAudioPlaying || _pendingLocalSeek || requestToken != _linkCheckToken || !ReferenceEquals(_currentVideo, targetVideo) ||'
+          $old=@'
+                  if (requestToken != _linkCheckToken || !ReferenceEquals(_currentVideo, targetVideo) ||
+                      targetVideo.VideoId != videoId || SavedLyricsOptOutActiveForCurrentVideo || profile is null ||
+          '@
+          $new=@'
+                  if (_playbackEnded || _isLocalAudioPlaying || _pendingLocalSeek || requestToken != _linkCheckToken || !ReferenceEquals(_currentVideo, targetVideo) ||
+                      targetVideo.VideoId != videoId || SavedLyricsOptOutActiveForCurrentVideo || profile is null ||
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs' $old $new
+          $old=@'
+                              if (playerState == 1)
+                              {
+                                  if (_pendingOnlineResume)
+          '@
+          $new=@'
+                              if (playerState == 1)
+                              {
+                                  // Explicit playing state permits replay; late time samples do not.
+                                  if (!_isLocalAudioPlaying && !_pendingLocalSeek && _playerReady) _playbackEnded = false;
+                                  if (_pendingOnlineResume)
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml.cs' $old $new
           ./tools/New-AppIcon.ps1
           ./tools/New-Splash.ps1
           dotnet build "$src/Lyravoxen.Desktop.csproj" -c Release -r win-x64 -o artifacts/candidate-assembly
@@ -973,7 +994,7 @@ jobs:
                       _autoAdvance=false;
                       _geminiAutoSyncEnabled=false;
                       const string videoId="v178ctrl001",wrongId="v178ctrl002";
-                      const string lyrics="Alfa. Beta. Gama. Delta.\nEpsilon. Zeta. Eta. Teta.";
+                      const string lyrics="Alfa.\nBeta.\nGama.\nDelta.\nEpsilon.\nZeta.\nEta.\nTeta.";
                       var video=new LibraryVideo{VideoId=videoId,Url="https://www.youtube.com/watch?v="+videoId,Title="LAB controle bridge",TrackName="LAB controle bridge",Artist="Controle",FullLyrics=lyrics};
                       _currentVideo=video;
                       ++_linkCheckToken;
@@ -983,7 +1004,7 @@ jobs:
                       _playerReady=false;_playerDurationSeconds=0;_lastKnownPlaybackSeconds=0;_lastPlayerState=-1;
                       _lastAutomaticCue=-1;_playbackEnded=false;_manualProjectionMode=false;_automaticLyricsActive=false;
                       _lyricsEditorLoadingDraft=true;
-                      try{YoutubeUrlBox.Text=video.Url;MusicTrackBox.Text=video.TrackName;MusicArtistBox.Text=video.Artist;MusicComposerBox.Text="";ManualLyricsBox.Text=lyrics;}
+                      try{MusicTrackBox.Text=video.TrackName;MusicArtistBox.Text=video.Artist;MusicComposerBox.Text="";ManualLyricsBox.Text=lyrics;}
                       finally{_lyricsEditorLoadingDraft=false;}
                       ResetLyricsEditorDraftFromCurrentVideo();
                       PublishProjectionOnly("");
@@ -1032,6 +1053,9 @@ jobs:
                       Check("end_clears_preview",string.IsNullOrWhiteSpace(_currentProjectedLyric));
                       await Send("time",8.2,1);
                       Check("late_clock_after_end_rejected",string.IsNullOrWhiteSpace(_currentProjectedLyric));
+                      await Send("state",0,1);
+                      await Send("time",1.2,1);
+                      Check("explicit_replay_allowed",await Until(()=>ProjectionPreviewText.Text.Contains("Alfa.")));
                       // Separate new session: deliberately different video identity must be rejected.
                       _playerSessionId=session=Guid.NewGuid().ToString("N");_playbackEnded=false;
                       await Send("ready",0,-1);
@@ -1075,7 +1099,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V178-native-bridge-evidence
+          name: V178B-native-bridge-evidence
           path: |
             evidence/v178-result.json
             candidate-identity.json
