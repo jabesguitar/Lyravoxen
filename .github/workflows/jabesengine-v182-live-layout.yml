@@ -1066,6 +1066,37 @@ jobs:
                       if (_cues.Count > 0)
           '@
           Swap 'src/Lyravoxen.Desktop/MainWindow.LinkLyrics.cs' $old $new
+          # V186: reject previously rejected content BEFORE ranking, including LRC representations.
+          $old=@'
+                  var remaining = items.Where(item =>
+                  {
+                      string Str(string key) => item.TryGetProperty(key, out var e) && e.ValueKind == JsonValueKind.String ? e.GetString() ?? "" : "";
+                      var candidate = new LibraryVideo { VideoId = videoId, TrackName = Str("trackName"), Artist = Str("artistName"),
+                          FullLyrics = Str("plainLyrics") + "\n" + Str("syncedLyrics") };
+                      return !RecordingLyricsHoldStore.MatchesKnownRejectedComposition(candidate, videoId);
+                  }).ToList();
+          '@
+          $new=@'
+                  static string RejectedTextKey(string text) => Regex.Replace(text.Normalize(NormalizationForm.FormKC).ToLowerInvariant(), @"\s+", " ").Trim();
+                  var rejectedKey = RejectedTextKey(rejected.FullLyrics ?? "");
+                  var remaining = items.Where(item =>
+                  {
+                      if (item.ValueKind != JsonValueKind.Object) return false;
+                      string Str(string key) => item.TryGetProperty(key, out var e) && e.ValueKind == JsonValueKind.String ? e.GetString() ?? "" : "";
+                      var plain = Str("plainLyrics");
+                      var synced = Str("syncedLyrics");
+                      // A rejected text can be republished with another artist or LRC timestamps.
+                      // Exclude it before ranking, so it cannot hide a legitimate alternative.
+                      if (rejectedKey.Length > 0 &&
+                          (RejectedTextKey(plain) == rejectedKey ||
+                           RejectedTextKey(string.Join("\n", LrcTextLines(synced))) == rejectedKey))
+                          return false;
+                      var candidate = new LibraryVideo { VideoId = videoId, TrackName = Str("trackName"), Artist = Str("artistName"),
+                          FullLyrics = plain + "\n" + synced };
+                      return !RecordingLyricsHoldStore.MatchesKnownRejectedComposition(candidate, videoId);
+                  }).ToList();
+          '@
+          Swap 'src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs' $old $new
           # Transform the final composed XAML structurally instead of matching old theme markup.
           $xaml="$src/MainWindow.xaml"
           [xml]$doc=Get-Content $xaml -Raw
@@ -1583,6 +1614,18 @@ jobs:
                       Check("held_only_rejected_not_returned",None(Recover(Item("Chuva de Verão","Abdias Guilherme","texto rejeitado",true))));
                       Check("held_identical_rejected_text_not_returned",None(Recover(Item("Chuva de Verão","Outro cantor","texto rejeitado"))));
                       Check("held_multiple_conflicting_alternatives_rejected",None(Recover(Item("Chuva de Verão","Artista A","texto alfa"),Item("Chuva de Verão","Artista B","texto beta"))));
+                      // V186: pre-ranking rejection prevents a wrong text from hiding a viable alternative.
+                      p=Recover(Item("Chuva de Verão","Artista A","texto rejeitado"),Item("Chuva de Verão","Cícero Nogueira","texto alternativo novo"));
+                      Check("held_rejected_duplicate_does_not_mask_alternative",Plain(p,"Cícero Nogueira")&&!Safe(p));
+                      p=Recover(new{trackName="Chuva de Verão",artistName="Artista A",plainLyrics="",syncedLyrics="[00:02.00] TEXTO   REJEITADO"},
+                          Item("Chuva de Verão","Cícero Nogueira","texto alternativo novo"));
+                      Check("held_lrc_duplicate_does_not_mask_alternative",Plain(p,"Cícero Nogueira")&&!Safe(p));
+                      p=Recover(new{trackName="Chuva de Verão",artistName="Artista A",plainLyrics=" TEXTO   REJEITADO ",syncedLyrics="[00:01.00] outro texto\n[00:03.00] final"},
+                          Item("Chuva de Verão","Cícero Nogueira","texto alternativo novo"));
+                      Check("held_conflicting_payload_excluded",Plain(p,"Cícero Nogueira")&&!Safe(p));
+                      p=Recover(42,Item("Chuva de Verão","Cícero Nogueira","texto alternativo novo"));
+                      Check("held_malformed_catalogue_item_ignored",Plain(p,"Cícero Nogueira")&&!Safe(p));
+                      Check("held_original_still_unchanged",before==JsonSerializer.Serialize(rejected));
                       // New V185 regression: both views use one truthful duration formatter.
                       var format=assembly.GetType("Lyravoxen.MainWindow",true)!.GetMethod("FormatQueueDuration",BindingFlags.NonPublic|BindingFlags.Static)!;
                       string Duration(double? seconds)=>(string)format.Invoke(null,new object?[]{seconds})!;
@@ -1632,7 +1675,7 @@ jobs:
                       File.WriteAllText("evidence/v180.json",JsonSerializer.Serialize(r));
                       Console.WriteLine("V180_RESULT "+JsonSerializer.Serialize(r));
                   }
-                  return error==null&&checks.Count>=32&&checks.Values.All(x=>x)?0:1;
+                  return error==null&&checks.Count>=37&&checks.Values.All(x=>x)?0:1;
               }
           }
           '@ | Set-Content "$test/T1Proof.cs" -Encoding utf8
