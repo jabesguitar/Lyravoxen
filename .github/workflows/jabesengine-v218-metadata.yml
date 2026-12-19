@@ -1,0 +1,59 @@
+name: V218 targeted composition metadata diagnostic
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v218-metadata.yml']
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Probe public metadata for two reported catalogue incidents
+        shell: bash
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import json,urllib.request,urllib.parse,urllib.error,time,pathlib,unicodedata,re
+          def norm(x):
+              return ' '.join(re.findall(r'[a-z0-9]+',unicodedata.normalize('NFKD',x or '').encode('ascii','ignore').decode().lower()))
+          def get(base,params):
+              try:
+                  req=urllib.request.Request(base+'?'+urllib.parse.urlencode(params),headers={'User-Agent':'LYRAVOXEN-research-diagnostic/1.0 (https://github.com/jabesguitar/Lyravoxen)','Accept':'application/json'})
+                  with urllib.request.urlopen(req,timeout=20) as r:
+                      raw=r.read(2_000_001)
+                      if len(raw)>2_000_000:return dict(status='response_limit'),None
+                      return dict(status='ok',http=r.status),json.loads(raw)
+              except urllib.error.HTTPError as e:return dict(status='http_error',http=e.code),None
+              except (OSError,ValueError) as e:return dict(status=type(e).__name__),None
+          rows=[]
+          for title,artist,video in [('Chuva de Verão','Cícero Nogueira','M0phH2a8iFw'),('Face a Face','Coral Orlando','4zIwbXuygkY')]:
+              receipt,data=get('https://musicbrainz.org/ws/2/recording/',{'query':f'recording:"{title}" AND artist:"{artist}"','fmt':'json','limit':10})
+              recordings=[]
+              for r in (data or {}).get('recordings',[]):
+                  names=[x.get('name','') for x in r.get('artist-credit',[])]
+                  recordings.append(dict(id=r.get('id'),title=r.get('title'),artists=names,durationMs=r.get('length'),score=r.get('score'),
+                      exactTitle=norm(r.get('title'))==norm(title),exactArtist=any(norm(n)==norm(artist) for n in names)))
+              time.sleep(1.2)
+              lr,items=get('https://lrclib.net/api/search',{'track_name':title,'artist_name':artist})
+              candidates=[]
+              for r in items if isinstance(items,list) else []:
+                  candidates.append(dict(id=r.get('id'),title=r.get('trackName'),artist=r.get('artistName'),duration=r.get('duration'),
+                      exactTitle=norm(r.get('trackName'))==norm(title),exactArtist=norm(r.get('artistName'))==norm(artist),
+                      hasSynced=bool(r.get('syncedLyrics')),hasPlain=bool(r.get('plainLyrics'))))
+              rows.append(dict(videoId=video,queryTitle=title,queryArtist=artist,musicbrainz=receipt,recordings=recordings,lrclib=lr,candidates=candidates,
+                  recordingIdentityVerified=False,automaticProjection=False))
+              time.sleep(1.2)
+          report=dict(metadataOnly=True,rows=rows,projectionAuthority=False,sourceLyricsPersisted=False)
+          print('V218_METADATA '+json.dumps(report,ensure_ascii=True),flush=True)
+          pathlib.Path('evidence/metadata.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V218-metadata-evidence
+          path: evidence/
