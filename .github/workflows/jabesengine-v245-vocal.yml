@@ -1,0 +1,34 @@
+name: V245 vocal reference discovery and duration ranking
+on:
+  push:
+    branches: [candidate/v245-vocal-reference]
+    paths: ['.github/workflows/jabesengine-v245-vocal.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Controlled query tests and real metadata pilots
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          d=tools/jabesengine/candidates
+          python "$d/test_v244_youtube_context.py" 2>&1 | tee evidence/context.txt
+          python "$d/test_v245_vocal_reference.py" 2>&1 | tee evidence/tests.txt
+          for id in M0phH2a8iFw 4zIwbXuygkY; do
+            python "$d/v245_vocal_reference.py" --video "$id" --db "$RUNNER_TEMP/v245.sqlite" | tee "evidence/$id.json"
+          done
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V245-vocal-reference-evidence
+          path: evidence/
