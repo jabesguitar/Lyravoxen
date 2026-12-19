@@ -1,0 +1,39 @@
+name: V228 combined exact timing repair
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v228-combined-timing.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Verify combined timing repairs using existing source-linked test project
+        shell: bash
+        run: |
+          set -euo pipefail
+          p=tests/Lyravoxen.TimelineTests
+          cp tools/jabesengine/candidates/{CombinedExactTimelineRepair,V228CombinedProof}.cs "$p/"
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('tests/Lyravoxen.TimelineTests/Program.cs')
+          s=p.read_text(encoding='utf-8-sig')
+          a='using Lyravoxen.Services;'
+          assert s.count(a)==1
+          p.write_text(s.replace(a,a+'\n\nif (args.Length == 1 && args[0] == "--v228") return V228CombinedProof.Run();',1))
+          PY
+          mkdir -p evidence
+          dotnet run --project "$p" -c Release -- --v228 | tee evidence/v228.txt
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V228-combined-timing-evidence
+          path: evidence/
