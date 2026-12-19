@@ -156,6 +156,54 @@ internal static class LyricsPreviewService
         return new LyricsVideoMetadata(details.Title, details.AuthorName, parsed.Track, parsed.Artist, parsed.Confident);
     }
 
+    // Read-only recovery: deliberately bypass the held recording's library/cache,
+    // but never bypass its projection guard or write back a candidate.
+    internal static async Task<LyricsPreview> SearchHeldRecoveryAsync(string videoId, LibraryVideo rejected)
+    {
+        if (string.IsNullOrWhiteSpace(videoId)) return new LyricsPreview { Availability = LyricsAvailability.NotFound };
+        try
+        {
+            var metadata = await ResolveVideoMetadataAsync(videoId, resolveAmbiguousOrder: false);
+            if (metadata is null) return new LyricsPreview { Availability = LyricsAvailability.Error };
+            var queries = BuildQueries(metadata.VideoTitle, metadata.VideoChannel);
+            var items = new List<JsonElement>();
+            foreach (var term in queries.Take(3))
+            {
+                var response = await SearchCandidateCatalogQueryAsync("q=" + Uri.EscapeDataString(term));
+                items.AddRange(response.Items.Take(20));
+                if (response.RateLimited) break;
+            }
+            return PickHeldRecovery(items, metadata.VideoTitle, metadata.VideoChannel, videoId, rejected);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            return new LyricsPreview { Availability = LyricsAvailability.Error };
+        }
+    }
+
+    internal static LyricsPreview PickHeldRecovery(IEnumerable<JsonElement> items, string title, string channel,
+        string videoId, LibraryVideo rejected)
+    {
+        // Filter a demonstrated wrong association before ranking, not after the
+        // wrong candidate has already displaced the correct composition.
+        var remaining = items.Where(item =>
+        {
+            string Str(string key) => item.TryGetProperty(key, out var e) && e.ValueKind == JsonValueKind.String ? e.GetString() ?? "" : "";
+            var candidate = new LibraryVideo { VideoId = videoId, TrackName = Str("trackName"), Artist = Str("artistName"),
+                FullLyrics = Str("plainLyrics") + "\n" + Str("syncedLyrics") };
+            return !RecordingLyricsHoldStore.MatchesKnownRejectedComposition(candidate, videoId);
+        }).ToList();
+        var picked = Pick(remaining, title, channel);
+        if (picked.Availability is not (LyricsAvailability.PlainOnly or LyricsAvailability.Synced) ||
+            string.IsNullOrWhiteSpace(picked.PlainText))
+            return picked;
+        static string TextKey(string text) => Regex.Replace(text.Normalize(NormalizationForm.FormKC).ToLowerInvariant(), @"\s+", " ").Trim();
+        if (!string.IsNullOrWhiteSpace(rejected.FullLyrics) && TextKey(picked.PlainText) == TextKey(rejected.FullLyrics))
+            return new LyricsPreview { Availability = LyricsAvailability.NotFound, VideoTitle = title };
+        return picked with { Availability = LyricsAvailability.PlainOnly, SourceVideoId = "", Cues = new List<LyricCue>(), CueCount = 0,
+            MatchScore = 0, MatchMargin = 0, CandidateCount = 0 };
+    }
+
     /// <summary>Chamar da thread da tela: a biblioteca é lida antes do primeiro await.</summary>
     public static LyricsPreview CheckLocal(string videoId, IEnumerable<LibraryFolder> library)
     {
