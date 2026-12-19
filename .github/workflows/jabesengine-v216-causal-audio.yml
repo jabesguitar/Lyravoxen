@@ -1,0 +1,108 @@
+name: V216 causal feature replay with known real-audio time transformations
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v216-causal-audio.yml']
+permissions:
+  contents: read
+jobs:
+  real-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+      NUMBA_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Fetch only two identified public domain catalogue files
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import hashlib,urllib.request,pathlib,json
+          entries=[
+          ('coral','https://upload.wikimedia.org/wikipedia/commons/e/ee/Hino-Nacional-Brasil-coral-mec.ogg','2c833a237214afa98c09c244dc6715b88feb70f7',3326497,'https://commons.wikimedia.org/wiki/File:Hino-Nacional-Brasil-coral-mec.ogg'),
+          ('instrumental','https://upload.wikimedia.org/wikipedia/commons/0/0d/Hino-Nacional-Brasil-instrumental-mec.ogg','61f67b1f444a46e3dac05a22b5f4ababe2f67a5a',9466396,'https://commons.wikimedia.org/wiki/File:Hino-Nacional-Brasil-instrumental-mec.ogg')]
+          receipt=[]
+          for name,url,sha,size,source in entries:
+              req=urllib.request.Request(url,headers={'User-Agent':'LYRAVOXEN-research-pilot/1.0 (internal acoustic validation; GitHub Actions)'})
+              with urllib.request.urlopen(req,timeout=45) as res:
+                  if not res.geturl().startswith('https://upload.wikimedia.org/'):raise RuntimeError('unexpected host')
+                  data=res.read(size+1)
+              if len(data)!=size or hashlib.sha1(data).hexdigest()!=sha or not data.startswith(b'OggS'):raise RuntimeError('file identity mismatch')
+              pathlib.Path(name+'.ogg').write_bytes(data)
+              receipt.append(dict(role=name,source=source,recordingAttribution='Ministério da Educação, Brasil',declaredStatus='Public domain per Commons file description',sha1=sha,sha256=hashlib.sha256(data).hexdigest(),bytes=size))
+          pathlib.Path('evidence/provenance.json').write_text(json.dumps(receipt,indent=2))
+          PY
+      - name: Install prior qualified acoustic environment
+        run: |
+          python -m pip install 'synctoolbox==1.4.2' 'mir_eval==0.8.2' 'numpy==2.4.6' 'scipy==1.17.1' 'numba==0.65.1' 'librosa==0.11.0'
+          python -m pip check
+          python -m pip freeze > evidence/dependencies.txt
+      - name: Exercise feature cache and causal audio frames with separate scoring
+        run: |
+          PYTHONPATH=tools/jabesengine/candidates python - <<'PY'
+          import hashlib,json,time,statistics,pathlib
+          import numpy as np,librosa
+          from v216_causal_audio_cache import cache,open_cache,frame,SR,HOP
+          from v214_causal_feature_clock import CausalClock
+          a,_=librosa.load('coral.ogg',sr=SR,mono=True)
+          b,_=librosa.load('instrumental.ogg',sr=SR,mono=True)
+          source=hashlib.sha256(pathlib.Path('coral.ogg').read_bytes()).hexdigest()
+          blob=cache(a,'MEC-coral',source)
+          digest=hashlib.sha256(blob).hexdigest()
+          ref=open_cache(blob,digest,'MEC-coral',source)
+          tamper=False
+          try:open_cache(blob+b' ',digest,'MEC-coral',source)
+          except ValueError:tamper=True
+          cases=[]
+          lat=[]
+          def run(label,pcm,first,offset,scale=1):
+              c=CausalClock(ref,'s','target')
+              out=[]
+              for i in range(24):
+                  t=first+i*HOP
+                  start=round(t*SR);end=round((t+HOP)*SR)
+                  start_time=time.perf_counter()
+                  r=c.step('s','target',t,'playing',frame(pcm[start:end]))
+                  lat.append((time.perf_counter()-start_time)*1000)
+                  truth=None if offset is None else (t-offset)*scale
+                  out.append(dict(targetTime=t,referenceTruth=truth,estimate=r.get('referenceSeconds'),reason=r['reason']))
+              accepted=[r for r in out if r['estimate'] is not None]
+              errors=[abs(r['estimate']-r['referenceTruth'])*1000 for r in accepted if r['referenceTruth'] is not None]
+              result=dict(case=label,frames=len(out),postWarmup=17,accepted=len(accepted),knownTimeTruth=offset is not None,
+                          within250ms=sum(e<=250.001 for e in errors),outside250ms=sum(e>250.001 for e in errors),
+                          medianMs=float(np.median(errors)) if errors else None,p95Ms=float(np.percentile(errors,95)) if errors else None,rows=out)
+              cases.append(result)
+              print('V216_CASE '+json.dumps(result,allow_nan=False),flush=True)
+          # Exact time transformations on a real recording, not human lyric ground truth.
+          delayed=np.r_[np.zeros(2*SR),a]
+          for t in (20.,70.,120.):
+              run('same-delay-'+str(t),delayed,t+2,2.)
+          # Different performances of the same work: no fabricated time truth.
+          for t in (20.,70.,120.):
+              run('instrumental-'+str(t),b,t,None)
+          known=[x for x in cases if x['knownTimeTruth']]
+          cross=[x for x in cases if not x['knownTimeTruth']]
+          report=dict(realAudio=True,causalFramesOnly=True,independentHumanTruth=False,projectionAuthority=False,
+                      sourceCacheBytes=len(blob),cacheFrames=len(ref),tamperRejected=tamper,
+                      knownEligible=sum(x['postWarmup'] for x in known),knownCorrect=sum(x['within250ms'] for x in known),
+                      knownWrong=sum(x['outside250ms'] for x in known),crossEligible=sum(x['postWarmup'] for x in cross),
+                      crossProposals=sum(x['accepted'] for x in cross),frameComputeP95Ms=float(np.percentile(lat,95)),
+                      cases=cases)
+          print('V216_RESULT '+json.dumps({k:v for k,v in report.items() if k!='cases'},allow_nan=False),flush=True)
+          pathlib.Path('evidence/causal-audio.json').write_text(json.dumps(report,indent=2,allow_nan=False))
+          # Diagnostic measurements are not a musical qualification.
+          raise SystemExit(int(not tamper or report['knownWrong']>0 or report['knownCorrect']==0))
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V216-causal-audio-metrics
+          path: evidence/
+          if-no-files-found: warn
