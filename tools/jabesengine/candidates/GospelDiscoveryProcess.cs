@@ -7,7 +7,16 @@ namespace Lyravoxen.Services;
 // Discovery is advisory only. No catalogue, player, timeline or projection writes.
 internal static class GospelDiscoveryProcess
 {
-    internal sealed record Candidate(string Kind,string Title,string Detail);
+    internal sealed record Candidate(string Kind,string Title,string Detail)
+    {
+        internal int CatalogueId { get; init; }
+        internal string Artist { get; init; }="";
+        internal bool HasPlain { get; init; }
+        internal bool Instrumental { get; init; }
+        internal string ReferenceId { get; init; }="";
+        internal int? Duration { get; init; }
+        internal int? Difference { get; init; }
+    }
     internal sealed record Result(bool Ready,string Reason,string VideoId,IReadOnlyList<Candidate> Candidates,bool CacheHit,int Requests);
     internal static bool ValidId(string id)=>id is not null&&Regex.IsMatch(id,@"\A[A-Za-z0-9_-]{11}\z");
     static Result Fail(string id,string reason)=>new(false,reason,id,Array.Empty<Candidate>(),false,0);
@@ -37,7 +46,18 @@ internal static class GospelDiscoveryProcess
                         "lyrics_candidates"=>Bound(S(row,"artist"))+(row.GetProperty("has_plain").GetBoolean()?" — registro de letra":" — registro musical"),
                         "hymnal_candidates"=>Bound(S(row,"hymnal_id"))+" "+row.GetProperty("hymn_number").GetInt32(),
                         _=>"YouTube "+Bound(S(row,"video_id"))};
-                    output.Add(new(k,title,detail));
+                    if(k=="lyrics_candidates"){
+                        int rid=row.TryGetProperty("id",out var ridNode)&&ridNode.TryGetInt32(out var rId)?rId:0;
+                        bool instrumental=row.TryGetProperty("instrumental",out var ins)&&ins.ValueKind==JsonValueKind.True;
+                        output.Add(new Candidate(k,title,detail){CatalogueId=rid,Artist=Bound(S(row,"artist")),HasPlain=row.GetProperty("has_plain").GetBoolean(),Instrumental=instrumental});
+                    }else if(k=="vocal_ref_candidates"){
+                        string reference=S(row,"video_id");
+                        if(!ValidId(reference)||reference==id)return Fail(id,"reference_identity");
+                        int? duration=row.TryGetProperty("duration_seconds",out var du)&&du.ValueKind==JsonValueKind.Number&&du.TryGetInt32(out var sec)&&sec>0&&sec<=3600?sec:null;
+                        int? difference=row.TryGetProperty("target_difference_seconds",out var di)&&di.ValueKind==JsonValueKind.Number&&di.TryGetInt32(out var delta)&&delta>=0&&delta<=3600?delta:null;
+                        if(difference.HasValue&&!duration.HasValue)return Fail(id,"reference_duration");
+                        output.Add(new Candidate(k,title,detail){ReferenceId=reference,Duration=duration,Difference=difference});
+                    }else output.Add(new(k,title,detail));
                 }
             }
             if(unified){
