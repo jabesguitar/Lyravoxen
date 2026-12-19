@@ -1,0 +1,155 @@
+name: V169 A1 - exact published runtime startup and inference
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v169-a1.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: jabesengine-v169-a1
+  cancel-in-progress: false
+jobs:
+  a1:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50399547940
+          artifact-ids: 17272696029
+          path: app
+      - name: Build focused A1 probe, no application changes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $test='tests/Lyravoxen.DesktopUiSmokeTests'
+          $p="$test/Program.cs";$s=Get-Content $p -Raw
+          $a='if (args.Length == 1 && args[0] == "--projection-evidence-selftest")'
+          if(!$s.Contains($a)){throw 'Harness anchor absent'}
+          $s=$s.Replace($a,'if (args.Length >= 3 && args[0] == "--a1") return await A1Probe.Run(args);'+[Environment]::NewLine+$a)
+          Set-Content $p $s -Encoding utf8
+          @'
+          using System.Reflection;
+          using System.Runtime.InteropServices;
+          using System.Runtime.Intrinsics.X86;
+          using System.Runtime.Loader;
+          using System.Security.Cryptography;
+          using System.Text.Json;
+          internal static class A1Probe
+          {
+              [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
+              static extern IntPtr LoadLibraryExW(string path,IntPtr reserved,uint flags);
+              [DllImport("kernel32.dll",SetLastError=true)]
+              static extern bool FreeLibrary(IntPtr handle);
+              static void Emit(string name,object value)=>Console.WriteLine("A1_"+name+" "+JsonSerializer.Serialize(value));
+              internal static async Task<int> Run(string[] args)
+              {
+                  string dir=Path.GetFullPath(args[2]);
+                  string dll=Path.Combine(dir,"Lyravoxen.dll");
+                  string native=Path.Combine(dir,"runtimes","noavx","win-x64");
+                  Emit("HOST",new{mode=args[1],os=RuntimeInformation.OSDescription,arch=RuntimeInformation.ProcessArchitecture.ToString(),managedAvx=Avx.IsSupported,managedAvx2=Avx2.IsSupported,managedFma=Fma.IsSupported,appSha256=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(dll)))});
+                  if(args[1]=="loader"){
+                      var handles=new List<IntPtr>();bool ok=true;
+                      try{
+                          foreach(string name in new[]{"ggml-base-whisper.dll","ggml-cpu-whisper.dll","ggml-whisper.dll","whisper.dll"}){
+                              string path=Path.Combine(native,name);
+                              if(!File.Exists(path)){Emit("NATIVE",new{name,missing=true});ok=false;continue;}
+                              var handle=LoadLibraryExW(path,IntPtr.Zero,0x00000100u|0x00001000u);
+                              int error=handle==IntPtr.Zero?Marshal.GetLastWin32Error():0;
+                              if(handle!=IntPtr.Zero)handles.Add(handle);else ok=false;
+                              Emit("NATIVE",new{name,loaded=handle!=IntPtr.Zero,win32=error,message=error==0?"OK":new System.ComponentModel.Win32Exception(error).Message,sha256=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)))});
+                          }
+                      }finally{foreach(var h in handles.AsEnumerable().Reverse())FreeLibrary(h);}
+                      return ok?0:1;
+                  }
+                  AssemblyLoadContext.Default.Resolving+=(ctx,name)=>{
+                      var file=Path.Combine(dir,name.Name+".dll");
+                      return File.Exists(file)?ctx.LoadFromAssemblyPath(file):null;
+                  };
+                  var app=Assembly.LoadFrom(dll);
+                  var whisper=Assembly.LoadFrom(Path.Combine(dir,"Whisper.net.dll"));
+                  var options=whisper.GetType("Whisper.net.LibraryLoader.RuntimeOptions",true)!;
+                  options.GetProperty("LibraryPath")!.SetValue(null,whisper.Location);
+                  var diagnostics=app.GetType("Lyravoxen.Services.WhisperDiagnostics",true)!;
+                  object? factory=null,processor=null,iterator=null;
+                  try{
+                      var model=Path.GetFullPath(args[3]);var sample=Path.GetFullPath(args[4]);
+                      factory=diagnostics.GetMethod("CreateFactory",BindingFlags.Public|BindingFlags.Static)!.Invoke(null,new object[]{model})!;
+                      string? loaded=options.GetProperty("LoadedLibrary")!.GetValue(null)?.ToString();
+                      Emit("FACTORY",new{created=true,runtime=loaded,actualAppFactory=true,physicalCpuRestricted=false});
+                      if(loaded!="CpuNoAvx")throw new Exception("Unexpected runtime: "+loaded);
+                      var builder=factory.GetType().GetMethod("CreateBuilder",Type.EmptyTypes)!.Invoke(factory,null)!;
+                      builder.GetType().GetMethod("WithLanguage",new[]{typeof(string)})!.Invoke(builder,new object[]{"en"});
+                      processor=builder.GetType().GetMethod("Build",Type.EmptyTypes)!.Invoke(builder,null)!;
+                      using var stream=File.OpenRead(sample);
+                      var method=processor.GetType().GetMethods().Where(m=>m.Name=="ProcessAsync").Single(m=>m.GetParameters().Length>=1&&m.GetParameters()[0].ParameterType==typeof(Stream));
+                      var parameters=method.GetParameters();
+                      var values=new object?[parameters.Length];values[0]=stream;
+                      for(int i=1;i<values.Length;i++)values[i]=parameters[i].ParameterType==typeof(CancellationToken)?CancellationToken.None:parameters[i].DefaultValue;
+                      var seq=method.Invoke(processor,values)!;
+                      var iface=seq.GetType().GetInterfaces().Single(t=>t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(IAsyncEnumerable<>));
+                      iterator=iface.GetMethod("GetAsyncEnumerator")!.Invoke(seq,new object[]{CancellationToken.None})!;
+                      var itemType=iface.GetGenericArguments()[0];
+                      var enumType=typeof(IAsyncEnumerator<>).MakeGenericType(itemType);
+                      var move=enumType.GetMethod("MoveNextAsync")!;
+                      var segments=new List<string>();
+                      while(await (ValueTask<bool>)move.Invoke(iterator,null)!){
+                          var item=enumType.GetProperty("Current")!.GetValue(iterator)!;
+                          var text=itemType.GetProperty("Text")!.GetValue(item)?.ToString();
+                          if(!string.IsNullOrWhiteSpace(text))segments.Add(text);
+                      }
+                      string transcript=string.Join(" ",segments);
+                      bool match=transcript.Contains("country",StringComparison.OrdinalIgnoreCase)&&transcript.Contains("ask",StringComparison.OrdinalIgnoreCase);
+                      Emit("INFERENCE",new{segments=segments.Count,expectedWordsFound=match,publicDomainSpeechFixture=true,realSong=false,physicalCpuRestricted=false});
+                      return match?0:1;
+                  }catch(Exception ex){Emit("ERROR",new{error=(ex.InnerException??ex).ToString()});return 1;}
+                  finally{
+                      if(iterator is IAsyncDisposable ad)await ad.DisposeAsync();
+                      if(processor is IAsyncDisposable ap)await ap.DisposeAsync();else if(processor is IDisposable dp)dp.Dispose();
+                      if(factory is IDisposable df)df.Dispose();
+                  }
+              }
+          }
+          '@ | Set-Content "$test/A1Probe.cs" -Encoding utf8
+          dotnet build "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release
+          if($LASTEXITCODE -ne 0){throw 'A1 harness build failed'}
+      - name: Direct Windows loader diagnostic and native dependency receipts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $app=(Resolve-Path app).Path
+          $test='tests/Lyravoxen.DesktopUiSmokeTests'
+          dotnet run --no-build --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- --a1 loader $app
+          if($LASTEXITCODE -ne 0){throw 'Windows loader returned failure'}
+      - name: Verified official model and public domain speech
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          curl.exe --fail --location --max-time 150 --silent --show-error 'https://huggingface.co/sandrohanea/whisper.net/resolve/v4/classic/ggml-base.bin' --output model.bin
+          if($LASTEXITCODE -ne 0){throw 'Model download unavailable'}
+          if((Get-Item model.bin).Length -ne 147951465 -or (Get-FileHash model.bin -Algorithm SHA256).Hash.ToLowerInvariant() -ne '60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe'){throw 'Model integrity mismatch'}
+          curl.exe --fail --location --max-time 30 --silent --show-error 'https://raw.githubusercontent.com/ggml-org/whisper.cpp/c331e9ca30b539cb5104150cabd654b6d6cd011c/samples/jfk.wav' --output sample.wav
+          if($LASTEXITCODE -ne 0){throw 'Speech fixture unavailable'}
+          Write-Host "A1_MODEL verified SHA256; speech fixture downloaded"
+      - name: Real app factory under managed AVX2 and FMA mask, followed by inference
+        shell: pwsh
+        env:
+          DOTNET_EnableAVX2: '0'
+          DOTNET_EnableFMA: '0'
+          COMPlus_EnableAVX2: '0'
+          COMPlus_EnableFMA: '0'
+        run: |
+          $ErrorActionPreference='Stop'
+          $app=(Resolve-Path app).Path
+          $test='tests/Lyravoxen.DesktopUiSmokeTests'
+          dotnet run --no-build --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- --a1 inference $app (Resolve-Path model.bin).Path (Resolve-Path sample.wav).Path
+          if($LASTEXITCODE -ne 0){throw 'A1 actual application factory/inference did not pass'}
