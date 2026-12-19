@@ -783,6 +783,10 @@ jobs:
           '@
           $new=@'
                           _playerDurationSeconds = durationValue;
+                          var observedId = root.TryGetProperty("videoUrl", out var observedUrl) && observedUrl.ValueKind == JsonValueKind.String
+                              ? YouTubeLink.TryGetVideoId(observedUrl.GetString()) : null;
+                          RememberObservedQueueDuration(_liveObservedDurations, _currentVideo?.VideoId, observedId,
+                              durationValue, _isLocalAudioPlaying, _pendingOnlineResume);
                           if (durationValue > 0)
                               _ = TryApplyCurrentValidatedProfileWhenDurationKnownAsync();
           '@
@@ -1095,6 +1099,27 @@ jobs:
                           FullLyrics = plain + "\n" + synced };
                       return !RecordingLyricsHoldStore.MatchesKnownRejectedComposition(candidate, videoId);
                   }).ToList();
+          '@
+          Swap 'src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs' $old $new
+          # V187: T1 partial catalogue recovery, without timing authority.
+          $old=@'
+                  var catalogue = items.ToList();
+          '@
+          $new=@'
+                  var catalogue = items.Where(item => item.ValueKind == JsonValueKind.Object).ToList();
+          '@
+          Swap 'src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs' $old $new
+          $old=@'
+                      var text = isSynced ? syncedText : (!string.IsNullOrWhiteSpace(plain) ? plain : "");
+                      if (string.IsNullOrWhiteSpace(text)) continue;
+                      var score = (exact ? 8 : 0) + (artistOk ? 3 : 0) + Math.Min(normalizedTrack.Length, 40) / 100d;
+          '@
+          $new=@'
+                      // A partial LRC may still contain useful text. Never infer timing from one cue.
+                      var text = isSynced ? syncedText : (!string.IsNullOrWhiteSpace(plain) ? plain :
+                          cues.Count == 1 ? cues[0].Text : "");
+                      if (string.IsNullOrWhiteSpace(text)) continue;
+                      var score = (exact ? 8 : 0) + (artistOk ? 3 : 0) + Math.Min(normalizedTrack.Length, 40) / 100d;
           '@
           Swap 'src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs' $old $new
           # Transform the final composed XAML structurally instead of matching old theme markup.
@@ -1457,15 +1482,22 @@ jobs:
               }
               private string QueueDurationLabel(string? id) =>
                   FormatQueueDuration(id is not null && _liveObservedDurations.TryGetValue(id, out var seconds) ? seconds : null);
+              // Only a session- and identity-checked YouTube time event may populate this cache.
+              private static bool RememberObservedQueueDuration(Dictionary<string,double> observations, string? currentId,
+                  string? reportedId, double seconds, bool localPlaying, bool resumeProbe)
+              {
+                  if (localPlaying || resumeProbe || string.IsNullOrWhiteSpace(currentId) ||
+                      !string.Equals(currentId, reportedId, StringComparison.Ordinal) ||
+                      !double.IsFinite(seconds) || seconds <= 0 || seconds >= 86400) return false;
+                  observations[currentId] = seconds;
+                  return true;
+              }
               private readonly Dictionary<string,double> _liveObservedDurations = new(StringComparer.Ordinal);
               private string _embeddedQueueSignature = "";
               private bool _embeddedHistoryMode;
               private void RefreshEmbeddedQueue()
               {
                   if (LiveQueueHost is null || !LiveQueueHost.IsVisible || _nextQueueDragging) return;
-                  var currentId = _currentVideo?.VideoId ?? "";
-                  if (!_isLocalAudioPlaying && _playerReady && currentId.Length > 0 && double.IsFinite(_playerDurationSeconds) && _playerDurationSeconds > 0 && _playerDurationSeconds < 86400)
-                      _liveObservedDurations[currentId] = _playerDurationSeconds;
                   var signature = string.Join("|", _queue.Select(x => x.VideoId + ":" + QueueLabel(x))) +
                       "|" + OnlineQueueHeadId + "|" + (HasPreparedNext ? CurrentQueueHeadLabel() : "") +
                       "|" + HasPreparedNext + "|" + NextSelectionBusy + "|" + _queueRecovery.Count + ":" + _queueRecovery.Any(x => !IsQueuedVideo(x.VideoId)) + "|" +
@@ -1626,6 +1658,22 @@ jobs:
                       p=Recover(42,Item("Chuva de Verão","Cícero Nogueira","texto alternativo novo"));
                       Check("held_malformed_catalogue_item_ignored",Plain(p,"Cícero Nogueira")&&!Safe(p));
                       Check("held_original_still_unchanged",before==JsonSerializer.Serialize(rejected));
+                      // V187: recover a partial lyric as text only, and isolate malformed results.
+                      p=Pick("Face a Face","Canal de Playback",new{trackName="Face a Face",artistName="Artista controle",plainLyrics="",syncedLyrics="[00:02.00] Frase controle"});
+                      Check("partial_lrc_text_recovered_without_timing",Plain(p,"Artista controle")&&!Safe(p)&&Get(p,"PlainText")=="Frase controle");
+                      p=Pick("Face a Face","Canal de Playback",42,Item("Face a Face","Artista controle","texto controle"));
+                      Check("normal_catalogue_malformed_item_ignored",Plain(p,"Artista controle")&&!Safe(p));
+                      Check("partial_lrc_empty_not_invented",None(Pick("Face a Face","Canal de Playback",new{trackName="Face a Face",artistName="Artista controle",plainLyrics="",syncedLyrics="[00:02.00]"})));
+                      // V187: exercise the actual duration observation gate on delivered DLL.
+                      var remember=assembly.GetType("Lyravoxen.MainWindow",true)!.GetMethod("RememberObservedQueueDuration",BindingFlags.NonPublic|BindingFlags.Static)!;
+                      var observed=new Dictionary<string,double>(StringComparer.Ordinal);
+                      bool Observe(string? current,string? reported,double seconds,bool local=false,bool probe=false)=>(bool)remember.Invoke(null,new object?[]{observed,current,reported,seconds,local,probe})!;
+                      Check("duration_event_matching_identity",Observe("video-A","video-A",123)&&observed["video-A"]==123);
+                      Check("duration_event_stale_identity_rejected",!Observe("video-B","video-A",123)&&!observed.ContainsKey("video-B"));
+                      Check("duration_event_missing_identity_rejected",!Observe("video-B",null,123)&&!Observe(null,"video-B",123));
+                      Check("duration_event_local_and_probe_rejected",!Observe("video-B","video-B",123,true)&&!Observe("video-B","video-B",123,false,true)&&!observed.ContainsKey("video-B"));
+                      Check("duration_event_invalid_preserves_previous",!Observe("video-A","video-A",double.NaN)&&!Observe("video-A","video-A",0)&&!Observe("video-A","video-A",86400)&&observed["video-A"]==123);
+                      Check("duration_event_second_recording_isolated",Observe("video-B","video-B",246)&&observed["video-B"]==246&&observed["video-A"]==123);
                       // New V185 regression: both views use one truthful duration formatter.
                       var format=assembly.GetType("Lyravoxen.MainWindow",true)!.GetMethod("FormatQueueDuration",BindingFlags.NonPublic|BindingFlags.Static)!;
                       string Duration(double? seconds)=>(string)format.Invoke(null,new object?[]{seconds})!;
@@ -1675,7 +1723,7 @@ jobs:
                       File.WriteAllText("evidence/v180.json",JsonSerializer.Serialize(r));
                       Console.WriteLine("V180_RESULT "+JsonSerializer.Serialize(r));
                   }
-                  return error==null&&checks.Count>=37&&checks.Values.All(x=>x)?0:1;
+                  return error==null&&checks.Count>=46&&checks.Values.All(x=>x)?0:1;
               }
           }
           '@ | Set-Content "$test/T1Proof.cs" -Encoding utf8
