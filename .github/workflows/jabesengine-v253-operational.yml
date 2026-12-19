@@ -1,0 +1,65 @@
+name: V253 operational YouTube links inside approved Windows app
+on:
+  push:
+    branches: [candidate/v253-operational-youtube]
+    paths: ['.github/workflows/jabesengine-v253-operational.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual-app:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50547037257
+          artifact-ids: 17333413399
+          path: app
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Run actual WPF player with real links and isolated requests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $identity=Get-Content app/candidate-identity.json -Raw | ConvertFrom-Json
+          if((Get-FileHash app/Lyravoxen.dll).Hash -ne $identity.candidate){throw 'V247 DLL identity mismatch'}
+          $root=Join-Path $env:LOCALAPPDATA 'Lyravoxen'
+          if(Test-Path $root){throw 'Existing data; isolated runner required'}
+          New-Item -ItemType Directory $root | Out-Null
+          $items=@(@{Id='v253-face';Name='Face a Face';SubmittedName='Face a Face';Artist='Coral Orlando V.N.';Url='https://www.youtube.com/watch?v=4zIwbXuygkY';Group='Laboratorio isolado';ReceivedAt=[DateTime]::UtcNow.ToString('o')})
+          ConvertTo-Json -InputObject $items -Depth 5 | Set-Content (Join-Path $root 'pedidos.json') -Encoding utf8
+          New-Item -ItemType Directory evidence | Out-Null
+          dotnet run --project tools/operational-v253/Operational.csproj -c Release -- app/Lyravoxen.exe --youtube-lab evidence
+          if($LASTEXITCODE -ne 0){throw 'Actual WPF launch/harness failed'}
+      - name: Summarize evidence without treating clock or catalogue as acoustic truth
+        if: always()
+        shell: pwsh
+        run: |
+          $root=Join-Path $env:LOCALAPPDATA 'Lyravoxen'
+          $db=Join-Path $root 'Discovery/discovery.sqlite'
+          if(Test-Path $db){
+            @'
+          import sqlite3,json,sys,pathlib
+          p=sys.argv[1];out=[]
+          with sqlite3.connect(pathlib.Path(p).as_uri()+"?mode=ro",uri=True) as c:
+              for id,payload in c.execute("select id,payload from discovery_v247"):
+                  a=json.loads(payload)
+                  out.append(dict(video_id=id,lyrics_candidates=len(a.get("lyrics_candidates",[])),hymnal_candidates=len(a.get("hymnal_candidates",[])),vocal_candidates=len(a.get("vocal_ref_candidates",[])),discography_candidates=len(a.get("discography_candidates",[])),projection_authority=a.get("projection_authority")))
+          pathlib.Path("evidence/discovery-summary.json").write_text(json.dumps(out))
+          print("V253_DISCOVERY "+json.dumps(out))
+          '@ | Set-Content summarize.py -Encoding utf8
+            python summarize.py $db
+          }
+          if(Test-Path evidence/native-youtube-summary.json){Get-Content evidence/native-youtube-summary.json -Raw}
+          if(Test-Path evidence/queue-summary.json){Get-Content evidence/queue-summary.json -Raw}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V253-operational-evidence
+          path: evidence/
