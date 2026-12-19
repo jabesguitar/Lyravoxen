@@ -29,6 +29,7 @@ jobs:
         run: |
           python lab219/tools/Live219/install.py .
           if ($LASTEXITCODE) { throw "patch failed" }
+          ./tools/New-Splash.ps1
           dotnet build src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj -c Release -r win-x64 -o dist
       - name: Reuse actual tracker and test
         shell: pwsh

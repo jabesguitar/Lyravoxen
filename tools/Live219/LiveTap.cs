@@ -39,7 +39,7 @@ internal sealed class LiveTap : IDisposable
            !Path.IsPathFullyQualified(dir) || !Path.IsPathFullyQualified(Env("PYTHON")))throw new ArgumentException("config");
         using var mm=new MMDeviceEnumerator();
         var flow=Env("INPUT") switch {"line"=>DataFlow.Capture,"render"=>DataFlow.Render,_=>throw new ArgumentException("input")};
-        endpoint=mm.EnumerateAudioEndPoints(flow,DeviceState.Active).Single(d=>d.ID==device);
+        endpoint=mm.EnumerateAudioEndPoints(flow,DeviceState.Active).Single(d=>string.Equals(d.ID,device,StringComparison.OrdinalIgnoreCase));
         tap=flow==DataFlow.Render ? new WasapiLoopbackCapture(endpoint) : new WasapiCapture(endpoint);
         var f=tap.WaveFormat;
         sr=f.SampleRate;ch=f.Channels;
