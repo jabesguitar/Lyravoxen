@@ -1226,8 +1226,7 @@ jobs:
                   var head = OnlineQueueHeadId;
                   if (HasPreparedNext)
                   {
-                      var title = _nextOfflineVideo is { } offline ? LibraryLabel(offline) :
-                          head is not null ? QueueLabel((head, _nextHint is { } hint && hint.VideoId == head ? hint.Label : "")) : "Próxima música";
+                      var title = CurrentQueueHeadLabel();
                       rows.Children.Add(BuildNextQueueRow(head, title, 0, true));
                   }
                   foreach (var (entry, i) in _queue.Select((entry, i) => (entry, i)).ToArray())
@@ -1294,8 +1293,7 @@ jobs:
                   var info = new StackPanel { Margin = new Thickness(1, 2, 4, 2), VerticalAlignment = VerticalAlignment.Center };
                   var name = QueueText(title, 12, false, true); name.ToolTip = title;
                   info.Children.Add(name);
-                  var duration = id is not null && _liveObservedDurations.TryGetValue(id, out var seconds)
-                      ? TimeSpan.FromSeconds(seconds).ToString(seconds >= 3600 ? @"h\:mm\:ss" : @"mm\:ss") : "—:—";
+                  var duration = QueueDurationLabel(id);
                   info.Children.Add(QueueText((first ? "Próxima a tocar" : "Na fila") + " · " + duration, 10, true));
                   Grid.SetColumn(info, 2); grid.Children.Add(info);
                   var actions = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -1414,6 +1412,20 @@ jobs:
                   if (_nextQueuePopup is { } popup) popup.IsOpen = false;
                   PlayNextPrepared_Click(this, new RoutedEventArgs());
               }
+              private string CurrentQueueHeadLabel()
+              {
+                  var head = OnlineQueueHeadId;
+                  return _nextOfflineVideo is { } offline ? LibraryLabel(offline) :
+                      head is not null ? QueueLabel((head, _nextHint is { } hint && hint.VideoId == head ? hint.Label : "")) : "Próxima música";
+              }
+              private static string FormatQueueDuration(double? seconds)
+              {
+                  if (seconds is not double value || !double.IsFinite(value) || value <= 0 || value >= 86400) return "—:—";
+                  var duration = TimeSpan.FromSeconds(Math.Floor(value));
+                  return duration.TotalHours >= 1 ? duration.ToString(@"h\:mm\:ss") : duration.ToString(@"mm\:ss");
+              }
+              private string QueueDurationLabel(string? id) =>
+                  FormatQueueDuration(id is not null && _liveObservedDurations.TryGetValue(id, out var seconds) ? seconds : null);
               private readonly Dictionary<string,double> _liveObservedDurations = new(StringComparer.Ordinal);
               private string _embeddedQueueSignature = "";
               private bool _embeddedHistoryMode;
@@ -1424,8 +1436,8 @@ jobs:
                   if (!_isLocalAudioPlaying && _playerReady && currentId.Length > 0 && double.IsFinite(_playerDurationSeconds) && _playerDurationSeconds > 0 && _playerDurationSeconds < 86400)
                       _liveObservedDurations[currentId] = _playerDurationSeconds;
                   var signature = string.Join("|", _queue.Select(x => x.VideoId + ":" + QueueLabel(x))) +
-                      "|" + OnlineQueueHeadId + "|" + (_nextOfflineVideo is null ? "" : LibraryLabel(_nextOfflineVideo)) +
-                      "|" + HasPreparedNext + "|" + NextSelectionBusy + "|" + _queueRecovery.Count + "|" +
+                      "|" + OnlineQueueHeadId + "|" + (HasPreparedNext ? CurrentQueueHeadLabel() : "") +
+                      "|" + HasPreparedNext + "|" + NextSelectionBusy + "|" + _queueRecovery.Count + ":" + _queueRecovery.Any(x => !IsQueuedVideo(x.VideoId)) + "|" +
                       string.Join("|", _history.Take(20).Select(x => x.VideoId + ":" + x.Title + ":" + x.LastUsed.Ticks)) +
                       "|" + string.Join("|", _liveObservedDurations.OrderBy(x => x.Key).Select(x => x.Key + ":" + x.Value)) +
                       "|" + _embeddedHistoryMode;
@@ -1446,7 +1458,7 @@ jobs:
                       {
                           var row = new DockPanel { Margin = new Thickness(2) };
                           var id = entry.VideoId;
-                          var duration = _liveObservedDurations.TryGetValue(id,out var seconds) ? TimeSpan.FromSeconds(seconds).ToString(@"mm\:ss") : "—:—";
+                          var duration = QueueDurationLabel(id);
                           var recover = QueueAction("＋", "Preparar novamente " + entry.Title, () => { StatusText.Text = EnqueueNextOnline(id,entry.Title).Message; RefreshEmbeddedQueue(); },true);
                           DockPanel.SetDock(recover,Dock.Right);row.Children.Add(recover);
                           var label = QueueText((++i) + ". " + entry.Title + " · " + duration,12,false);label.ToolTip=entry.Title;row.Children.Add(label);rows.Children.Add(row);
@@ -1571,6 +1583,17 @@ jobs:
                       Check("held_only_rejected_not_returned",None(Recover(Item("Chuva de Verão","Abdias Guilherme","texto rejeitado",true))));
                       Check("held_identical_rejected_text_not_returned",None(Recover(Item("Chuva de Verão","Outro cantor","texto rejeitado"))));
                       Check("held_multiple_conflicting_alternatives_rejected",None(Recover(Item("Chuva de Verão","Artista A","texto alfa"),Item("Chuva de Verão","Artista B","texto beta"))));
+                      // New V185 regression: both views use one truthful duration formatter.
+                      var format=assembly.GetType("Lyravoxen.MainWindow",true)!.GetMethod("FormatQueueDuration",BindingFlags.NonPublic|BindingFlags.Static)!;
+                      string Duration(double? seconds)=>(string)format.Invoke(null,new object?[]{seconds})!;
+                      Check("duration_unknown",Duration(null)=="—:—");
+                      Check("duration_zero_unknown",Duration(0)=="—:—");
+                      Check("duration_negative_unknown",Duration(-1)=="—:—");
+                      Check("duration_nonfinite_unknown",Duration(double.NaN)=="—:—"&&Duration(double.PositiveInfinity)=="—:—");
+                      Check("duration_short",Duration(125.9)=="02:05");
+                      Check("duration_hour_boundary",Duration(3599.99)=="59:59"&&Duration(3600)=="1:00:00");
+                      Check("duration_long_no_wrap",Duration(3661)=="1:01:01"&&Duration(86399)=="23:59:59");
+                      Check("duration_out_of_range_unknown",Duration(86400)=="—:—");
                       var live=window.FindFirstDescendant(cf=>cf.ByAutomationId("LiveWorkspaceTab"))??throw new Exception("Live missing");
                       live.AsTabItem().Select();Thread.Sleep(300);
                       var sync=window.FindFirstDescendant(cf=>cf.ByAutomationId("EngineSyncTab"))??throw new Exception("Sync missing");
@@ -1609,7 +1632,7 @@ jobs:
                       File.WriteAllText("evidence/v180.json",JsonSerializer.Serialize(r));
                       Console.WriteLine("V180_RESULT "+JsonSerializer.Serialize(r));
                   }
-                  return error==null&&checks.Count>=24&&checks.Values.All(x=>x)?0:1;
+                  return error==null&&checks.Count>=32&&checks.Values.All(x=>x)?0:1;
               }
           }
           '@ | Set-Content "$test/T1Proof.cs" -Encoding utf8
