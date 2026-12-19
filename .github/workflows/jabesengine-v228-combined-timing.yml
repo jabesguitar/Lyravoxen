@@ -1,4 +1,4 @@
-name: V228 combined exact timing repair
+name: V229 qualify combined exact timing repair
 on:
   push:
     branches: [lab/v126-engine-activation]
@@ -28,7 +28,7 @@ jobs:
           s=p.read_text(encoding='utf-8-sig')
           a='using Lyravoxen.Services;'
           assert s.count(a)==1
-          p.write_text(s.replace(a,a+'\n\nif (args.Length == 1 && args[0] == "--v228") return V228CombinedProof.Run();',1))
+          p.write_text(s.replace(a,a+'\n\nif (args.Length == 1 && args[0] == "--v228") { Environment.ExitCode = V228CombinedProof.Run(); return; }',1))
           PY
           mkdir -p evidence
           dotnet run --project "$p" -c Release -- --v228 | tee evidence/v228.txt
