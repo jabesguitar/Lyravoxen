@@ -1,0 +1,30 @@
+name: V258 authenticated official YouTube discovery
+on:
+  push:
+    branches: [candidate/v258-youtube-api-live]
+    paths: ['.github/workflows/jabesengine-v258-youtube-api.yml']
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Validate official API and three priority cases
+        env:
+          LYRAVOXEN_YOUTUBE_API_KEY: ${{ secrets.LYRAVOXEN_YOUTUBE_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -u tools/jabesengine/candidates/v258_youtube_live.py "$RUNNER_TEMP/v258.sqlite"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V258-sanitized-summary
+          path: v258-summary.json
