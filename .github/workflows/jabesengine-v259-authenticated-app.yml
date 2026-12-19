@@ -1,0 +1,75 @@
+name: V259 authenticated YouTube discovery inside approved WPF app
+on:
+  push:
+    branches: [candidate/v259-authenticated-app]
+    paths: ['.github/workflows/jabesengine-v259-authenticated-app.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [0]
+    runs-on: windows-2025
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50547037257
+          artifact-ids: 17333413399
+          path: app
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Actual queue UI and authenticated preparation in isolated application
+        env:
+          LYRAVOXEN_YOUTUBE_API_KEY: ${{ secrets.LYRAVOXEN_YOUTUBE_API_KEY }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if((Get-FileHash app/Lyravoxen.dll).Hash -ne '99B401B19C1CC7B6435D216406DDD11EE1CEBA2E69E5584FDAD1CE499DF4D543'){throw 'V247 DLL identity'}
+          if([string]::IsNullOrWhiteSpace($env:LYRAVOXEN_YOUTUBE_API_KEY)){throw 'API secret unavailable'}
+          $root=Join-Path $env:LOCALAPPDATA 'Lyravoxen'
+          if(Test-Path $root){throw 'Existing profile'}
+          $ids=Get-Content tools/operational-v259/ids.txt
+          $start=6*[int]'${{ matrix.shard }}'
+          $ids[$start..($start+5)] | Set-Content batch-ids.txt
+          New-Item -ItemType Directory evidence | Out-Null
+          dotnet run --project tools/operational-v255/Operational.csproj -c Release -- app/Lyravoxen.exe --youtube-lab evidence
+          if($LASTEXITCODE -ne 0){throw 'UI harness failed'}
+      - name: Read actual app discovery receipts
+        if: always()
+        shell: pwsh
+        run: |
+          $root=Join-Path $env:LOCALAPPDATA 'Lyravoxen'
+          $db=Join-Path $root 'Discovery/discovery.sqlite'
+          @'
+          import json,sqlite3,pathlib,sys
+          root=pathlib.Path("evidence");root.mkdir(exist_ok=True)
+          rows=json.loads((root/"batch-queue.json").read_text()) if (root/"batch-queue.json").exists() else []
+          db=pathlib.Path(sys.argv[1]);found={}
+          if db.exists():
+              with sqlite3.connect(db.resolve().as_uri()+"?mode=ro",uri=True) as c:
+                  for i,payload in c.execute("select id,payload from discovery_v247 where mode='api'"):
+                      a=json.loads(payload)
+                      found[i]={"lyrics":len(a["lyrics_candidates"]),"hymnals":len(a["hymnal_candidates"]),"vocal":len(a["vocal_ref_candidates"]),"discography":len(a["discography_candidates"]),"pairs":len(a["discography_pairs"]),"authority":a["projection_authority"],"queries":a["requests"],"api_metadata":a.get("context",{}).get("api_metadata") is True,"duration":a.get("target_duration_seconds"),"within5":sum(v.get("target_difference_seconds") is not None and v["target_difference_seconds"]<=5 for v in a["vocal_ref_candidates"])}
+          for row in rows:row["discovery"]=found.get(row["id"])
+          report={"actual_app":True,"playback_tested":False,"acoustic_verified":False,"rows":rows,"queued":sum(x["queued"] for x in rows),"discovered":sum(x["discovery"] is not None for x in rows),"candidates_found":sum(any(x["discovery"][k] for k in ("lyrics","hymnals","vocal","discography")) for x in rows if x["discovery"] is not None)}
+          (root/"batch-result.json").write_text(json.dumps(report,indent=2))
+          print("V259_RESULT "+json.dumps(report))
+          if not all(any(x['id']==i and x.get('discovery') and x['discovery']['api_metadata'] and x['discovery']['within5']>0 for x in rows) for i in ('M0phH2a8iFw','4zIwbXuygkY','WCfYHVDS-Sk')):raise SystemExit('priority case incomplete')
+          '@ | Set-Content summary.py -Encoding utf8
+          python summary.py $db
+          if($LASTEXITCODE -ne 0){throw 'receipt audit failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V259-app-shard-${{ matrix.shard }}
+          path: evidence/
