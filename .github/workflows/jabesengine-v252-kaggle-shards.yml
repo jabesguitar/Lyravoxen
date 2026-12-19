@@ -1,0 +1,85 @@
+name: V252 private Kaggle harmonic stress shards
+on:
+  push:
+    branches: [candidate/v252-kaggle-harmony-shards]
+    paths: ['.github/workflows/jabesengine-v252-kaggle-shards.yml']
+permissions:
+  contents: read
+concurrency:
+  group: kaggle-private-audio-lab
+  cancel-in-progress: false
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'kaggle==2.2.5' 'six==1.17.0'
+      - name: Submit two distinct offline CPU shards only if absent
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          python -u - <<'PY'
+          import os,re,io,contextlib,json,pathlib,tempfile
+          raw=os.environ.get("KAGGLE_API_TOKEN","").strip()
+          m=re.fullmatch(r"(?:export\s+)?KAGGLE_API_TOKEN\s*=\s*(.*)",raw)
+          token=(m.group(1).strip() if m else raw).strip("'\"")
+          if not re.fullmatch(r"KGAT_[0-9a-fA-F]{32}",token):raise SystemExit("TOKEN_FORMAT_INVALID")
+          os.environ["KAGGLE_API_TOKEN"]=token
+          from kaggle.api.kaggle_api_extended import KaggleApi
+          api=KaggleApi()
+          def call(fn):
+              with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):return fn()
+          call(api.authenticate);owner=api.get_config_value("username")
+          if not isinstance(owner,str) or not re.fullmatch(r"[A-Za-z0-9_-]+",owner):raise SystemExit("OWNER_UNCONFIRMED")
+          refs=set();complete=False
+          for page in range(1,6):
+              items=call(lambda:api.kernels_list(mine=True,page=page,page_size=20))
+              refs.update(str(getattr(x,"ref","")) for x in items)
+              if len(items)<20:complete=True;break
+          if not complete:raise SystemExit("LIST_INCOMPLETE")
+          base=pathlib.Path("tools/jabesengine/candidates")
+          payload={n:(base/n).read_text() for n in ("v243_harmony_identification.py","v252_harmony_shard.py")}
+          rows=[]
+          for shard in (0,1):
+              slug="lyravoxen-v252-harmony-shard-"+str(shard);ref=owner+"/"+slug
+              row={"slug":slug,"submitted":False,"state":"unknown"}
+              if ref not in refs:
+                  with tempfile.TemporaryDirectory() as tmp:
+                      root=pathlib.Path(tmp)
+                      code="import os,pathlib,sys,subprocess\nos.environ['OPENBLAS_NUM_THREADS']='1'\nos.environ['OMP_NUM_THREADS']='1'\nroot=pathlib.Path('/kaggle/working/v252');root.mkdir(exist_ok=True)\n"
+                      code+="payload="+repr(payload)+"\nfor n,s in payload.items(): (root/n).write_text(s)\n"
+                      code+="subprocess.run([sys.executable,str(root/'v252_harmony_shard.py'),"+repr(str(shard))+"],check=True,timeout=600)\n"
+                      compile(code,"probe.py","exec")
+                      (root/"probe.ipynb").write_text(json.dumps({"cells":[{"cell_type":"code","execution_count":None,"metadata":{},"outputs":[],"source":code}],"metadata":{"kernelspec":{"name":"python3","language":"python","display_name":"Python 3"}},"nbformat":4,"nbformat_minor":4}))
+                      (root/"kernel-metadata.json").write_text(json.dumps({"id":ref,"title":"lyravoxen v252 harmony shard "+str(shard),"code_file":"probe.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":False,"enable_tpu":False,"enable_internet":False,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}))
+                      try:
+                          reply=call(lambda:api.kernels_push(str(root),timeout="90"))
+                          version=getattr(reply,"versionNumber",None) or getattr(reply,"version_number",None)
+                          if not version or getattr(reply,"error",None):raise RuntimeError("submission_not_confirmed")
+                          row.update(submitted=True,version=int(version))
+                      except Exception as e:
+                          row["error_type"]=type(e).__name__;rows.append(row);break
+              try:
+                  s=call(lambda:api.kernels_status(ref))
+                  raw=str(getattr(getattr(s,"status",None),"name",getattr(s,"status",None))).lower()
+                  row["state"]=next((v for v in ("complete","completed","running","queued","error","failed","cancelled","canceled") if raw.endswith(v)),"unknown")
+              except Exception as e:row["status_error"]=type(e).__name__
+              rows.append(row)
+              if row["state"] in ("error","failed"):break
+          report={"schema":"v252-shard-launch","rows":rows,"planned_cases_per_shard":48,"gpu":False,"internet":False,"wpf":False}
+          print("V252_LAUNCH "+json.dumps(report))
+          pathlib.Path("launch.json").write_text(json.dumps(report))
+          if len(rows)!=2 or any(r.get("error_type") for r in rows):raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V252-shard-launch
+          path: launch.json
