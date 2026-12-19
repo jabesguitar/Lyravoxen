@@ -1,0 +1,192 @@
+name: V200 clock fusion and acoustic alignment comparative lab
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v200-clock-acoustic.yml']
+permissions:
+  contents: read
+jobs:
+  acoustic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+      NUMBA_NUM_THREADS: 1
+    steps:
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install isolated pinned acoustic comparators
+        run: |
+          mkdir -p evidence
+          python -m pip install 'synctoolbox==1.3.1' 'mir_eval==0.8.2' 'numpy==1.26.4' 'scipy==1.12.0' 'librosa==0.10.2.post1' 'numba==0.59.1'
+          python -m pip freeze > evidence/dependencies.txt
+      - name: Test alignment on original generated tonal audio with independent transformations
+        shell: bash
+        run: |
+          cat > experiment.py <<'PY'
+          import json, time, numpy as np, librosa, mir_eval
+          from scipy.signal import resample_poly
+          from synctoolbox.dtw.mrmsdtw import sync_via_mrmsdtw
+          SR=22050; H=441; FR=50
+          # Own synthesized, non-song harmonic sequence. No external media.
+          def signal(seed):
+              rng=np.random.default_rng(seed)
+              chunks=[]
+              for i in range(36):
+                  root=int(rng.integers(45,65)); n=int(SR*(.55+.15*(i%4)))
+                  t=np.arange(n)/SR
+                  env=np.minimum(1,t/.025)*np.minimum(1,(n/SR-t)/.04)
+                  x=sum(a*np.sin(2*np.pi*440*2**((root+k-69)/12)*t) for k,a in [(0,.3),(4,.13),(7,.09),(12,.06)])
+                  chunks.append(x*env)
+              return np.concatenate(chunks).astype(np.float64),np.cumsum([0]+[len(x) for x in chunks])/SR
+          def features(x):
+              C=librosa.feature.chroma_stft(y=x,sr=SR,n_fft=4096,hop_length=H,tuning=0)
+              C=librosa.util.normalize(C,norm=2,axis=0)
+              return C
+          ref,bounds=signal(173)
+          anchors=bounds[[4,9,14,19,24,29,33]]
+          refc=features(ref)
+          cases=[]
+          for label,p,q,shift in [('same',1,1,0),('slower4',25,24,0),('faster4',25,26,0),('slower4-delay',25,24,2),('faster4-delay',25,26,1)]:
+              y=resample_poly(ref,p,q)
+              if shift: y=np.r_[np.zeros(SR*shift),y]
+              cases.append((label,y,anchors*p/q+shift))
+          rng=np.random.default_rng(22)
+          cases.append(('gain-noise',.55*ref+rng.normal(0,.008,len(ref)),anchors))
+          cases.append(('unrelated',signal(864)[0],None))
+          cases.append(('silence',np.zeros_like(ref),None))
+          rows=[]
+          for label,y,truth in cases:
+              start=time.perf_counter()
+              # A raw DTW path always exists. Never give it authority.
+              if np.sqrt(np.mean(y*y))<1e-5:
+                  rows.append(dict(case=label,status='abstained_silence',negative=truth is None,proposals=0));continue
+              c=features(y)
+              # Resampling changes pitch slightly. Compare untransposed chroma only in this first candidate.
+              wp=sync_via_mrmsdtw(refc,c,input_feature_rate=FR,verbose=False)
+              a,b=np.asarray(wp)
+              uniq=np.unique(a)
+              mapping=np.array([np.median(b[a==i]) for i in uniq])
+              pred=np.interp(anchors*FR,uniq,mapping)/FR
+              sim=np.sum(refc[:,a]*c[:,b],axis=0)
+              similarity=float(np.median(sim))
+              # This exploratory fixed gate is not a product acceptance threshold.
+              accepted=similarity>=.85 and np.all(np.diff(pred)>0)
+              row=dict(case=label,negative=truth is None,medianPathSimilarity=similarity,proposals=len(pred) if accepted else 0,status='candidate' if accepted else 'abstained',runtimeSeconds=time.perf_counter()-start)
+              if truth is not None:
+                  err=np.abs(pred-truth)*1000
+                  base=np.abs(anchors-truth)*1000
+                  f,p,r=mir_eval.onset.f_measure(truth,pred if accepted else np.array([]),window=.1)
+                  row.update(rawMedianMs=float(np.median(err)),rawP95Ms=float(np.percentile(err,95)),identityBaselineMedianMs=float(np.median(base)),coverageWithin100ms=float(np.mean(err<=100)) if accepted else 0.,f1At100ms=float(f),precision=float(p),recall=float(r))
+              else:
+                  row['falsePositive']=bool(accepted)
+              rows.append(row)
+          result=dict(syntheticAudio=True,realSong=False,projectionAuthority=False,baseline='unchanged reference timestamps, NOT existing engine',algorithm='SyncToolbox 1.3.1 chroma MrMsDTW',cases=rows)
+          print('V200_ACOUSTIC '+json.dumps(result,allow_nan=False))
+          open('evidence/acoustic.json','w').write(json.dumps(result,indent=2,allow_nan=False))
+          PY
+          python experiment.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V200-acoustic
+          path: evidence/
+          if-no-files-found: warn
+  clock:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Build isolated C# monotonic observer with guards
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory evidence | Out-Null
+          dotnet new console --framework net8.0 --no-restore -o clock
+          if($LASTEXITCODE -ne 0){throw 'Project setup failed'}
+          @'
+          using System.Diagnostics;
+          using System.Text.Json;
+          record Sample(string Id, int Session, string State, double Position, double Duration, double Rate, double Sent, double Received, bool Seek=false);
+          sealed class Observer(string id, int session)
+          {
+              public Sample? Last {get;private set;}
+              public double? Estimate(double now)
+              {
+                  var s=Last;
+                  if(s is null||!double.IsFinite(now)||now<s.Received||now-s.Received>.5)return null;
+                  return Math.Min(s.Duration,s.Position+(s.State=="playing"?(now-s.Received)*s.Rate:0));
+              }
+              public bool Accept(Sample s)
+              {
+                  if(s.Id!=id||s.Session!=session||s.State is not ("playing" or "paused" or "buffering" or "ended")||
+                     !new[]{s.Position,s.Duration,s.Rate,s.Sent,s.Received}.All(double.IsFinite)||
+                     s.Position<0||s.Duration<=0||s.Position>s.Duration||s.Rate<.25||s.Rate>4||
+                     s.Sent<0||s.Received<s.Sent||s.Received-s.Sent>.25)return false;
+                  if(Last is Sample p)
+                  {
+                      if(s.Received<=p.Received||Math.Abs(s.Duration-p.Duration)>1)return false;
+                      double dt=s.Received-p.Received;
+                      if(!s.Seek&&(s.Position<p.Position-.02||s.Position-p.Position>dt*Math.Max(p.Rate,s.Rate)+.25))return false;
+                  }
+                  Last=s;return true;
+              }
+          }
+          class Program
+          {
+              static int Main()
+              {
+                  var checks=new Dictionary<string,bool>();
+                  var o=new Observer("A",7);
+                  Sample E(double pos,double t,string state="playing",double rate=1,bool seek=false)=>new("A",7,state,pos,60,rate,t-.02,t,seek);
+                  checks["initial"]=o.Accept(E(2,1));
+                  checks["advance"]=o.Estimate(1.1) is double v&&Math.Abs(v-2.1)<1e-8;
+                  checks["wrong_id"]=!o.Accept(E(2.2,1.2) with {Id="B"});
+                  checks["wrong_session"]=!o.Accept(E(2.2,1.2) with {Session=6});
+                  checks["invalid_infinity"]=!o.Accept(E(double.PositiveInfinity,1.2));
+                  checks["invalid_nan"]=!o.Accept(E(double.NaN,1.2));
+                  checks["rtt_outlier"]=!o.Accept(E(2.2,1.2) with {Sent=.1});
+                  checks["backward_without_seek"]=!o.Accept(E(1,1.2));
+                  checks["jump_without_seek"]=!o.Accept(E(40,1.2));
+                  checks["pause"]=o.Accept(E(2.2,1.2,"paused"))&&o.Estimate(1.4)==2.2;
+                  checks["seek_while_paused"]=o.Accept(E(15,1.4,"paused",seek:true))&&o.Estimate(1.5)==15;
+                  checks["buffer_freeze"]=o.Accept(E(15,1.6,"buffering"))&&o.Estimate(1.8)==15;
+                  checks["stale_abstention"]=o.Estimate(2.2)==null;
+                  checks["resume"]=o.Accept(E(15,2.4))&&Math.Abs(o.Estimate(2.5)!.Value-15.1)<1e-8;
+                  checks["speed"]=o.Accept(E(15.1,2.5,rate:1.25))&&Math.Abs(o.Estimate(2.7)!.Value-15.35)<1e-8;
+                  checks["stale_event"]=!o.Accept(E(15,2.4));
+                  checks["duration_change"]=!o.Accept(E(15.2,2.6) with {Duration=80});
+                  checks["ended"]=o.Accept(E(60,2.8,"ended",seek:true))&&o.Estimate(3)==60;
+                  checks["monotonic_qpc_available"]=Stopwatch.IsHighResolution&&Stopwatch.Frequency>0;
+                  // Irregular sample arrivals, independent known timeline, no smoothing or player access.
+                  var errors=new List<double>();var a=new Observer("A",7);
+                  var rand=new Random(201);
+                  double t=1;
+                  for(int i=0;i<240;i++)
+                  {
+                      t+=.04+rand.NextDouble()*.12;
+                      double latency=.003+rand.NextDouble()*.04;
+                      if(!a.Accept(E(t-latency,t)))throw new Exception("Unexpected replay rejection");
+                      double probe=t+.02;
+                      errors.Add(Math.Abs(a.Estimate(probe)!.Value-probe)*1000);
+                  }
+                  errors.Sort();
+                  var report=new{checks,passed=checks.Values.Count(x=>x),total=checks.Count,synthetic=true,realPlayback=false,projectionAuthority=false,estimatedClockMedianMs=errors[errors.Count/2],estimatedClockP95Ms=errors[(int)Math.Ceiling(.95*errors.Count)-1],qpcFrequency=Stopwatch.Frequency,description="guarded extrapolation from receive time; no latency compensation yet"};
+                  string json=JsonSerializer.Serialize(report);
+                  File.WriteAllText("evidence/clock.json",json);Console.WriteLine("V200_CLOCK "+json);
+                  return checks.Values.All(x=>x)?0:1;
+              }
+          }
+          '@ | Set-Content clock/Program.cs -Encoding utf8
+          dotnet run --project clock -c Release
+          if($LASTEXITCODE -ne 0){throw 'Clock qualification failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V200-clock
+          path: evidence/
+          if-no-files-found: warn
