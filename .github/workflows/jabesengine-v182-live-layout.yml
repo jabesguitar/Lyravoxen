@@ -1117,7 +1117,7 @@ jobs:
           Attr $syncTab 'Header' 'Motor'
           $metadataTab=Elem 'TabItem';Attr $metadataTab 'Header' 'Letra e ajustes';Attr $metadata 'Grid.Column' '0';Attr $metadata 'Margin' '2';Child $metadataTab $metadata;[void]$tabs.InsertAfter($metadataTab,$syncTab)
           $queue=BorderPanel '1' '0'
-          $liveQueueHostNode=Elem 'ContentControl';$liveQueueHostNode.SetAttribute('Name','http://schemas.microsoft.com/winfx/2006/xaml','LiveQueueHost');Attr $liveQueueHostNode 'AutomationProperties.AutomationId' 'LiveQueueHost';Attr $liveQueueHostNode 'HorizontalContentAlignment' 'Stretch';Attr $liveQueueHostNode 'VerticalContentAlignment' 'Stretch'
+          $liveQueueHostNode=$doc.CreateElement('lq','LiveQueueHostControl','clr-namespace:Lyravoxen');$liveQueueHostNode.SetAttribute('Name','http://schemas.microsoft.com/winfx/2006/xaml','LiveQueueHost');Attr $liveQueueHostNode 'AutomationProperties.AutomationId' 'LiveQueueHost';Attr $liveQueueHostNode 'AutomationProperties.Name' 'Fila e histórico';Attr $liveQueueHostNode 'HorizontalContentAlignment' 'Stretch';Attr $liveQueueHostNode 'VerticalContentAlignment' 'Stretch'
           Child $queue $liveQueueHostNode;Child $liveGrid $queue
           # The queue button is retained as a shortcut to the original popup; the embedded queue uses the same actions.
           $doc.Save((Join-Path $PWD $xaml))
@@ -1136,6 +1136,23 @@ jobs:
           
           namespace Lyravoxen;
           
+          // A bare WPF ContentControl does not expose its own UI Automation peer.
+          // Keep its inherited template and layout; expose the actual queue host as a group.
+          public sealed class LiveQueueHostControl : System.Windows.Controls.ContentControl
+          {
+              protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer()
+                  => new LiveQueueHostPeer(this);
+              private sealed class LiveQueueHostPeer : System.Windows.Automation.Peers.FrameworkElementAutomationPeer
+              {
+                  internal LiveQueueHostPeer(LiveQueueHostControl owner) : base(owner) { }
+                  protected override string GetClassNameCore() => nameof(LiveQueueHostControl);
+                  protected override System.Windows.Automation.Peers.AutomationControlType GetAutomationControlTypeCore()
+                      => System.Windows.Automation.Peers.AutomationControlType.Group;
+                  protected override bool IsControlElementCore() => true;
+                  protected override bool IsContentElementCore() => true;
+              }
+          }
+
           public partial class MainWindow
           {
               private const string NextQueueDragFormat = "Lyravoxen.NextQueue.VideoId";
@@ -1568,6 +1585,19 @@ jobs:
                       var queue=window.FindFirstDescendant(cf=>cf.ByAutomationId("LiveQueueHost"));
                       Check("embedded_queue_visible",queue!=null&&queue.BoundingRectangle.Width>100&&queue.BoundingRectangle.Height>50);
                       Check("queue_left_of_motor",queue!=null&&title!=null&&queue.BoundingRectangle.Right<=title.BoundingRectangle.Left+15);
+                      var history=queue?.FindFirstDescendant(cf=>cf.ByName("Mostrar histórico"));
+                      var add=queue?.FindFirstDescendant(cf=>cf.ByName("Adicionar link à fila"));
+                      Check("queue_accessible_children",history!=null&&add!=null);
+                      if(history!=null){
+                          history.AsButton().Invoke();Thread.Sleep(300);
+                          var back=queue?.FindFirstDescendant(cf=>cf.ByName("Mostrar próximas músicas"));
+                          Check("history_switch_operable",back!=null&&back.IsEnabled);
+                          if(back!=null&&back.IsEnabled){back.AsButton().Invoke();Thread.Sleep(300);}
+                          Check("queue_switch_back",queue?.FindFirstDescendant(cf=>cf.ByName("Adicionar link à fila"))!=null);
+                      }else{
+                          Check("history_switch_operable",false);
+                          Check("queue_switch_back",false);
+                      }
                       if(action!=null){
                           action.AsButton().Invoke();Thread.Sleep(350);
                           using(var shot=FlaUI.Core.Capturing.Capture.Element(window))shot.ToFile("evidence/V180-actions.png");
@@ -1579,7 +1609,7 @@ jobs:
                       File.WriteAllText("evidence/v180.json",JsonSerializer.Serialize(r));
                       Console.WriteLine("V180_RESULT "+JsonSerializer.Serialize(r));
                   }
-                  return error==null&&checks.Count>=21&&checks.Values.All(x=>x)?0:1;
+                  return error==null&&checks.Count>=24&&checks.Values.All(x=>x)?0:1;
               }
           }
           '@ | Set-Content "$test/T1Proof.cs" -Encoding utf8
