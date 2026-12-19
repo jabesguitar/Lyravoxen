@@ -899,9 +899,17 @@ internal static class LyricsPreviewService
         var titleParts = Regex.Split(cleanedTitle, @"\s+[-–—|]\s+").Select(Normalize).Where(part => part.Length > 0).ToList();
 
         var parsedIdentity = TrackTitleParser.Parse(title, author);
+        var catalogue = items.ToList();
+        if (!parsedIdentity.Confident && parsedIdentity.PartA.Length > 0 && parsedIdentity.PartB.Length > 0)
+        {
+            var order = DecideOrder(catalogue, parsedIdentity.PartA, parsedIdentity.PartB);
+            if (order == true) parsedIdentity = new ParsedTrack(parsedIdentity.PartA, parsedIdentity.PartB, true);
+            else if (order == false) parsedIdentity = parsedIdentity with { Confident = true };
+        }
         var parsedTrack = parsedIdentity.Confident ? Normalize(parsedIdentity.Track) : "";
+        var parsedArtist = parsedIdentity.Confident ? Normalize(parsedIdentity.Artist) : "";
         var best = new List<(double Score, bool Synced, bool ArtistOk, string Track, string Artist, string Text, List<LyricCue> Cues)>();
-        foreach (var item in items)
+        foreach (var item in catalogue)
         {
             string Str(string name) => item.TryGetProperty(name, out var element) && element.ValueKind == JsonValueKind.String ? element.GetString() ?? "" : "";
             var foundTrack = Str("trackName");
@@ -920,8 +928,9 @@ internal static class LyricsPreviewService
                             ContainsPhrase(normalizedArtist, normalizedAuthor) && normalizedAuthor.Length >= 3);
             // An exact composition title from a cover/uploader channel is a text candidate,
             // not proof of the performer or the recording. Never transfer its timeline.
-            if (parsedTrack.Length > 0 && !exact) continue;
-            if (parsedIdentity.Confident && !artistOk && !exact) continue;
+            if (parsedTrack.Length > 0 && normalizedTrack != parsedTrack) continue;
+            if (!exact) continue;
+            if (parsedArtist.Length > 0) artistOk = normalizedArtist == parsedArtist;
             var syncedText = Str("syncedLyrics");
             var plain = Str("plainLyrics");
             var cues = string.IsNullOrWhiteSpace(syncedText) ? new List<LyricCue>() : ParseLrc(syncedText);
@@ -940,9 +949,12 @@ internal static class LyricsPreviewService
             .ThenByDescending(candidate => candidate.Synced).ThenBy(candidate => candidate.Text, StringComparer.Ordinal).ToList();
         var pick = ranked[0];
         var lines = pick.Synced ? LrcTextLines(pick.Text) : pick.Text.Replace("\r", "").Split('\n');
+        // Compare actual Unicode text, not the ASCII metadata normalizer.
+        // Distinct non-Latin lyrics must never collapse into one candidate.
+        static string TextKey(IEnumerable<string> parts) =>
+            Regex.Replace(string.Join(" ", parts).Normalize(NormalizationForm.FormKC).ToLowerInvariant(), @"\s+", " ").Trim();
         var differentText = ranked.Skip(1).FirstOrDefault(candidate =>
-            Normalize(string.Join("\n", candidate.Synced ? LrcTextLines(candidate.Text) : candidate.Text.Split('\n'))) !=
-            Normalize(string.Join("\n", lines)));
+            TextKey(candidate.Synced ? LrcTextLines(candidate.Text) : candidate.Text.Split('\n')) != TextKey(lines));
         bool ambiguous = differentText.Text is not null && pick.Score - differentText.Score < 1.0;
         if (ambiguous)
             return new LyricsPreview { Availability = LyricsAvailability.NotFound, VideoTitle = title, CatalogResults = best.Count };
