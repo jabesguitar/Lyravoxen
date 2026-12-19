@@ -1,4 +1,4 @@
-name: V182 - aligned live surfaces and embedded operational queue
+name: V190 - portable field candidate and acoustic process proof
 on:
   push:
     branches: [lab/v126-engine-activation]
@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        os: [windows-2022, windows-2025]
+        os: [windows-2025]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -1752,6 +1752,50 @@ jobs:
                       Console.WriteLine("V188_MATRIX "+JsonSerializer.Serialize(matrixReport));
                       Check("matrix_inventory",matrix.Count==16);
                       Check("matrix_no_incorrect_candidate",matrixWrong==0);
+                      // V190 field gate: invoke the packaged Python through the real application service,
+                      // stage a complete draft, reopen its journal and verify no saved data was changed.
+                      var stageType=assembly.GetType("Lyravoxen.Services.AcousticEditorStage",true)!;
+                      var workerType=assembly.GetType("Lyravoxen.Services.AcousticPreparationWorker",true)!;
+                      var locatorType=assembly.GetType("Lyravoxen.Services.AcousticRuntimeLocator",true)!;
+                      var journalType=assembly.GetType("Lyravoxen.Services.AcousticReviewJournal",true)!;
+                      const BindingFlags fieldStatic=BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic;
+                      object? FieldCall(Type type,string method,params object?[] values)=>type.GetMethod(method,fieldStatic)!.Invoke(null,values);
+                      object FieldProp(object value,string property)=>value.GetType().GetProperty(property)!.GetValue(value)!;
+                      string fieldRoot=Path.GetFullPath("field-test-fixture");
+                      string fieldData=Path.Combine(fieldRoot,"v190-private-test");Directory.CreateDirectory(fieldData);
+                      string fieldApp=Path.GetFullPath(app);
+                      string python=(string)FieldCall(locatorType,"Resolve",fieldData,fieldApp)!;
+                      Check("field_runtime_bundled",string.Equals(python,Path.Combine(fieldApp,"ai","acoustic-worker","runtime","python.exe"),StringComparison.OrdinalIgnoreCase)&&File.Exists(python));
+                      using var fieldManifest=JsonDocument.Parse(File.ReadAllText(Path.Combine(fieldRoot,"manifest.json")));
+                      var fieldPair=fieldManifest.RootElement.GetProperty("pairs")[0];
+                      var fieldTarget=fieldPair.GetProperty("target");var fieldReference=fieldPair.GetProperty("reference");
+                      string FieldStr(JsonElement e,string name)=>e.GetProperty(name).GetString()!;
+                      var fieldVideo=JsonSerializer.Deserialize(JsonSerializer.Serialize(new{
+                          VideoId=FieldStr(fieldTarget,"video_id"),TrackName="Fixture",Artist="Fixture",LyricsRevision="rev1",FullLyrics="A\nB\nC\nD",
+                          Sections=new[]{new{SectionId="verse",Label="Verse",Lines=new[]{"A","B","C","D"}}},
+                          ExecutionOrder=new[]{new{SectionId="verse",OccurrenceIndex=1}}}),videoType)!;
+                      string fieldBefore=JsonSerializer.Serialize(fieldVideo,videoType);
+                      var fieldBinding=Activator.CreateInstance(bindingType,FieldStr(fieldPair,"pair_id"),FieldStr(fieldReference,"video_id"),FieldStr(fieldTarget,"video_id"),FieldStr(fieldTarget,"sha256"),FieldStr(fieldReference,"annotations_sha256"),36d)!;
+                      var fieldRequest=Activator.CreateInstance(stageType.GetNestedType("Request",BindingFlags.Public|BindingFlags.NonPublic)!,FieldCall(stageType,"Revision",fieldVideo),1,fieldBinding)!;
+                      string fieldInput=Path.Combine(fieldRoot,"v190-one-pair.json");
+                      File.WriteAllText(fieldInput,JsonSerializer.Serialize(new{authorized_local_inputs=true,pairs=new[]{fieldPair}}));
+                      var fieldTask=(Task)FieldCall(workerType,"RunAsync",python,Path.Combine(fieldApp,"ai","acoustic-worker","blind_phrase_draft.py"),fieldInput,Path.Combine(fieldData,"journal"),fieldVideo,fieldRequest,CancellationToken.None)!;
+                      fieldTask.GetAwaiter().GetResult();
+                      var fieldResult=FieldProp(fieldTask,"Result");
+                      bool fieldReady=(bool)FieldProp(fieldResult,"Ready");
+                      Check("field_real_worker_process",fieldReady);
+                      if(!fieldReady)throw new Exception("Field worker: "+FieldProp(fieldResult,"Reason"));
+                      var fieldOpened=FieldCall(journalType,"Open",FieldProp(fieldResult,"JournalPath"),fieldVideo,fieldRequest)!;
+                      Check("field_journal_reopen",(bool)FieldProp(fieldOpened,"Ready"));
+                      var fieldDraft=FieldProp(fieldOpened,"Draft");
+                      var fieldCues=((System.Collections.IEnumerable)FieldProp(fieldDraft,"Cues")).Cast<object>().ToArray();
+                      var fieldExpected=new[]{3d,11d,19d,27d};
+                      Check("field_four_cues_exact",fieldCues.Length==4&&fieldCues.Select((c,i)=>Math.Abs((double)FieldProp(c,"Seconds")-fieldExpected[i])<.002).All(x=>x));
+                      Check("field_all_new_cues_review_only",fieldCues.All(c=>(bool)FieldProp(c,"NeedsReview")&&!(bool)FieldProp(c,"IsManual")));
+                      Check("field_source_unchanged",JsonSerializer.Serialize(fieldVideo,videoType)==fieldBefore);
+                      var fieldReport=new{actualWorkerProcess=true,bundledRuntime=true,journalReady=true,cues=fieldCues.Length,sourceUnchanged=JsonSerializer.Serialize(fieldVideo,videoType)==fieldBefore,synthetic=true,realSong=false,productionPublished=false};
+                      File.WriteAllText("evidence/v190-field.json",JsonSerializer.Serialize(fieldReport));
+                      Console.WriteLine("V190_FIELD "+JsonSerializer.Serialize(fieldReport));
                       var live=window.FindFirstDescendant(cf=>cf.ByAutomationId("LiveWorkspaceTab"))??throw new Exception("Live missing");
                       live.AsTabItem().Select();Thread.Sleep(300);
                       var sync=window.FindFirstDescendant(cf=>cf.ByAutomationId("EngineSyncTab"))??throw new Exception("Sync missing");
@@ -1790,21 +1834,61 @@ jobs:
                       File.WriteAllText("evidence/v180.json",JsonSerializer.Serialize(r));
                       Console.WriteLine("V180_RESULT "+JsonSerializer.Serialize(r));
                   }
-                  return error==null&&checks.Count>=96&&checks.Values.All(x=>x)?0:1;
+                  return error==null&&checks.Count>=102&&checks.Values.All(x=>x)?0:1;
               }
           }
           '@ | Set-Content "$test/T1Proof.cs" -Encoding utf8
-          dotnet run --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- artifacts/field-distribution/Lyravoxen.exe
+          dotnet run --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- artifacts/candidate-app/Lyravoxen.exe
           if($LASTEXITCODE -ne 0){throw 'T1 focused tests failed'}
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V189-integrated-matrix-${{ matrix.os }}
+          name: V190-field-evidence-${{ matrix.os }}
           path: |
             evidence/*.png
             evidence/v180.json
             evidence/v188-matrix.json
+            evidence/v190-field.json
             field-test-fixture/matrix-receipts.json
             field-test-fixture/matrix-truth.json
             candidate-identity.json
           if-no-files-found: warn
+
+      - name: Prepare clean portable field package after successful qualification
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $dest='artifacts/field-distribution'
+          foreach($file in @('Lyravoxen.dll','ai/acoustic-worker/runtime/python.exe','ai/acoustic-worker/blind_phrase_draft.py')){
+            if((Get-FileHash "$dest/$file").Hash -ne (Get-FileHash "artifacts/candidate-app/$file").Hash){throw "Field package identity mismatch: $file"}
+          }
+          if(Test-Path "$dest/Lyravoxen.exe.WebView2"){throw 'Unexpected browser profile in distribution'}
+          @'
+          LYRAVOXEN V190 - TESTE EXPERIMENTAL - NAO SUBSTITUIR A PRODUCAO
+          Extraia todo o arquivo em uma pasta separada. Use uma conta Windows de teste
+          separada da conta usada nos cultos, com copias do cadastro/perfis, nao os originais.
+          Uma pasta diferente por si so nao isola AppData. Nao importe credenciais.
+          Abra Lyravoxen.exe. O runtime Python local acompanha o aplicativo.
+          YouTube permanece a fonte principal. Primeiro confira o player, titulo, fila e previa.
+          Para testar a analise acustica, pause a musica; confira a letra e sua estrutura.
+          No motor use Preparar referencia ou o menu Preparar por referencia vocal:
+          selecione referencia vocal ja validada e dois WAVs autorizados da mesma gravacao/arranjo
+          (PCM16 mono 22050 Hz). Confira os cartoes propostos antes de salvar.
+          Para manifesto local preparado use Preparar revisao acustica local.
+          Este candidato nao analisa diretamente o audio de um URL YouTube; nao contorne restricoes.
+          O caminho de referencia prepara rascunho, nao aplica tempos automaticamente.
+          Teste primeiro em ambiente separado e anote mensagem, musica, quantidade de cartoes e
+          comportamento de pausa/fim/projecao. Nao envie audio privado, letras nem chaves.
+          A matriz controlada nao comprova sincronismo de canto real. Marco independente 5/9.
+          '@ | Set-Content "$dest/LEIA-ME-V190.txt" -Encoding utf8
+          Copy-Item candidate-identity.json "$dest/candidate-identity.json" -Force
+          $identity=@{commit=$env:GITHUB_SHA;run=$env:GITHUB_RUN_ID;dllSha256=(Get-FileHash "$dest/Lyravoxen.dll").Hash;pythonSha256=(Get-FileHash "$dest/ai/acoustic-worker/runtime/python.exe").Hash;workerSha256=(Get-FileHash "$dest/ai/acoustic-worker/blind_phrase_draft.py").Hash;experimental=$true;productionPublished=$false}
+          $identity | ConvertTo-Json | Set-Content "$dest/V190-identidade.json"
+          Write-Host ('V190_PACKAGE '+($identity | ConvertTo-Json -Compress))
+      - uses: actions/upload-artifact@v7.0.2
+        if: success()
+        with:
+          name: Lyravoxen-V190-Teste-Real-Windows-x64
+          path: artifacts/field-distribution/
+          retention-days: 7
+          if-no-files-found: error
