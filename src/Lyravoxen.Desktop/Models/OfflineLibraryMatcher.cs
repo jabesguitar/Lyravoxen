@@ -21,6 +21,15 @@ public static class OfflineLibraryMatcher
             .ToList();
 
         var sourceId = NormalizeVideoId(source.VideoId);
+        // A local recording must never inherit a different local file's clock
+        // merely because the title and performer describe the same composition.
+        if (source.IsOffline)
+        {
+            var sameFile = available.Where(item => SameLocalFile(source, item) &&
+                !HasConflictingVideoIds(source, item)).OrderByDescending(item => item.SavedAt).FirstOrDefault();
+            return sameFile is null ? null : new OfflineLibraryMatch(sameFile,
+                MatchedByVideoId: sourceId.Length > 0 && NormalizeVideoId(sameFile.VideoId) == sourceId);
+        }
         if (sourceId.Length > 0)
         {
             var exactId = available
@@ -66,6 +75,8 @@ public static class OfflineLibraryMatcher
     public static bool AreSameRecording(LibraryVideo? left, LibraryVideo? right)
     {
         if (left is null || right is null) return false;
+        if (left.IsOffline && right.IsOffline)
+            return SameLocalFile(left, right) && !HasConflictingVideoIds(left, right);
         var leftId = NormalizeVideoId(left.VideoId);
         var rightId = NormalizeVideoId(right.VideoId);
         if (leftId.Length > 0 && rightId.Length > 0)
@@ -89,6 +100,20 @@ public static class OfflineLibraryMatcher
         return (LyricsPreviewService.Normalize(track), LyricsPreviewService.Normalize(artist));
     }
 
+    private static bool SameLocalFile(LibraryVideo left, LibraryVideo right)
+    {
+        if (string.IsNullOrWhiteSpace(left.LocalPath) || string.IsNullOrWhiteSpace(right.LocalPath)) return false;
+        try
+        {
+            return string.Equals(Path.GetFullPath(left.LocalPath), Path.GetFullPath(right.LocalPath),
+                StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException)
+        {
+            return false;
+        }
+    }
+
     private static string NormalizeVideoId(string? value) => (value ?? "").Trim();
 
     private static bool HasConflictingVideoIds(LibraryVideo left, LibraryVideo right)
@@ -107,9 +132,8 @@ public static class OfflineLibraryMatcher
         if (!double.IsFinite(seconds) || seconds < 0) return false;
         var items = libraryItems.ToList();
         var targets = items.Where(item => !HasConflictingVideoIds(item, source) && (ReferenceEquals(item, source) ||
-            (source.IsOffline && item.IsOffline && !string.IsNullOrWhiteSpace(source.LocalPath) &&
-             string.Equals(item.LocalPath, source.LocalPath, StringComparison.OrdinalIgnoreCase)) ||
-            (!string.IsNullOrWhiteSpace(source.VideoId) &&
+            (source.IsOffline && item.IsOffline && SameLocalFile(item, source)) ||
+            (!source.IsOffline && !string.IsNullOrWhiteSpace(source.VideoId) &&
              string.Equals(item.VideoId, source.VideoId, StringComparison.Ordinal)))).ToList();
         var backup = FindMatchingBackup(items, source, now);
         if (backup is not null) targets.Add(backup.Video);
