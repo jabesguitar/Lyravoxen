@@ -51,9 +51,16 @@ class CausalClock:
         self.history.append(dots)
         if len(self.history)<8:return self.result("warming")
         candidates=[]
+        # Quantization phase varies as a fractional rate crosses hop boundaries.
+        # Enumerate distinct integer histories instead of assuming phase zero.
+        hypotheses={}
+        for rate in (.8,.9,1.,1.1,1.2):
+            for phase in (0.,.1,.2,.3,.4,.5,.6,.7,.8,.9):
+                indices=[math.floor(i*rate+phase+1e-9) for i in range(8)]
+                offsets=tuple(indices[-1]-i for i in indices)
+                hypotheses.setdefault(offsets,rate)
         for shift in range(12):
-            for rate in (.8,.9,1.,1.1,1.2):
-                offsets=[round((7-i)*rate) for i in range(8)]
+            for offsets,rate in hypotheses.items():
                 for end in range(offsets[0],len(self.ref)):
                     score=sum(d[shift][end-off] for d,off in zip(self.history,offsets))/8
                     candidates.append((score,end,shift,rate))
