@@ -1,0 +1,97 @@
+name: V201 isolated acoustic compatibility correction
+on:
+  push:
+    branches: [lab/v126-engine-activation]
+    paths: ['.github/workflows/jabesengine-v201-acoustic.yml']
+permissions:
+  contents: read
+jobs:
+  acoustic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+      NUMBA_NUM_THREADS: 1
+    steps:
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install isolated pinned acoustic comparators
+        run: |
+          mkdir -p evidence
+          python -m pip install 'synctoolbox==1.4.2' 'mir_eval==0.8.2'
+          python -m pip check
+          python -m pip freeze > evidence/dependencies.txt
+      - name: Test alignment on original generated tonal audio with independent transformations
+        shell: bash
+        run: |
+          cat > experiment.py <<'PY'
+          import json, time, numpy as np, librosa, mir_eval
+          from scipy.signal import resample_poly
+          from synctoolbox.dtw.mrmsdtw import sync_via_mrmsdtw
+          SR=22050; H=441; FR=50
+          # Own synthesized, non-song harmonic sequence. No external media.
+          def signal(seed):
+              rng=np.random.default_rng(seed)
+              chunks=[]
+              for i in range(36):
+                  root=int(rng.integers(45,65)); n=int(SR*(.55+.15*(i%4)))
+                  t=np.arange(n)/SR
+                  env=np.minimum(1,t/.025)*np.minimum(1,(n/SR-t)/.04)
+                  x=sum(a*np.sin(2*np.pi*440*2**((root+k-69)/12)*t) for k,a in [(0,.3),(4,.13),(7,.09),(12,.06)])
+                  chunks.append(x*env)
+              return np.concatenate(chunks).astype(np.float64),np.cumsum([0]+[len(x) for x in chunks])/SR
+          def features(x):
+              C=librosa.feature.chroma_stft(y=x,sr=SR,n_fft=4096,hop_length=H,tuning=0)
+              C=librosa.util.normalize(C,norm=2,axis=0)
+              return C
+          ref,bounds=signal(173)
+          anchors=bounds[[4,9,14,19,24,29,33]]
+          refc=features(ref)
+          cases=[]
+          for label,p,q,shift in [('same',1,1,0),('slower4',25,24,0),('faster4',25,26,0),('slower4-delay',25,24,2),('faster4-delay',25,26,1)]:
+              y=resample_poly(ref,p,q)
+              if shift: y=np.r_[np.zeros(SR*shift),y]
+              cases.append((label,y,anchors*p/q+shift))
+          rng=np.random.default_rng(22)
+          cases.append(('gain-noise',.55*ref+rng.normal(0,.008,len(ref)),anchors))
+          cases.append(('unrelated',signal(864)[0],None))
+          cases.append(('silence',np.zeros_like(ref),None))
+          rows=[]
+          for label,y,truth in cases:
+              start=time.perf_counter()
+              # A raw DTW path always exists. Never give it authority.
+              if np.sqrt(np.mean(y*y))<1e-5:
+                  rows.append(dict(case=label,status='abstained_silence',negative=truth is None,proposals=0));continue
+              c=features(y)
+              # Resampling changes pitch slightly. Compare untransposed chroma only in this first candidate.
+              wp=sync_via_mrmsdtw(refc,c,input_feature_rate=FR,verbose=False)
+              a,b=np.asarray(wp)
+              uniq=np.unique(a)
+              mapping=np.array([np.median(b[a==i]) for i in uniq])
+              pred=np.interp(anchors*FR,uniq,mapping)/FR
+              sim=np.sum(refc[:,a]*c[:,b],axis=0)
+              similarity=float(np.median(sim))
+              # This exploratory fixed gate is not a product acceptance threshold.
+              accepted=similarity>=.85 and np.all(np.diff(pred)>0)
+              row=dict(case=label,negative=truth is None,medianPathSimilarity=similarity,proposals=len(pred) if accepted else 0,status='candidate' if accepted else 'abstained',runtimeSeconds=time.perf_counter()-start)
+              if truth is not None:
+                  err=np.abs(pred-truth)*1000
+                  base=np.abs(anchors-truth)*1000
+                  f,p,r=mir_eval.onset.f_measure(truth,pred if accepted else np.array([]),window=.1)
+                  row.update(rawMedianMs=float(np.median(err)),rawP95Ms=float(np.percentile(err,95)),identityBaselineMedianMs=float(np.median(base)),coverageWithin100ms=float(np.mean(err<=100)) if accepted else 0.,f1At100ms=float(f),precision=float(p),recall=float(r))
+              else:
+                  row['falsePositive']=bool(accepted)
+              rows.append(row)
+          result=dict(syntheticAudio=True,realSong=False,projectionAuthority=False,baseline='unchanged reference timestamps, NOT existing engine',algorithm='SyncToolbox 1.4.2 chroma MrMsDTW',cases=rows)
+          print('V201_ACOUSTIC '+json.dumps(result,allow_nan=False))
+          open('evidence/acoustic.json','w').write(json.dumps(result,indent=2,allow_nan=False))
+          PY
+          python experiment.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V201-acoustic
+          path: evidence/
+          if-no-files-found: warn
