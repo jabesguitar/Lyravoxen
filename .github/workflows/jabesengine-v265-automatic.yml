@@ -1,4 +1,4 @@
-name: V265B shared automatic text and acoustic preparation
+name: V265C shared automatic text and acoustic preparation
 on:
   push:
     branches: [candidate/v265-automatic-preparation]
@@ -1994,6 +1994,7 @@ jobs:
             Copy-Item "candidate-tooling/tools/jabesengine/candidates/$f" "$live/$f" -Force
           }
           Copy-Item src/Lyravoxen.Desktop/LiveTap.cs "$live/LiveTap.cs" -Force
+          Copy-Item candidate-tooling/tools/jabesengine/candidates/v265_verify_pipe.py "$live/verify_pipe.py" -Force
           $python=Join-Path $root 'ai/acoustic-shadow/runtime/python.exe'
           New-Item evidence -ItemType Directory -Force | Out-Null
           $out=(Join-Path $PWD 'evidence/v220-live-dsp.txt')
