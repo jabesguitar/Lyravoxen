@@ -1,0 +1,41 @@
+name: V282 selective repeated occurrence recovery
+on:
+  push:
+    branches: [candidate/v282-repeated-occurrence-recovery]
+    paths: ['.github/workflows/jabesengine-v282-repeat.yml','tools/jabesengine/candidates/v282*']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  repeats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+      NUMBA_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50572519456
+          artifact-ids: 17343724403
+          path: frozen
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install already qualified acoustic stack
+        run: python -m pip install 'synctoolbox==1.4.2' 'mir_eval==0.8.2' 'numpy==2.4.6' 'scipy==1.17.1' 'numba==0.65.1' 'librosa==0.11.0'
+      - name: Fetch only known research pair
+        run: python tools/jabesengine/candidates/v278_fetch.py mec
+      - name: Target only remaining repeated occurrences
+        run: python tools/jabesengine/candidates/v282_repeat.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V282-repeat-evidence
+          path: evidence/
+          if-no-files-found: warn
