@@ -58,7 +58,7 @@ for name,seq in selected:
         # Boundaries of identical adjacent sections remain separately represented.
         bounds=np.cumsum([3]+list(dwell))[::4]
         err=[abs(v["start_frame"]-bounds[j]) for j,v in enumerate(z["sections"])] if correct else []
-        rows.append(dict(annotation=name,variant=variant,expected=o,actual=got,correct=correct,wrong=bool(got) and not correct,reason=z["reason"],max_boundary_frames=max(err,default=None)))
+        rows.append(dict(annotation=name,variant=variant,expected=o,actual=got,correct=correct,wrong=bool(got) and not correct,reason=z["reason"],max_boundary_frames=int(max(err)) if err else None))
         assert not z["projectionAuthority"]
 # Exact duplicate section signatures must abstain, as must silence or unknown blocks.
 a=np.eye(12)[[0,2,7,4]];q=np.eye(12)[[1,5,8,3]]
