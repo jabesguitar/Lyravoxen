@@ -1,0 +1,40 @@
+name: V279 dense temporal bridge comparison
+on:
+  push:
+    branches: [candidate/v279-anchored-dense-clock]
+    paths: ['.github/workflows/jabesengine-v279-dense.yml','tools/jabesengine/candidates/v279*']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+      NUMBA_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install previously qualified V203 stack
+        run: |
+          mkdir -p evidence
+          python -m pip install 'synctoolbox==1.4.2' 'mir_eval==0.8.2' 'numpy==2.4.6' 'scipy==1.17.1' 'numba==0.65.1' 'librosa==0.11.0'
+          python -m pip check
+          python -m pip freeze > evidence/dependencies.txt
+      - name: Fetch existing hash-pinned MEC pair only
+        run: python tools/jabesengine/candidates/v278_fetch.py mec
+      - name: Check FFmpeg and execute controlled and real comparisons
+        run: |
+          ffmpeg -version
+          python tools/jabesengine/candidates/v279_compare.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V279-dense-clock-evidence
+          path: evidence/
+          if-no-files-found: warn
