@@ -1,4 +1,4 @@
-name: V306 integrate authorized pair reuse with V303 preserved
+name: V308 qualify automatic pair reuse - repair test reflection
 on:
   push:
     branches: [candidate/v306-pair-automatic-integration]
@@ -2619,7 +2619,7 @@ jobs:
                           var resultType306=assembly.GetType("Lyravoxen.Services.GospelDiscoveryProcess",true)!.GetNestedType("Result",BindingFlags.Public|BindingFlags.NonPublic)!;
                           var candidateType306=assembly.GetType("Lyravoxen.Services.GospelDiscoveryProcess",true)!.GetNestedType("Candidate",BindingFlags.Public|BindingFlags.NonPublic)!;
                           var disc306=Activator.CreateInstance(resultType306,true,"fixture",tid306,Array.CreateInstance(candidateType306,0),false,0)!;
-                          resultType306.GetProperty("TargetDuration",BindingFlags.Public|BindingFlags.NonPublic)!.SetValue(disc306,36);
+                          (resultType306.GetProperty("TargetDuration",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic)??throw new InvalidOperationException("TargetDuration instance property missing")).SetValue(disc306,36);
                           var task306=(Task)FieldCall(auto265,"RunAsync",fieldApp,cacheRoot306,tid306,disc306,fieldVideo,1,false,CancellationToken.None)!;
                           task306.GetAwaiter().GetResult();
                           var auto306=FieldProp(task306,"Result");
@@ -2708,18 +2708,18 @@ jobs:
           $h=(Get-FileHash artifacts/field-distribution/Lyravoxen.dll).Hash
           if($h -ne (Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash){throw 'Distribution DLL mismatch'}
           @'
-          V306 - DIAGNOSTICO, NAO PARA PRODUCAO
+          V308 - DIAGNOSTICO, NAO PARA PRODUCAO
           Usar somente em VM Windows isolada ou conta Windows de teste separada.
           Nao substituir a instalacao atual nem usar perfil/cadastro de producao.
           Nao conectar o site real de Pedidos. Usar apenas fila local de teste.
           FFmpeg, ffprobe, Tesseract com idioma por sao pre-requisitos externos da supervisao visual.
           O pacote nao autoriza projeção de tempos candidatos nao verificados.
           '@ | Set-Content artifacts/field-distribution/LEIA-ANTES-DE-TESTAR.txt -Encoding utf8
-          Write-Host ("V306_CLEAN_DLL "+$h)
+          Write-Host ("V308_CLEAN_DLL "+$h)
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V306-SUPERVISAO-E-RESULTADOS
+          name: V308-SUPERVISAO-E-RESULTADOS
           path: |
             evidence/V180-panel.png
             evidence/V180-actions.png
@@ -2731,7 +2731,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V306-DIAGNOSTICO-NAO-PRODUCAO
+          name: V308-DIAGNOSTICO-NAO-PRODUCAO
           path: artifacts/field-distribution/
           retention-days: 1
           if-no-files-found: error
