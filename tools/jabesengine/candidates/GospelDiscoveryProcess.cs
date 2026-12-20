@@ -95,8 +95,8 @@ internal static class GospelDiscoveryProcess
             }
             int count=r.GetProperty("requests").GetInt32();
             if(count<0||count>8)return Fail(id,"budget");
-            int? duration=r.TryGetProperty("target_duration_seconds",out var dur)&&dur.ValueKind==JsonValueKind.Number&&dur.TryGetInt32(out var secs)&&secs>0&&secs<=600?secs:null;
-            return new(true,Bound(S(r,"hymnal_status")),id,output.AsReadOnly(),r.GetProperty("cache_hit").GetBoolean(),count){TargetDuration=duration};
+            int? targetDuration=r.TryGetProperty("target_duration_seconds",out var dur)&&dur.ValueKind==JsonValueKind.Number&&dur.TryGetInt32(out var secs)&&secs>0&&secs<=600?secs:null;
+            return new(true,Bound(S(r,"hymnal_status")),id,output.AsReadOnly(),r.GetProperty("cache_hit").GetBoolean(),count){TargetDuration=targetDuration};
         }catch(Exception ex) when(ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException or ArgumentException){return Fail(id,"invalid_response");}
     }
     static async Task<string> Bounded(StreamReader reader,int max,CancellationToken ct){

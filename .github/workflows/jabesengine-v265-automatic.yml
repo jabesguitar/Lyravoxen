@@ -1,4 +1,4 @@
-name: V265 shared automatic text and acoustic preparation
+name: V265B shared automatic text and acoustic preparation
 on:
   push:
     branches: [candidate/v265-automatic-preparation]
