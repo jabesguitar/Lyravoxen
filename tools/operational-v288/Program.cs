@@ -32,7 +32,24 @@ checks["wrong_revision"]=Reject(Activator.CreateInstance(rt,"stale",1,bind)!,rec
 checks["wrong_hash"]=Reject(request,receipt.Replace(h,new string('c',64)));
 checks["no_projection"]=Reject(request,receipt.Replace("\"automatic_projection\":false","\"automatic_projection\":true"));
 checks["unchanged"]=before==JsonSerializer.Serialize(v,vt);
+// V290 recovery contract: read the preserved V2 receipt without granting editor authority.
+var reopened=C(journal,"OpenPartial",file,v,request)!;
+checks["v290_reopens_partial"]=(bool)P(reopened,"Accepted")!&&(int)P(reopened,"Missing")! == 1;
+checks["v290_never_auto_applies"]=!(bool)P(reopened,"CanApplyAutomatically")!;
+var recovered=((System.Collections.IEnumerable)P(reopened,"Drafts")!).Cast<object>().ToArray();
+checks["v290_exact_review_cue"]=recovered.Length==1&&(double)P(recovered[0],"Seconds")! == 5d&&(bool)P(recovered[0],"NeedsReview")!&&!(bool)P(recovered[0],"IsManual")!;
+var stale=Activator.CreateInstance(rt,"stale",1,bind)!;
+checks["v290_stale_rejected"]=!(bool)P(C(journal,"OpenPartial",file,v,stale)!,"Accepted")!;
+var wrongBind=Activator.CreateInstance(bt,"pair","MECREF00001","MECTGT00001",new string('c',64),a,65d)!;
+var wrongRequest=Activator.CreateInstance(rt,rev,1,wrongBind)!;
+checks["v290_binding_rejected"]=!(bool)P(C(journal,"OpenPartial",file,v,wrongRequest)!,"Accepted")!;
+checks["v290_missing_file_rejected"]=!(bool)P(C(journal,"OpenPartial",file+".missing",v,request)!,"Accepted")!;
+var renamed=file+".renamed";File.Copy(file,renamed,true);
+checks["v290_renamed_digest_rejected"]=!(bool)P(C(journal,"OpenPartial",renamed,v,request)!,"Accepted")!;
+File.Delete(renamed);
+checks["v290_current_unchanged"]=before==JsonSerializer.Serialize(v,vt);
 File.AppendAllText(file," ");
+checks["v290_tampered_read_rejected"]=!(bool)P(C(journal,"OpenPartial",file,v,request)!,"Accepted")!;
 checks["tamper_rejected"]=Reject(request,receipt);
 var report=new{checks,passed=checks.Count(x=>x.Value),total=checks.Count,syntheticReceipt=true,projectionAuthority=false,humanTruth=false};
 File.WriteAllText("evidence/v288-partial.json",JsonSerializer.Serialize(report));Console.WriteLine("V288_PARTIAL "+JsonSerializer.Serialize(report));

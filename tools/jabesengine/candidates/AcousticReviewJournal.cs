@@ -60,6 +60,32 @@ internal static class AcousticReviewJournal
             return path;
         }finally{if(File.Exists(temp))File.Delete(temp);}
     }
+    // V2 recovery is review-only, never an editor draft or projection authority.
+    internal static BlindPhraseReviewBridge.Result OpenPartial(string path,LibraryVideo current,AcousticEditorStage.Request expected)
+    {
+        static BlindPhraseReviewBridge.Result Reject(string reason)=>new(false,reason,Array.Empty<LyricCue>(),0,0);
+        try{
+            if(current is null||expected is null||expected.Binding is null||
+               !string.Equals(current.VideoId,expected.Binding.TargetId,StringComparison.Ordinal)||
+               !string.Equals(AcousticEditorStage.Revision(current),expected.Revision,StringComparison.Ordinal))
+                return Reject("stale_partial_binding");
+            using var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
+            if(stream.Length<=0||stream.Length>Limit)return Reject("partial_size");
+            var bytes=new byte[(int)stream.Length];stream.ReadExactly(bytes);
+            if(stream.ReadByte()!=-1)return Reject("partial_changed");
+            string filename="acoustic-partial-v2-"+Convert.ToHexString(SHA256.HashData(bytes))+".json";
+            if(!string.Equals(Path.GetFileName(path),filename,StringComparison.Ordinal))return Reject("partial_digest");
+            var e=JsonSerializer.Deserialize<Evidence>(bytes);
+            if(e is null||e.Version!=2||e.Request!=expected)return Reject("partial_binding");
+            var canonical=AcousticEditorStage.Canonical(current,expected.LinesPerSlide);
+            var result=BlindPhraseReviewBridge.Build(e.Receipt,expected.Binding,canonical,current.Cues);
+            if(!result.Accepted||result.Missing<=0||result.Drafts.Count==0)return Reject("partial_not_admissible");
+            if(!string.Equals(AcousticEditorStage.Revision(current),expected.Revision,StringComparison.Ordinal))
+                return Reject("stale_partial_binding");
+            return result;
+        }catch(Exception ex) when(ex is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException)
+        {return Reject("partial_unavailable_or_invalid");}
+    }
     private static byte[] Read(string path)
     {
         using var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
