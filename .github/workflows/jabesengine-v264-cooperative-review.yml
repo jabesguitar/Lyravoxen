@@ -1,0 +1,56 @@
+name: V264 actual V260 acoustic review cooperative timing
+on:
+  push:
+    branches: [candidate/v264-cooperative-review]
+    paths: ['.github/workflows/jabesengine-v264-cooperative-review.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual-app-service:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      NUMBA_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50555315148
+          artifact-ids: 17336554967
+          path: app
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Validate package and stage candidate worker in isolated copy
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $identity=Get-Content app/candidate-identity.json -Raw | ConvertFrom-Json
+          if((Get-FileHash app/Lyravoxen.dll).Hash -ne $identity.candidate){throw 'DLL identity mismatch'}
+          $worker=Join-Path $PWD 'app/ai/acoustic-shadow'
+          foreach($name in @('v264_cooperative_review.py','v264_real_pair_fixture.py','blind_phrase_draft.py','v98_verified_backing.py')){
+            Copy-Item "tools/jabesengine/candidates/$name" "$worker/$name"
+          }
+          New-Item -ItemType Directory evidence,media | Out-Null
+          curl.exe --fail --location --proto '=https' --proto-redir '=https' --max-time 60 --user-agent 'LyravoxenAcousticLab/1.0 (https://github.com/jabesguitar/Lyravoxen)' --output media/choral.ogg 'https://upload.wikimedia.org/wikipedia/commons/e/ee/Hino-Nacional-Brasil-coral-mec.ogg'
+          if($LASTEXITCODE -ne 0){throw 'reference unavailable'}
+          curl.exe --fail --location --proto '=https' --proto-redir '=https' --max-time 60 --user-agent 'LyravoxenAcousticLab/1.0 (https://github.com/jabesguitar/Lyravoxen)' --output media/instrumental.ogg 'https://upload.wikimedia.org/wikipedia/commons/0/0d/Hino-Nacional-Brasil-instrumental-mec.ogg'
+          if($LASTEXITCODE -ne 0){throw 'target unavailable'}
+          & "$worker/runtime/python.exe" -E -s -B "$worker/v264_real_pair_fixture.py" media
+          if($LASTEXITCODE -ne 0){throw 'pair gate'}
+      - name: Stage real candidate through actual compiled app review journal
+        shell: pwsh
+        run: |
+          dotnet run --project tools/operational-v264/Probe.csproj -c Release -- app media
+          if($LASTEXITCODE -ne 0){throw 'app service qualification failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V264-app-review-evidence
+          path: evidence/
