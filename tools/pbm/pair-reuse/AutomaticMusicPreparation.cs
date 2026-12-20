@@ -107,6 +107,6 @@ internal static class AutomaticMusicPreparation
             }
             return Done("timing_unresolved:"+result.Reason);
         }catch(OperationCanceledException){return Done("cancelled");}
-        catch(Exception ex) when(ex is IOException or JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException or UnauthorizedAccessException or FormatException){return Done("invalid_local_evidence");}
+        catch(Exception ex) when(ex is IOException or InvalidDataException or JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException or UnauthorizedAccessException or FormatException){return Done("invalid_local_evidence");}
     }
 }
