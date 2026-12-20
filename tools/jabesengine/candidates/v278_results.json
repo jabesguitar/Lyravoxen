@@ -1,0 +1,612 @@
+{
+  "cold": {
+    "mode": "deep",
+    "source": [
+      "77872e1db0e14fdc50c86202c060348dc9bb36c5cef422fdabed87af8715cbe7",
+      "0e496ce2ac3b69d922e297e9d13e94fde8bb7ced2239d2309037e4643d76a832"
+    ],
+    "cache_hits": {
+      "beam1": false,
+      "beam2": false,
+      "ctc": false
+    },
+    "seconds": {
+      "pcm_backing": 1.19973,
+      "first_provisional": 7.34296,
+      "first_pass": 16.09904,
+      "evidence": 28.87216,
+      "through_first_write": 28.94573
+    },
+    "n": 48,
+    "eligible": 30,
+    "eligible_hits": 14,
+    "total": 20,
+    "abstain": 28,
+    "global_shift": -0.1535625,
+    "local_windows": 97,
+    "duration": 202.0833125,
+    "projection_authority": false,
+    "human_truth": false,
+    "candidates": [
+      {
+        "line": 2,
+        "section": 1,
+        "repeated": false,
+        "start": 34.1,
+        "end": 37.7,
+        "target_start": 33.9464375,
+        "target_end": 37.5464375,
+        "score": 0.9835,
+        "ctc": 0.7333,
+        "spread": 0.0,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      },
+      {
+        "line": 3,
+        "section": 1,
+        "repeated": false,
+        "start": 37.7,
+        "end": 42.46,
+        "target_start": 37.5464375,
+        "target_end": 42.3064375,
+        "score": 0.918,
+        "ctc": 0.5517,
+        "spread": 0.020000000000003126,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      },
+      {
+        "line": 4,
+        "section": 1,
+        "repeated": false,
+        "start": 42.46,
+        "end": 46.02,
+        "target_start": 42.3064375,
+        "target_end": 45.8664375,
+        "score": 1.0,
+        "ctc": 0.5758,
+        "spread": 0.020000000000003126,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      },
+      {
+        "line": 6,
+        "section": 1,
+        "repeated": false,
+        "start": 50.28,
+        "end": 54.34,
+        "target_start": 50.1264375,
+        "target_end": 54.186437500000004,
+        "score": 1.0,
+        "ctc": 0.7761,
+        "spread": 0.05999999999999517,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      },
+      {
+        "line": 7,
+        "section": 1,
+        "repeated": false,
+        "start": 54.34,
+        "end": 58.52,
+        "target_start": 54.186437500000004,
+        "target_end": 58.3664375,
+        "score": 1.0,
+        "ctc": 0.5714,
+        "spread": 0.05999999999999517,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      },
+      {
+        "line": 8,
+        "section": 1,
+        "repeated": false,
+        "start": 58.52,
+        "end": 62.62,
+        "target_start": 58.3664375,
+        "target_end": 62.4664375,
+        "score": 0.9675,
+        "ctc": 0.8667,
+        "spread": 0.03999999999999915,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      },
+      {
+        "line": 9,
+        "section": 1,
+        "repeated": true,
+        "start": 62.62,
+        "end": 64.4,
+        "target_start": 62.4664375,
+        "target_end": 64.2464375,
+        "score": 0.8182,
+        "ctc": 0.8182,
+        "spread": 0.09999999999999432,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      },
+      {
+        "line": 18,
+        "section": 1,
+        "repeated": false,
+        "start": 92.76,
+        "end": 95.68,
+        "target_start": 92.6064375,
+        "target_end": 95.5264375,
+        "score": 0.9278,
+        "ctc": 0.5385,
+        "spread": 0.05999999999998806,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      },
+      {
+        "line": 25,
+        "section": 2,
+        "repeated": false,
+        "start": 108.74000000000001,
+        "end": 112.66,
+        "target_start": 108.5864375,
+        "target_end": 112.50643749999999,
+        "score": 0.8451,
+        "ctc": 0.7353,
+        "spread": 0.12000000000000455,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      },
+      {
+        "line": 26,
+        "section": 2,
+        "repeated": false,
+        "start": 112.66,
+        "end": 116.38,
+        "target_start": 112.50643749999999,
+        "target_end": 116.22643749999999,
+        "score": 1.0,
+        "ctc": 0.7143,
+        "spread": 0.020000000000010232,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      },
+      {
+        "line": 28,
+        "section": 2,
+        "repeated": false,
+        "start": 122.34,
+        "end": 124.94,
+        "target_start": 122.1864375,
+        "target_end": 124.78643749999999,
+        "score": 0.9804,
+        "ctc": 0.6522,
+        "spread": 0.01999999999999602,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      },
+      {
+        "line": 33,
+        "section": 2,
+        "repeated": true,
+        "start": 141.74,
+        "end": 143.5,
+        "target_start": 141.58643750000002,
+        "target_end": 143.3464375,
+        "score": 0.7826,
+        "ctc": 0.7273,
+        "spread": 0.0800000000000125,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      },
+      {
+        "line": 37,
+        "section": 2,
+        "repeated": false,
+        "start": 151.36,
+        "end": 154.1,
+        "target_start": 151.20068750000002,
+        "target_end": 153.9406875,
+        "score": 0.8558,
+        "ctc": 0.7547,
+        "spread": 0.0,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      },
+      {
+        "line": 38,
+        "section": 2,
+        "repeated": false,
+        "start": 155.4,
+        "end": 159.58,
+        "target_start": 155.2406875,
+        "target_end": 159.4206875,
+        "score": 0.8402,
+        "ctc": 0.5882,
+        "spread": 0.040000000000020464,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      },
+      {
+        "line": 41,
+        "section": 2,
+        "repeated": false,
+        "start": 167.08,
+        "end": 171.26,
+        "target_start": 166.9206875,
+        "target_end": 171.1006875,
+        "score": 0.8803,
+        "ctc": 0.6,
+        "spread": 0.23999999999998067,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      },
+      {
+        "line": 42,
+        "section": 2,
+        "repeated": false,
+        "start": 171.26,
+        "end": 174.84,
+        "target_start": 171.1006875,
+        "target_end": 174.6806875,
+        "score": 0.8917,
+        "ctc": 0.7742,
+        "spread": 0.23999999999998067,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      },
+      {
+        "line": 43,
+        "section": 2,
+        "repeated": true,
+        "start": 174.84,
+        "end": 177.08,
+        "target_start": 174.6806875,
+        "target_end": 176.9206875,
+        "score": 0.7957,
+        "ctc": 0.5714,
+        "spread": 0.03999999999999204,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      },
+      {
+        "line": 44,
+        "section": 2,
+        "repeated": true,
+        "start": 177.08,
+        "end": 178.64,
+        "target_start": 176.9206875,
+        "target_end": 178.4806875,
+        "score": 1.0,
+        "ctc": 0.6667,
+        "spread": 0.29999999999998295,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      },
+      {
+        "line": 46,
+        "section": 2,
+        "repeated": true,
+        "start": 180.0,
+        "end": 181.02,
+        "target_start": 179.8406875,
+        "target_end": 180.8606875,
+        "score": 0.9091,
+        "ctc": 0.875,
+        "spread": 0.1599999999999966,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      },
+      {
+        "line": 48,
+        "section": 2,
+        "repeated": true,
+        "start": 184.74,
+        "end": 186.8,
+        "target_start": 184.5806875,
+        "target_end": 186.6406875,
+        "score": 0.9697,
+        "ctc": 0.8148,
+        "spread": 0.2599999999999909,
+        "tier": "dual_decode_ctc_review",
+        "projection_authority": false
+      }
+    ],
+    "speed": 6.98,
+    "external": {
+      "wall_s": 29.059536249999837,
+      "peak_KiB": 1847180,
+      "rtx": 6.954113471098533
+    }
+  },
+  "fast": {
+    "model_sha": "d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9",
+    "mode": "screen",
+    "source": [
+      "77872e1db0e14fdc50c86202c060348dc9bb36c5cef422fdabed87af8715cbe7",
+      "0e496ce2ac3b69d922e297e9d13e94fde8bb7ced2239d2309037e4643d76a832"
+    ],
+    "cache_hits": {
+      "beam1": false
+    },
+    "seconds": {
+      "pcm_backing": 1.57399,
+      "first_provisional": 5.0903,
+      "first_pass": 6.90151,
+      "evidence": 6.92293,
+      "through_first_write": 6.96865
+    },
+    "n": 48,
+    "eligible": 30,
+    "eligible_hits": 13,
+    "total": 14,
+    "abstain": 34,
+    "global_shift": -0.1535625,
+    "local_windows": 97,
+    "duration": 202.0833125,
+    "projection_authority": false,
+    "human_truth": false,
+    "speed": 29.0,
+    "external": {
+      "wall_s": 7.21049237599982,
+      "peak_KiB": 544024,
+      "rtx": 28.026284747576447
+    }
+  },
+  "negative": {
+    "mode": "negative",
+    "source": [
+      "77872e1db0e14fdc50c86202c060348dc9bb36c5cef422fdabed87af8715cbe7",
+      "0e496ce2ac3b69d922e297e9d13e94fde8bb7ced2239d2309037e4643d76a832"
+    ],
+    "cache_hits": {
+      "beam1": false,
+      "beam2": false,
+      "ctc": false
+    },
+    "seconds": {
+      "pcm_backing": 1.0957,
+      "first_pass": 15.46206,
+      "evidence": 35.32076,
+      "through_first_write": 35.49352
+    },
+    "n": 48,
+    "eligible": 30,
+    "eligible_hits": 0,
+    "total": 0,
+    "abstain": 48,
+    "global_shift": -0.1535625,
+    "local_windows": 97,
+    "duration": 202.0833125,
+    "projection_authority": false,
+    "human_truth": false,
+    "speed": 5.69
+  },
+  "screen": {
+    "mode": "screen",
+    "source": [
+      "77872e1db0e14fdc50c86202c060348dc9bb36c5cef422fdabed87af8715cbe7",
+      "0e496ce2ac3b69d922e297e9d13e94fde8bb7ced2239d2309037e4643d76a832"
+    ],
+    "cache_hits": {
+      "beam1": false
+    },
+    "seconds": {
+      "pcm_backing": 1.46285,
+      "first_provisional": 6.78885,
+      "first_pass": 13.69856,
+      "evidence": 13.71096,
+      "through_first_write": 13.75241
+    },
+    "n": 48,
+    "eligible": 30,
+    "eligible_hits": 30,
+    "total": 40,
+    "abstain": 8,
+    "global_shift": -0.1535625,
+    "local_windows": 97,
+    "duration": 202.0833125,
+    "projection_authority": false,
+    "human_truth": false,
+    "speed": 14.69
+  },
+  "confirm": {
+    "model_sha": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
+    "mode": "deep",
+    "source": [
+      "77872e1db0e14fdc50c86202c060348dc9bb36c5cef422fdabed87af8715cbe7",
+      "0e496ce2ac3b69d922e297e9d13e94fde8bb7ced2239d2309037e4643d76a832"
+    ],
+    "cache_hits": {
+      "beam1": true,
+      "beam2": true,
+      "ctc": true
+    },
+    "seconds": {
+      "pcm_backing": 1.487,
+      "first_pass": 1.98079,
+      "evidence": 1.98914,
+      "through_first_write": 2.0755
+    },
+    "n": 48,
+    "eligible": 30,
+    "eligible_hits": 14,
+    "total": 20,
+    "abstain": 28,
+    "global_shift": -0.1535625,
+    "local_windows": 97,
+    "duration": 202.0833125,
+    "projection_authority": false,
+    "human_truth": false,
+    "speed": 97.37,
+    "external": {
+      "wall_s": 2.1742321520000587,
+      "peak_KiB": 221560,
+      "rtx": 92.944680407796
+    }
+  },
+  "baseline_holdout": {
+    "Cortez_-_Feel__Stripped_": {
+      "n": 42,
+      "duration": 240.5616875,
+      "seconds": 11.698195716999862,
+      "count": 40,
+      "wrong_song_hits": 0,
+      "start": {
+        "median": 0.5080813726499969,
+        "p95": 1.1079192073599997,
+        "within250": 11,
+        "within500": 20
+      },
+      "end": {
+        "median": 0.2380055595499968,
+        "p95": 1.912758582964994,
+        "within250": 21,
+        "within500": 29
+      },
+      "both250": 5,
+      "hashes": {
+        "txt": "e065dd05dcdafc080d0d17d8a312b13036fcc62577b3699a959f3d5baf16cf4a",
+        "mp3": "beefa48e4520bb290e739faa7c0a91e4e7296fb239577966b2129934ccf86b31",
+        "csv": "bfd0eceed60b1529022d6777f3bafd0dbdc28e309266b296844ba1644449df41"
+      }
+    },
+    "Rxbyn_-_Bad_Side": {
+      "n": 72,
+      "duration": 216.55525,
+      "seconds": 11.323708471000145,
+      "count": 54,
+      "wrong_song_hits": 0,
+      "start": {
+        "median": 0.30385615120000864,
+        "p95": 0.5909418671850012,
+        "within250": 15,
+        "within500": 46
+      },
+      "end": {
+        "median": 0.3233106575000022,
+        "p95": 0.9070304568450023,
+        "within250": 17,
+        "within500": 44
+      },
+      "both250": 4,
+      "hashes": {
+        "txt": "69842b6268608a66e4a12c0a6594f441629a35e7966c4d5dd359462536459273",
+        "mp3": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+        "csv": "00714245b1f67ee62641e814eade6f133a9d32511980ce60e09cc6f47c02bcf7"
+      }
+    }
+  },
+  "refined": {
+    "Cortez_-_Feel__Stripped_": {
+      "n": 42,
+      "duration": 240.5616875,
+      "seconds": 17.05106507100004,
+      "count": 40,
+      "wrong_song_hits": 0,
+      "start": {
+        "median": 0.4578766761500077,
+        "p95": 1.9015811404450245,
+        "within250": 15,
+        "within500": 21
+      },
+      "end": {
+        "median": 0.24649175649999933,
+        "p95": 1.912758582964994,
+        "within250": 20,
+        "within500": 29
+      },
+      "both250": 6,
+      "hashes": {
+        "txt": "e065dd05dcdafc080d0d17d8a312b13036fcc62577b3699a959f3d5baf16cf4a",
+        "mp3": "beefa48e4520bb290e739faa7c0a91e4e7296fb239577966b2129934ccf86b31",
+        "csv": "bfd0eceed60b1529022d6777f3bafd0dbdc28e309266b296844ba1644449df41"
+      }
+    },
+    "Rxbyn_-_Bad_Side": {
+      "n": 72,
+      "duration": 216.55525,
+      "seconds": 16.931173612999828,
+      "count": 54,
+      "wrong_song_hits": 0,
+      "start": {
+        "median": 0.28797423040001036,
+        "p95": 0.6275055561000054,
+        "within250": 18,
+        "within500": 45
+      },
+      "end": {
+        "median": 0.3233106575000022,
+        "p95": 0.9070304568450023,
+        "within250": 17,
+        "within500": 42
+      },
+      "both250": 5,
+      "hashes": {
+        "txt": "69842b6268608a66e4a12c0a6594f441629a35e7966c4d5dd359462536459273",
+        "mp3": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+        "csv": "00714245b1f67ee62641e814eade6f133a9d32511980ce60e09cc6f47c02bcf7"
+      }
+    }
+  },
+  "blind": {
+    "Lower_Loveday_-_Is_It_Right_": {
+      "n": 26,
+      "duration": 180.0615,
+      "seconds": 7.743944213000077,
+      "count": 24,
+      "wrong_song_hits": 0,
+      "start": {
+        "median": 0.47670468485000583,
+        "p95": 1.1685198887249952,
+        "within250": 7,
+        "within500": 13
+      },
+      "end": {
+        "median": 0.47919501150000343,
+        "p95": 1.4378888892999946,
+        "within250": 6,
+        "within500": 17
+      },
+      "both250": 2,
+      "hashes": {
+        "txt": "5441f14e41ea4a3bbdd70d73e4e9a03a5e1de7849c1674bb22925269fa74cf01",
+        "mp3": "84e344829620711e39f9c189f15671f7ffd184946cf03e269c23c6061c05e1eb",
+        "csv": "fe1b4b3ddac1abf3e7eefe4aea44bda51097045df8e60f5dc470667d8363985b"
+      },
+      "bias": 0.3192754419499977,
+      "adjusted_start": {
+        "n": 24,
+        "within250": 10,
+        "median": 0.33343980924998107,
+        "p95": 0.8492444467749976
+      },
+      "adjusted_end": {
+        "n": 24,
+        "within250": 15,
+        "median": 0.18426303849999925,
+        "p95": 1.118613447349997
+      },
+      "adjusted_both250": 5
+    }
+  },
+  "unit_tests": [
+    "test_binding (test_v278.Test.test_binding) ... ok",
+    "test_cache (test_v278.Test.test_cache) ... ok",
+    "test_controlled (test_v278.Test.test_controlled) ... ok",
+    "test_duplicate_occurrence (test_v278.Test.test_duplicate_occurrence) ... ok",
+    "test_locks (test_v278.Test.test_locks) ... ok",
+    "test_no_inference (test_v278.Test.test_no_inference) ... ok",
+    "test_results (test_v278.Test.test_results) ... ok",
+    "",
+    "----------------------------------------------------------------------",
+    "Ran 7 tests in 1.681s",
+    "",
+    "OK",
+    "{\"controls\": 54, \"accepted\": 54, \"worst_s\": 0.0, \"p95_s\": 0.0, \"reverse_rejected\": true}"
+  ],
+  "baseline_run": 50566329117,
+  "baseline_artifact": 17342030397,
+  "baseline_summary": {
+    "unique_eligible": 30,
+    "accepted": 1,
+    "elapsed_internal": 408.528828614
+  }
+}
