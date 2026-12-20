@@ -1,0 +1,44 @@
+name: V261 actual reference phrase clock transfer
+on:
+  push:
+    branches: [candidate/v261-musical-time-transfer]
+    paths: ['.github/workflows/jabesengine-v261-transfer.yml']
+permissions:
+  contents: read
+jobs:
+  acoustic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+      NUMBA_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install verified V202 dependency set
+        run: |
+          mkdir -p evidence
+          python -m pip install 'synctoolbox==1.4.2' 'mir_eval==0.8.2' 'numpy==2.4.6' 'scipy==1.17.1' 'numba==0.65.1' 'librosa==0.11.0' 'imageio-ffmpeg==0.6.0'
+          python -m pip check
+          python -m pip freeze > evidence/dependencies.txt
+      - name: Verify real public-domain MEC recordings
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/v261"; mkdir -p "$root"
+          curl --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 60 --max-filesize 20000000 --user-agent 'LyravoxenAcousticLab/1.0 (https://github.com/jabesguitar/Lyravoxen)' --output "$root/choral.ogg" 'https://upload.wikimedia.org/wikipedia/commons/e/ee/Hino-Nacional-Brasil-coral-mec.ogg'
+          curl --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 60 --max-filesize 20000000 --user-agent 'LyravoxenAcousticLab/1.0 (https://github.com/jabesguitar/Lyravoxen)' --output "$root/instrumental.ogg" 'https://upload.wikimedia.org/wikipedia/commons/0/0d/Hino-Nacional-Brasil-instrumental-mec.ogg'
+          echo "2c833a237214afa98c09c244dc6715b88feb70f7  $root/choral.ogg" | sha1sum -c -
+          echo "61f67b1f444a46e3dac05a22b5f4ababe2f67a5a  $root/instrumental.ogg" | sha1sum -c -
+      - name: Execute real audio timing transfer and negative
+        run: python -u tools/jabesengine/candidates/v261_real_timing_transfer.py "$RUNNER_TEMP/v261"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V261-real-timing-transfer
+          path: evidence/
+          if-no-files-found: warn
