@@ -1,0 +1,2359 @@
+name: V299 rebuild V291 and observe native playback in three isolated lanes
+on:
+  push:
+    branches: [candidate/v299-qualified-app-playback]
+    paths: ['.github/workflows/jabesengine-v299-qualified-playback.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    name: V291 native playback (${{ matrix.lane }})
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        lane: [requests, next, live]
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      V144_LANE: ${{ matrix.lane }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50399547940
+          artifact-ids: 17272696029
+          path: artifacts/original-app
+      - name: Verify exact V166 package DLL
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if((Get-FileHash artifacts/original-app/Lyravoxen.dll).Hash -ne '6A0566B7A4F90C865D2F7858D9F22BCBF36EB16B9AAFC57CF95967430FE38A2E'){throw 'V166 package identity mismatch'}
+          if(!(Test-Path artifacts/original-app/ai/acoustic-worker/runtime/python.exe)){throw 'V166 runtime missing'}
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 05904c61f1aff9054ce5ba4a323db5895f209377
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dd01904ef1ae9e7e0cc1a7aa73f4741402b361b4
+          path: audited-live219
+          persist-credentials: false
+      - name: Compile full application with local acoustic review entry
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $src='src/Lyravoxen.Desktop'
+          $base='candidate-tooling/tools/jabesengine/candidates'
+          foreach($file in @('BlindPhraseReviewBridge.cs','AcousticEditorStage.cs','AcousticReviewJournal.cs','AcousticPreparationWorker.cs','AcousticReferenceIntervals.cs','AcousticPairManifest.cs','AcousticCardIdentityMap.cs','AcousticRuntimeLocator.cs')){
+            Copy-Item "$base/$file" "$src/Services/"
+          }
+          Copy-Item "$base/MainWindow.AcousticReview.cs" "$src/"
+          Copy-Item "$base/MainWindow.AcousticReference.cs" "$src/"
+          Copy-Item "$base/projection-line-fix/ProjectionWindow.xaml.cs" "$src/ProjectionWindow.xaml.cs" -Force
+          Copy-Item "$base/projection-line-fix/LyricTextFit.cs" "$src/"
+          $main="$src/MainWindow.xaml.cs"
+          $mc=Get-Content $main -Raw
+          $ma="        InitializeLyricsEditor();"
+          if(!$mc.Contains($ma)){throw "Lab constructor anchor missing"}
+          [IO.File]::WriteAllText((Join-Path $PWD $main),$mc.Replace($ma,$ma+[Environment]::NewLine+"        LyricTextFit.Attach(ProjectionPreviewText,()=>30);"))
+          $xaml="$src/MainWindow.xaml"
+          $c=Get-Content $xaml -Raw
+          $anchor='<MenuItem Header="Revisar correções de tempo" Click="ReviewSavedTimelineRepair_Click"/>'
+          if(!$c.Contains($anchor)){throw 'Menu anchor missing'}
+          $c=$c.Replace($anchor,$anchor+'<MenuItem Header="Preparar / revisar tempos acústicos" Click="PrepareAcousticReview_Click"/><MenuItem Header="Preparar por referência vocal" Click="PrepareAcousticReference_Click"/>')
+          [IO.File]::WriteAllText((Join-Path $PWD $xaml),$c)
+          $changed=@(git diff --name-only)
+          if($changed.Count -ne 3 -or $changed -notcontains $xaml -or $changed -notcontains $main -or $changed -notcontains "$src/ProjectionWindow.xaml.cs"){throw 'Unexpected tracked product change'}
+
+          # Only the diagnostic candidate accepts an explicit loopback Worker.
+          $settings="$src/Services/WhatsAppSettings.cs"
+          $s=Get-Content $settings -Raw
+          $anchor='if (!Uri.TryCreate(text, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || !uri.Host.Contains(''.'')) return "";'
+          if(!$s.Contains($anchor)){throw 'Loopback isolation anchor absent'}
+          $addition='if (Environment.GetEnvironmentVariable("LYRAVOXEN_ISOLATED_REQUEST_LAB") == "1" && Uri.TryCreate(text, UriKind.Absolute, out var local) && local.Scheme == "http" && local.Host == "127.0.0.1" && !local.IsDefaultPort && local.AbsolutePath == "/" && local.Query == "" && local.UserInfo == "") return local.GetLeftPart(UriPartial.Authority);'
+          [IO.File]::WriteAllText((Join-Path $PWD $settings),$s.Replace($anchor,$addition+[Environment]::NewLine+'        '+$anchor))
+          $diag="$src/MainWindow.YouTubeLab.cs"
+          $d=Get-Content $diag -Raw
+          $a='id is "M0phH2a8iFw" or "FQMVePi6vjw" or "4VhaVaBa__s" or "M7lc1UVf-VE";'
+          if(!$d.Contains($a)){throw 'Diagnostic allowlist anchor absent'}
+          $d=$d.Replace($a,'id is "M0phH2a8iFw" or "DnTc_3RiVJw" or "E-mQNmvhGA0" or "yUmjpSnmMJA" or "PtJRxq4-0o0" or "NSeFBGOv_X8" or "awD0R5YION8" or "nSy4aH6PPG8" or "Yd1QaMhz6ac" or "EVdvQ2Jzy0Q" or "j0dCk_abyCA" or "jOOwj-Ki4-Q" or "gbekbIG-f5A" or "JnbCKGdBm_Y" or "dzpfSm0Xr2E" or "zv9_FyyrTDs" or "q7aXxZZ-jQQ" or "61LfgEmczBg" or "b2J_R3rIarY";')
+          [IO.File]::WriteAllText((Join-Path $PWD $diag),$d)
+          $main="$src/MainWindow.xaml.cs"
+          $m=Get-Content $main -Raw
+          $begin=$m.IndexOf('        Loaded += async (_, _) =>')
+          $finish=$m.IndexOf('    // ====================================================================== Central Bíblica',$begin)
+          if($begin -lt 0 -or $finish -lt $begin){throw 'Startup anchor absent'}
+          $new=Get-Content "$base/../../windows-lab/v149-startup.txt" -Raw
+          $m=$m.Substring(0,$begin)+$new+[Environment]::NewLine+$m.Substring($finish)
+          if(!$m.Contains('await BrowserAdBlocker.InitializeAsync();')){throw 'Protection initialization anchor absent'}
+          $m=$m.Replace('await BrowserAdBlocker.InitializeAsync();','_ = BrowserAdBlocker.InitializeAsync();')
+          [IO.File]::WriteAllText((Join-Path $PWD $main),$m)
+          Copy-Item "$base/../../windows-lab/V147StartupDiagnostics.cs" "$src/"
+          $requests="$src/MainWindow.Requests.cs"
+          $rq=Get-Content $requests -Raw
+          $ra='private void Requests_Click(object sender, RoutedEventArgs e)'
+          $needle=$ra+[Environment]::NewLine+'    {'
+          if(!$rq.Contains($needle)){$needle=$ra+"`n    {"}
+          if(!$rq.Contains($needle)){throw 'Requests click anchor absent'}
+          $rq=$rq.Replace($needle,$needle+[Environment]::NewLine+'        V147Stage("requests_click");')
+          $ra='        window.Show();'
+          if(!$rq.Contains($ra)){throw 'Requests show anchor absent'}
+          $rq=$rq.Replace($ra,$ra+[Environment]::NewLine+'        V147Stage("requests_window_show"); if (!string.IsNullOrWhiteSpace(_youTubeLabDirectory)) { try { File.WriteAllText(Path.Combine(_youTubeLabDirectory,"requests-hwnd.txt"),new System.Windows.Interop.WindowInteropHelper(window).Handle.ToInt64().ToString(System.Globalization.CultureInfo.InvariantCulture)); } catch { } }')
+          [IO.File]::WriteAllText((Join-Path $PWD $requests),$rq)
+          # Candidate changes only; the checkout of the original app remains pinned.
+          Copy-Item candidate-tooling/src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs "$src/Services/" -Force
+          Copy-Item candidate-tooling/src/Lyravoxen.Desktop/Services/SyncProfileStore.cs "$src/Services/" -Force
+          Copy-Item candidate-tooling/src/Lyravoxen.Desktop/MainWindow.LyricsEditor.cs "$src/" -Force
+          $m=Get-Content $main -Raw
+          $a='            var appliedCatalogSynchronizedLyrics = false;'
+          if(!$m.Contains($a)){throw 'Projection hold anchor absent'}
+          $m=$m.Replace($a,'            if (CurrentRecordingLyricsHeld) PublishProjectionOnly("");'+[Environment]::NewLine+$a)
+          [IO.File]::WriteAllText((Join-Path $PWD $main),$m)
+          $ErrorActionPreference='Stop'
+          function Swap([string]$path,[string]$old,[string]$new){
+            $s=[IO.File]::ReadAllText((Join-Path $PWD $path)).Replace("`r`n","`n")
+            $old=$old.Replace("`r`n","`n"); $new=$new.Replace("`r`n","`n")
+            if($s.Split([string[]]@($old),[StringSplitOptions]::None).Length -ne 2){throw "V165 unique anchor missing: $path"}
+            [IO.File]::WriteAllText((Join-Path $PWD $path),$s.Replace($old,$new))
+          }
+          $old=@'
+          <WrapPanel ItemWidth="272" ItemHeight="170"/>
+          '@
+          $new=@'
+          <WrapPanel ItemWidth="238" ItemHeight="170"/>
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          x:Name="BibleOutputPreview" Width="144" Height="81"
+          '@
+          $new=@'
+          x:Name="BibleOutputPreview" Width="200" Height="81"
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          Header="✨ Assistente IA"
+          '@
+          $new=@'
+          Header="✨ Estúdio IA"
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          AiWorkspaceTab.Header = pending > 0 ? "✨ Assistente IA (" + pending + ")" : "✨ Assistente IA";
+          '@
+          $new=@'
+          AiWorkspaceTab.Header = "✨ Estúdio IA";
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.EngineUpdates.cs' $old $new
+          $old=@'
+          if (initialPanel == "updates") _showAiStudioPanel?.Invoke(initialPanel);
+          '@
+          $new=@'
+          _showAiStudioPanel?.Invoke(initialPanel);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
+          '@
+          $new=@'
+          root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(116) });
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          Content = item.Label + Environment.NewLine + item.Hint,
+          '@
+          $new=@'
+          Content = new TextBlock { Text = item.Label, TextWrapping = TextWrapping.Wrap },
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          Padding = new Thickness(12, 13, 8, 13),
+          '@
+          $new=@'
+          Padding = new Thickness(7, 8, 5, 8),
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          Margin = new Thickness(6, 6, 6, 2),
+          '@
+          $new=@'
+          Margin = new Thickness(2, 3, 2, 2),
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          FontSize = 13,
+                          ToolTip = item.Hint
+          '@
+          $new=@'
+          FontSize = 11,
+                          ToolTip = item.Hint
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          Grid.SetRow(sidebar, 1);
+                  root.Children.Add(sidebar);
+          '@
+          $new=@'
+          var moduleScroll = new ScrollViewer { Content = sidebar, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+                  Grid.SetRow(moduleScroll, 1);
+                  root.Children.Add(moduleScroll);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          actions.Children.Add(local);
+                      Grid.SetRow(actions, 1);
+          '@
+          $new=@'
+          actions.Children.Add(local);
+                      var acoustic = new Button { Content = "Preparar por referência vocal (local)", Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(4, 0, 0, 0), ToolTip = "Usa referência vocal validada e WAVs locais; gera rascunho, sem aplicação automática." };
+                      System.Windows.Automation.AutomationProperties.SetAutomationId(acoustic, "StudioAcousticReference");
+                      acoustic.Click += PrepareAcousticReference_Click;
+                      actions.Children.Add(acoustic);
+                      var acousticReview = new Button { Content = "Revisar manifesto acústico", Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(4, 0, 0, 0) };
+                      System.Windows.Automation.AutomationProperties.SetAutomationId(acousticReview, "StudioAcousticReview");
+                      acousticReview.Click += PrepareAcousticReview_Click;
+                      actions.Children.Add(acousticReview);
+                      Grid.SetRow(actions, 1);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          var results = new ListBox { Background = preview, Foreground = foreground, BorderBrush = border };
+          '@
+          $new=@'
+          var results = new ListBox { Background = preview, Foreground = foreground, BorderBrush = border, MinHeight = 100 };
+                      System.Windows.Automation.AutomationProperties.SetAutomationId(results, "StudioMusicResults");
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          Grid.SetRow(mvtPanel, 4);
+                      grid.Children.Add(mvtPanel);
+          '@
+          $new=@'
+          var experimental = new Expander { Header = "Ferramentas experimentais de áudio local (revisão, não sincronismo automático)", IsExpanded = false, Content = new ScrollViewer { Content = mvtPanel, MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled } };
+                      Grid.SetRow(experimental, 4);
+                      grid.Children.Add(experimental);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          status.Text = "Abrindo música e iniciando preparação preventiva...";
+          '@
+          $new=@'
+          status.Text = "Abrindo música; a preparação automática atual depende das referências e serviços disponíveis. A revisão acústica local é uma ação separada.";
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          Width = 860,
+                      Height = 680,
+          '@
+          $new=@'
+          Width = Math.Min(1120, SystemParameters.WorkArea.Width - 24),
+                      Height = Math.Min(680, SystemParameters.WorkArea.Height - 24),
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Requests.cs' $old $new
+          $old=@'
+          var orderedRequests = _requests.OrderByDescending(r => r.ReceivedAt).ToList();
+          '@
+          $new=@'
+          var orderedRequests = _requests.OrderBy(r => r.ReceivedAt).ThenBy(r => r.Id, StringComparer.Ordinal).ToList();
+                  var cardsGrid = new System.Windows.Controls.WrapPanel { ItemWidth = 480 };
+                  _requestsPanel.Children.Add(cardsGrid);
+                  int arrivalNumber = 0;
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Requests.cs' $old $new
+          $old=@'
+          _requestsPanel.Children.Add(card);
+          '@
+          $new=@'
+          if (card.Parent is System.Windows.Controls.Panel oldParent) oldParent.Children.Remove(card);
+                      if (card.Child is System.Windows.Controls.StackPanel cardContent)
+                      {
+                          if (cardContent.Children.Count > 0 && cardContent.Children[0] is System.Windows.Controls.TextBlock previousNumber && Equals(previousNumber.Tag, "ArrivalNumber")) cardContent.Children.RemoveAt(0);
+                          var number = RequestText("PEDIDO " + (++arrivalNumber).ToString("00"), 12, true, "#35DDF5");
+                          number.Tag = "ArrivalNumber";
+                          cardContent.Children.Insert(0, number);
+                      }
+                      card.Margin = new Thickness(4, 7, 4, 7);
+                      cardsGrid.Children.Add(card);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Requests.cs' $old $new
+          $old=@'
+          var panel = new System.Windows.Controls.StackPanel { Margin = new Thickness(20) };
+          '@
+          $new=@'
+          var panel = new System.Windows.Controls.StackPanel { Margin = new Thickness(12) };
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Remote.cs' $old $new
+          $old=@'
+          Padding = new Thickness(15),
+                      Margin = new Thickness(0, 0, 0, 12),
+          '@
+          $new=@'
+          Padding = new Thickness(9),
+                      Margin = new Thickness(0, 0, 0, 6),
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Remote.cs' $old $new
+          $old=@'
+          Source = bitmap, Width = 230, Height = 230,
+          '@
+          $new=@'
+          Source = bitmap, Width = 150, Height = 150,
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Remote.cs' $old $new
+          $old=@'
+          panel.Children.Add(Card(steps));
+          '@
+          $new=@'
+          var connectionGrid = new System.Windows.Controls.Grid();
+                  connectionGrid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(1.15, GridUnitType.Star) });
+                  connectionGrid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                  connectionGrid.Children.Add(Card(steps));
+                  panel.Children.Add(connectionGrid);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Remote.cs' $old $new
+          $old=@'
+          panel.Children.Add(Card(pinPanel));
+          '@
+          $new=@'
+          var pinCard = Card(pinPanel);
+                  pinCard.Margin = new Thickness(8, 0, 0, 6);
+                  System.Windows.Controls.Grid.SetColumn(pinCard, 1);
+                  connectionGrid.Children.Add(pinCard);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Remote.cs' $old $new
+          $old=@'
+          Width = 560,
+                      MinWidth = 480,
+          '@
+          $new=@'
+          Width = Math.Min(900, SystemParameters.WorkArea.Width - 20),
+                      MinWidth = 600,
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Remote.cs' $old $new
+          $old=@'
+          Content = new System.Windows.Controls.ScrollViewer
+                      {
+                          Content = panel,
+                          VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
+                          HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Disabled
+                      }
+          '@
+          $new=@'
+          Content = panel
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Remote.cs' $old $new
+          $test='tests/Lyravoxen.DesktopUiSmokeTests/Program.cs'
+          $old=@'
+              var updatesNav = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiEngineUpdatesNav"));
+          '@
+          $new=@'
+              foreach(var id in new[]{"StudioAcousticReference","StudioAcousticReview","StudioMusicResults"}){
+                  var control=mainWindow.FindFirstDescendant(cf=>cf.ByAutomationId(id));
+                  if(control is null || control.BoundingRectangle.Width<=0 || control.BoundingRectangle.Height<=0) throw new InvalidOperationException("V165 missing visible control: "+id);
+              }
+              Console.WriteLine("V165 studio controls visible; not acoustic acceptance.");
+              var updatesNav = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiEngineUpdatesNav"));
+          '@
+          Swap $test $old $new
+          $old=@'
+          <TabItem.Header>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+               <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource Brush_0BAFC4}" BorderBrush="{DynamicResource Brush_FFFFFF}" BorderThickness="1.5" Margin="0,0,5,0">
+                <TextBlock Text="▶" Foreground="{DynamicResource Brush_FFFFFF}" FontSize="14" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+               </Border>
+               <TextBlock Text="Ao vivo" VerticalAlignment="Center" FontSize="12" FontWeight="Bold"/>
+              </StackPanel>
+             </TabItem.Header>
+          '@
+          $new=@'
+          <TabItem.Header><StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                 <Border Width="29" Height="29" CornerRadius="15" Background="#087F9E" BorderBrush="#D9FBFF" BorderThickness="1.2" Margin="0,0,8,0"><TextBlock Text="▶" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Brush_FFFFFF}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                 <TextBlock Text="Ao Vivo" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                </StackPanel></TabItem.Header>
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          <TabItem.Header>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+             <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource Brush_E94F9B}" BorderBrush="{DynamicResource Brush_FFFFFF}" BorderThickness="1.5" Margin="0,0,5,0">
+              <TextBlock Text="♫" Foreground="{DynamicResource Brush_FFFFFF}" FontSize="14" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+             </Border>
+             <TextBlock Text="Cadastro de letras" VerticalAlignment="Center" FontSize="12" FontWeight="Bold"/>
+            </StackPanel>
+           </TabItem.Header>
+          '@
+          $new=@'
+          <TabItem.Header><StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                 <Border Width="29" Height="29" CornerRadius="15" Background="#0B426B" BorderBrush="#A8EFFF" BorderThickness="1.2" Margin="0,0,8,0"><TextBlock Text="♫" FontSize="18" Foreground="{DynamicResource Brush_FFFFFF}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                 <TextBlock Text="Cadastro&#10;de Letras" FontSize="12" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                </StackPanel></TabItem.Header>
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          <TabItem.Header>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+               <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource Brush_397CE8}" BorderBrush="{DynamicResource Brush_FFFFFF}" BorderThickness="1.5" Margin="0,0,5,0">
+                <TextBlock Text="▶|" Foreground="{DynamicResource Brush_FFFFFF}" FontSize="14" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+               </Border>
+               <TextBlock Text="Próxima música" VerticalAlignment="Center" FontSize="12" FontWeight="Bold"/>
+              </StackPanel>
+             </TabItem.Header>
+          '@
+          $new=@'
+          <TabItem.Header><StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                 <Border Width="29" Height="29" CornerRadius="15" Background="#0B426B" BorderBrush="#A8EFFF" BorderThickness="1.2" Margin="0,0,8,0"><TextBlock Text="▷" FontSize="17" Foreground="{DynamicResource Brush_FFFFFF}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                 <TextBlock Text="Próxima&#10;Música" FontSize="12" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                </StackPanel></TabItem.Header>
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          <TabItem.Header><StackPanel Orientation="Horizontal"><Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource Brush_087F9E}" BorderBrush="{DynamicResource Brush_FFFFFF}" BorderThickness="1.5" Margin="0,0,5,0"><TextBlock Text="✝" Foreground="{DynamicResource Brush_FFFFFF}" FontSize="14" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="Bíblia" VerticalAlignment="Center" FontSize="12" FontWeight="Bold"/></StackPanel></TabItem.Header>
+          '@
+          $new=@'
+          <TabItem.Header><StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                 <Border Width="29" Height="29" CornerRadius="15" Background="#0B426B" BorderBrush="#A8EFFF" BorderThickness="1.2" Margin="0,0,8,0"><TextBlock Text="✝" FontSize="17" Foreground="{DynamicResource Brush_FFFFFF}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                 <TextBlock Text="Bíblia" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                </StackPanel></TabItem.Header>
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          <TabItem.Header>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+             <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource Brush_00AFCB}" BorderBrush="{DynamicResource Brush_FFFFFF}" BorderThickness="1.5" Margin="0,0,5,0">
+              <TextBlock Text="♫" Foreground="{DynamicResource Brush_FFFFFF}" FontSize="14" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+             </Border>
+             <TextBlock Text="Biblioteca Offline" VerticalAlignment="Center" FontSize="12" FontWeight="Bold"/>
+            </StackPanel>
+           </TabItem.Header>
+          '@
+          $new=@'
+          <TabItem.Header><StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                 <Border Width="29" Height="29" CornerRadius="15" Background="#0B426B" BorderBrush="#A8EFFF" BorderThickness="1.2" Margin="0,0,8,0"><TextBlock Text="♫" FontSize="18" Foreground="{DynamicResource Brush_FFFFFF}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                 <TextBlock Text="Biblioteca&#10;Offline" FontSize="12" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                </StackPanel></TabItem.Header>
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          <TabItem x:Name="AiWorkspaceTab" AutomationProperties.AutomationId="AiWorkspaceTab" Header="✨ Estúdio IA">
+          '@
+          $new=@'
+          <TabItem x:Name="AiWorkspaceTab" AutomationProperties.AutomationId="AiWorkspaceTab" AutomationProperties.Name="Estúdio IA"><TabItem.Header><StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                 <Border Width="29" Height="29" CornerRadius="15" Background="{DynamicResource Brush_087F9E}" BorderBrush="#D9FBFF" BorderThickness="1.2" Margin="0,0,8,0"><TextBlock Text="✨" FontSize="15" Foreground="{DynamicResource Brush_FFFFFF}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                 <TextBlock Text="Estúdio IA" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                </StackPanel></TabItem.Header>
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          AiWorkspaceTab.Header = "✨ Estúdio IA";
+          '@
+          $new=@'
+          // The branded XAML header is stable; pending updates stay in the tooltip.
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.EngineUpdates.cs' $old $new
+          $old=@'
+          Margin="0,0,0,52" Width="148" Focusable="False"
+          '@
+          $new=@'
+          Margin="0,112,0,52" Width="148" Focusable="False"
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          <Setter Property="Width" Value="142"/><Setter Property="MinHeight" Value="43"/><Setter Property="Padding" Value="6,5"/><Setter Property="Margin" Value="2,2,2,4"/>
+          '@
+          $new=@'
+          <Setter Property="Width" Value="138"/><Setter Property="MinHeight" Value="49"/><Setter Property="Padding" Value="7,5"/><Setter Property="Margin" Value="4,2,4,3"/>
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+            <Image x:Name="SidebarBrandLogo" AutomationProperties.AutomationId="SidebarBrandLogo" AutomationProperties.Name="Logotipo Lyravoxen" Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Width="38" Height="38" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="58,0,0,14" Stretch="Uniform" Opacity="0.92" IsHitTestVisible="False" Panel.ZIndex="10">
+             <Image.Effect><DropShadowEffect Color="{DynamicResource Color_13C8E4}" BlurRadius="18" ShadowDepth="0" Opacity="0.62"/></Image.Effect>
+            </Image>
+          '@
+          $new=@'
+            <Border Width="148" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{DynamicResource Bg}" IsHitTestVisible="False" Panel.ZIndex="10">
+             <StackPanel HorizontalAlignment="Center" Margin="0,4,0,0">
+              <Border Width="70" Height="70" CornerRadius="16" Background="#062344" BorderBrush="#00D9F5" BorderThickness="1.5" Padding="3">
+               <Image x:Name="SidebarBrandLogo" AutomationProperties.AutomationId="SidebarBrandLogo" AutomationProperties.Name="Logotipo Lyravoxen" Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Stretch="Uniform"/>
+              </Border>
+              <TextBlock Text="Lyravoxen" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="17" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+             </StackPanel>
+            </Border>
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          Width="42" Height="36" Padding="4" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="14,0,0,14"
+          '@
+          $new=@'
+          Width="112" Height="36" Padding="4" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="18,0,0,8"
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+             </Border>
+             <ControlTemplate.Triggers>
+          '@
+          $new=@'
+          <ContentPresenter ContentSource="Header" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+             </Border>
+             <ControlTemplate.Triggers>
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          <Grid Margin="10">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          '@
+          $new=@'
+          <Grid Margin="8,4,4,8">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          CornerRadius="16" Padding="10" MinWidth="420"
+          '@
+          $new=@'
+          CornerRadius="16" Padding="5" MinWidth="420"
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          x:Name="NextMusicTab"><TabItem.Header>
+          '@
+          $new=@'
+          x:Name="NextMusicTab" AutomationProperties.AutomationId="NextMusicTab"><TabItem.Header>
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          x:Name="BibleWorkspaceTab">
+          '@
+          $new=@'
+          x:Name="BibleWorkspaceTab" AutomationProperties.AutomationId="BibleWorkspaceTab">
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          x:Name="OfflineLibraryTab"><TabItem.Header>
+          '@
+          $new=@'
+          x:Name="OfflineLibraryTab" AutomationProperties.AutomationId="OfflineLibraryTab"><TabItem.Header>
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          <TabItem x:Name="ManualSyncTab">
+          '@
+          $new=@'
+          <TabItem x:Name="ManualSyncTab" AutomationProperties.AutomationId="ManualSyncTab">
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          x:Name="LyricsLineCardsList" Background=
+          '@
+          $new=@'
+          x:Name="LyricsLineCardsList" AutomationProperties.AutomationId="LyricsLineCardsList" Background=
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          <WrapPanel ItemWidth="238" ItemHeight="170"/>
+          '@
+          $new=@'
+          <WrapPanel ItemWidth="236" ItemHeight="164"/>
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          x:Name="BibleOutputPreview" Width="200" Height="81"
+          '@
+          $new=@'
+          x:Name="BibleOutputPreview" AutomationProperties.AutomationId="BibleOutputPreview" Width="216" Height="81"
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          $old=@'
+          root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(116) });
+          '@
+          $new=@'
+          root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100) });
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          var root = new Grid { Margin = new Thickness(12) };
+          '@
+          $new=@'
+          var root = new Grid { Margin = new Thickness(6) };
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          var panel = new Grid { Margin = new Thickness(8) };
+          '@
+          $new=@'
+          var panel = new Grid { Margin = new Thickness(4) };
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          var attachmentPanel = new StackPanel();
+                      attachmentPanel.Children.Add(attachmentButtons);
+                      attachmentPanel.Children.Add(attachmentList);
+                      attachmentPanel.Children.Add(attachmentStatus);
+                      Grid.SetRow(attachmentPanel, 3);
+                      grid.Children.Add(attachmentPanel);
+          '@
+          $new=@'
+          var attachmentPanel = new StackPanel();
+                      attachmentPanel.Children.Add(attachmentButtons);
+                      attachmentPanel.Children.Add(attachmentList);
+                      attachmentPanel.Children.Add(attachmentStatus);
+                      var attachmentExpander = new Expander { Header = "Anexos e arquivos locais", IsExpanded = false, Content = attachmentPanel };
+                      Grid.SetRow(attachmentExpander, 3);
+                      grid.Children.Add(attachmentExpander);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          Grid.SetRow(conversation, 1);
+                      grid.Children.Add(conversation);
+          '@
+          $new=@'
+          System.Windows.Automation.AutomationProperties.SetAutomationId(conversation, "StudioChatConversation");
+                      Grid.SetRow(conversation, 1);
+                      grid.Children.Add(conversation);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          Grid.SetRow(input, 2);
+          
+                      grid.Children.Add(input);
+          '@
+          $new=@'
+          System.Windows.Automation.AutomationProperties.SetAutomationId(input, "StudioChatInput");
+                      Grid.SetRow(input, 2);
+          
+                      grid.Children.Add(input);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          row.Children.Add(query);
+                      row.Children.Add(searchScopeSelector);
+          '@
+          $new=@'
+          System.Windows.Automation.AutomationProperties.SetAutomationId(query, "StudioResearchQuery");
+                      row.Children.Add(query);
+                      row.Children.Add(searchScopeSelector);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          Grid.SetRow(browser, 3);
+                      grid.Children.Add(browser);
+          '@
+          $new=@'
+          System.Windows.Automation.AutomationProperties.SetAutomationId(browser, "StudioResearchBrowser");
+                      Grid.SetRow(browser, 3);
+                      grid.Children.Add(browser);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          grid.Children.Add(prompt);
+                      var checkpointSelector
+          '@
+          $new=@'
+          System.Windows.Automation.AutomationProperties.SetAutomationId(prompt, "StudioGenerationPrompt");
+                      grid.Children.Add(prompt);
+                      var checkpointSelector
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          if (item.Id == "updates")
+                          System.Windows.Automation.AutomationProperties.SetAutomationId(button, "AiEngineUpdatesNav");
+          '@
+          $new=@'
+          System.Windows.Automation.AutomationProperties.SetAutomationId(button, item.Id == "updates" ? "AiEngineUpdatesNav" : "StudioNav_" + item.Id);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs' $old $new
+          $old=@'
+          Text = urls.Count == 0 ? "(sem rede encontrada)" : string.Join("\n", urls),
+          '@
+          $new=@'
+          Text = url ?? "(sem rede encontrada)",
+                      ToolTip = string.Join("\n", urls),
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Remote.cs' $old $new
+          $old=@'
+          var pinText = Text(_remote.Pin, 30, true, "#FFFFFF");
+          '@
+          $new=@'
+          var pinText = Text(_remote.Pin, 30, true, "#FFFFFF");
+                  System.Windows.Automation.AutomationProperties.SetAutomationId(pinText, "RemotePinDisplay");
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Remote.cs' $old $new
+          $old=@'
+          Child = new System.Windows.Controls.Image { Source = bitmap, Width = 150, Height = 150, Stretch = System.Windows.Media.Stretch.Uniform }
+          '@
+          $new=@'
+          Child = new System.Windows.Controls.Image { Source = bitmap, Width = 150, Height = 150, Stretch = System.Windows.Media.Stretch.Uniform }
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Remote.cs' $old $new
+          $old=@'
+          var cardsGrid = new System.Windows.Controls.WrapPanel { ItemWidth = 480 };
+          '@
+          $new=@'
+          var cardsGrid = new System.Windows.Controls.WrapPanel { ItemWidth = 480 };
+                  cardsGrid.SizeChanged += (_, _) => { double w = cardsGrid.ActualWidth; if (w > 0) { int cols = w >= 840 ? 2 : 1; double tile = Math.Floor(w / cols); if (Math.Abs(cardsGrid.ItemWidth - tile) > 1) cardsGrid.ItemWidth = tile; } };
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.Requests.cs' $old $new
+          $old=@'
+              if (lab is not null) YouTubeNativeLab.Run(mainWindow, lab);
+          '@
+          $new=@'
+              if (Environment.GetEnvironmentVariable("LYRAVOXEN_V166_LAYOUT_EVIDENCE") is string layoutEvidence)
+              {
+                  Directory.CreateDirectory(layoutEvidence);
+                  var receipts = new List<object>();
+                  void Shot(string label)
+                  {
+                      Thread.Sleep(900);
+                      var bounds = mainWindow.BoundingRectangle;
+                      if (bounds.Width < 320 || bounds.Height < 240) throw new InvalidOperationException("Empty capture");
+                      var dest = Path.Combine(layoutEvidence, label + ".png");
+                      using (var capture = FlaUI.Core.Capturing.Capture.Element(mainWindow)) capture.ToFile(dest);
+                      receipts.Add(new { label, width = bounds.Width, height = bounds.Height, sha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(dest))) });
+                  }
+                  var live=mainWindow.FindFirstDescendant(cf=>cf.ByAutomationId("LiveWorkspaceTab")) ?? throw new InvalidOperationException("Live tab absent");
+                  live.AsTabItem().Select();
+                  Thread.Sleep(500);
+                  var syncTab=mainWindow.FindFirstDescendant(cf=>cf.ByAutomationId("EngineSyncTab")) ?? throw new InvalidOperationException("Synchronization tab absent");
+                  syncTab.AsTabItem().Select();
+                  Shot("A2-engine-panel");
+                  var elements=new Dictionary<string,FlaUI.Core.AutomationElements.AutomationElement>();
+                  foreach(var id in new[]{"EngineStatusPanel","EngineActionsButton","EngineLoadState","EngineLyricsState","EngineSyncState","EngineProjectionState","EnginePrepareReference","EngineActivityExpander","EngineProjectionPreview"})
+                  {
+                      var element=mainWindow.FindFirstDescendant(cf=>cf.ByAutomationId(id)) ?? throw new InvalidOperationException("Engine panel control missing: "+id);
+                      var r=element.BoundingRectangle;
+                      Console.WriteLine("V171_GEOMETRY "+id+" "+r);
+                      if(r.Width<25||r.Height<10||r.Bottom>mainWindow.BoundingRectangle.Bottom||r.Right>mainWindow.BoundingRectangle.Right)throw new InvalidOperationException("Engine panel control outside viewport: "+id);
+                      elements.Add(id,element);
+                  }
+                  if(elements["EngineProjectionPreview"].BoundingRectangle.Top<elements["EngineProjectionState"].BoundingRectangle.Bottom)
+                      throw new InvalidOperationException("Projection preview overlaps engine status");
+                  if(elements["EngineSyncState"].Name.Contains("Sincronizado (automático)",StringComparison.OrdinalIgnoreCase))
+                      throw new InvalidOperationException("Unexpected automatic-sync claim on empty launch");
+                  File.WriteAllText(Path.Combine(layoutEvidence, "layout-screens.json"), System.Text.Json.JsonSerializer.Serialize(receipts));
+                  Console.WriteLine("V171_ENGINE_PANEL visible controls=8; preview below status; no automatic alignment acceptance");
+              }
+              if (lab is not null) YouTubeNativeLab.Run(mainWindow, lab);
+          '@
+          Swap 'tests/Lyravoxen.DesktopUiSmokeTests/Program.cs' $old $new
+          # V170 narrow integration overlay
+          $old=@'
+                   <TextBlock Text="PRÉVIA AO VIVO — O QUE ESTÁ SENDO PROJETADO" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold" Margin="2,1,2,4" TextWrapping="Wrap"/>
+          '@
+          $new=@'
+                   <StackPanel Grid.Row="0" Margin="0,0,0,5">
+                    <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="9" Padding="8,5">
+                     <StackPanel>
+                      <TextBlock AutomationProperties.AutomationId="EngineStatusPanel" Text="Motor LYRAVOXEN" Foreground="{DynamicResource Accent}" FontSize="14" FontWeight="Bold" TextWrapping="Wrap"/>
+                      <WrapPanel Margin="0,3,0,3">
+                       <Button x:Name="GeminiLiveSyncButton" AutomationProperties.AutomationId="EngineActionsButton" AutomationProperties.Name="Ações do motor" Content="Ações ▾" Click="OpenMusicalAiMenu_Click" FontSize="11" Padding="6,2" MinHeight="24" Margin="0,0,4,2" ToolTip="Ações do Motor LYRAVOXEN">
+                        <Button.ContextMenu><ContextMenu><MenuItem Header="Abrir Assistente IA" Click="OpenAiQuickPanel_Click"/><MenuItem Header="Sincronizar música atual" Click="GeminiLiveSync_Click"/><MenuItem Header="Configuração e teste do Gemini" Click="GeminiSettings_Click"/><MenuItem Header="Atualizações de tecnologias" Click="OpenEngineUpdates_Click"/><MenuItem Header="Revisar correções de tempo" Click="ReviewSavedTimelineRepair_Click"/><MenuItem Header="Suspender / liberar letra desta gravação" Click="RecordingLyricsHold_Click"/></ContextMenu></Button.ContextMenu>
+                       </Button>
+                       <Button AutomationProperties.AutomationId="EnginePrepareReference" Content="Preparar referência" Click="PrepareAcousticReference_Click" FontSize="11" Padding="6,2" MinHeight="24" Margin="0,0,0,2" ToolTip="Preparação acústica com referência vocal e WAVs locais"/>
+                      </WrapPanel>
+                      <ProgressBar x:Name="GeminiProgressBar" Height="3" IsIndeterminate="True" Visibility="Collapsed" AutomationProperties.Name="Motor trabalhando"/>
+                      <TextBlock x:Name="GeminiProgressText" Visibility="Collapsed" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Accent}"/>
+                      <TextBlock x:Name="EngineLoadState" AutomationProperties.AutomationId="EngineLoadState" Text="Carregamento: aguardando música" FontSize="11" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="EngineLyricsState" AutomationProperties.AutomationId="EngineLyricsState" Text="Letra: aguardando música" FontSize="11" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="EngineSyncState" AutomationProperties.AutomationId="EngineSyncState" Text="Sincronismo: não verificado" FontSize="11" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="EngineProjectionState" AutomationProperties.AutomationId="EngineProjectionState" Text="Projeção: não confirmada" FontSize="11" TextWrapping="Wrap"/>
+                      <Expander Header="Ver atividade do motor" AutomationProperties.AutomationId="EngineActivityExpander" IsExpanded="False" FontSize="11" Margin="0,4,0,0">
+                       <StackPanel>
+                        <TextBlock x:Name="EngineActivityState" AutomationProperties.AutomationId="EngineActivityState" Text="Consulta local: aguardando música" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="EngineCurrentLine" Text="Bloco atual: —" TextWrapping="Wrap" MaxHeight="46" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="EngineNextLine" Text="Próxima: —" TextWrapping="Wrap" MaxHeight="32" TextTrimming="CharacterEllipsis"/>
+                       </StackPanel>
+                      </Expander>
+                     </StackPanel>
+                    </Border>
+                    <TextBlock Text="PRÉVIA AO VIVO — O QUE ESTÁ SENDO PROJETADO" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold" Margin="2,5,2,2" TextWrapping="Wrap"/>
+                   </StackPanel>
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' $old $new
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' 'MinHeight="350" ClipToBounds="True" VerticalAlignment="Stretch"' 'MinHeight="160" ClipToBounds="True" VerticalAlignment="Stretch"'
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' '<TabItem Header="Sincronização">' '<TabItem Header="Sincronização" AutomationProperties.AutomationId="EngineSyncTab">'
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml' 'x:Name="ProjectionPreviewText" Text=' 'x:Name="ProjectionPreviewText" AutomationProperties.AutomationId="EngineProjectionPreview" Text='
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml.cs' '        InitializeAiPreparationIntegration();' '        InitializeAiPreparationIntegration(); InitializeEngineStatusPanel();'
+          $old=@'
+                          var previousDuration = _playerDurationSeconds;
+                          _playerDurationSeconds = durationValue;
+                          if (durationValue > 0 &&
+                              (previousDuration <= 0 || Math.Abs(durationValue - previousDuration) > 0.25))
+                              _ = TryApplyCurrentValidatedProfileWhenDurationKnownAsync();
+          '@
+          $new=@'
+                          _playerDurationSeconds = durationValue;
+                          var observedId = root.TryGetProperty("videoUrl", out var observedUrl) && observedUrl.ValueKind == JsonValueKind.String
+                              ? YouTubeLink.TryGetVideoId(observedUrl.GetString()) : null;
+                          RememberObservedQueueDuration(_liveObservedDurations, _currentVideo?.VideoId, observedId,
+                              durationValue, _isLocalAudioPlaying, _pendingOnlineResume);
+                          if (durationValue > 0)
+                              _ = TryApplyCurrentValidatedProfileWhenDurationKnownAsync();
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml.cs' $old $new
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs' '    private string _lastValidatedSourceProbeKey = "";' '    // V170: bounded gate.'
+          $old=@'
+                  var video = _currentVideo;
+                  if (video is null || CurrentRecordingLyricsHeld || !double.IsFinite(_playerDurationSeconds) || _playerDurationSeconds <= 0)
+                      return;
+          '@
+          $new=@'
+                  var video = _currentVideo;
+                  if (video is null || video.IsOffline || CurrentRecordingLyricsHeld || SavedLyricsOptOutActiveForCurrentVideo ||
+                      _lyricsEditorHasUnsavedChanges || _manualDraftProjectionActive || !double.IsFinite(_playerDurationSeconds) || _playerDurationSeconds <= 0)
+                      return;
+                  long now=Environment.TickCount64;
+                  if(_engineProbeTick!=long.MinValue && now-_engineProbeTick<1000)return;
+                  _engineProbeTick=now;
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs' $old $new
+          $old=@'
+                  if (string.Equals(probeKey, _lastValidatedSourceProbeKey, StringComparison.Ordinal)) return;
+                  _lastValidatedSourceProbeKey = probeKey;
+                  try { await TryApplyValidatedYouTubeProfileAsync(videoId, lyrics, _linkCheckToken); }
+                  catch (Exception ex) { AppLog.Error("[IA source ID] Falha ao revalidar perfil após receber a duração do vídeo.", ex); }
+          '@
+          $new=@'
+                  if (!_engineProbeGate.TryBegin(probeKey, Environment.TickCount64)) return;
+                  _engineProbeVideo=video;
+                  bool completed=false;
+                  try { completed=await TryApplyValidatedYouTubeProfileAsync(videoId, lyrics, _linkCheckToken); }
+                  catch (Exception ex) { AppLog.Error("[IA source ID] Falha ao revalidar perfil após receber a duração do vídeo.", ex); }
+                  finally { _engineProbeGate.Complete(probeKey,completed,Environment.TickCount64); }
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs' $old $new
+          $gateSource=@'
+          using System;
+          namespace Lyravoxen.Services;
+          internal sealed class ValidatedProfileProbeGate
+          {
+              private string _key="";
+              private bool _running,_done;
+              private int _attempts;
+              private long _next;
+              internal string Status {get;private set;}="aguardando consulta";
+              public bool TryBegin(string key,long now)
+              {
+                  if(_running)return false;
+                  if(!string.Equals(key,_key,StringComparison.Ordinal)){
+                      _key=key;_done=false;_attempts=0;_next=0;Status="aguardando consulta";
+                  }
+                  if(_done||_attempts>=3||now<_next)return false;
+                  _running=true;_attempts++;Status="consultando perfil local · tentativa "+_attempts+"/3";
+                  return true;
+              }
+              public void Complete(string key,bool done,long now)
+              {
+                  if(!_running||!string.Equals(key,_key,StringComparison.Ordinal))return;
+                  _running=false;_done=done;_next=now+30000;
+                  Status=done?"consulta concluída (conferir estado do sincronismo)":
+                      _attempts>=3?"sem perfil recuperado após 3 consultas":"sem perfil recuperado; nova consulta após 30 s";
+              }
+          }
+          '@
+          Set-Content "$src/Services/ValidatedProfileProbeGate.cs" $gateSource -Encoding utf8
+          $panelSource=@'
+          using System;
+          using System.Linq;
+          using System.Windows.Threading;
+          using Lyravoxen.Models;
+          using Lyravoxen.Services;
+          namespace Lyravoxen;
+          public partial class MainWindow
+          {
+              private readonly ValidatedProfileProbeGate _engineProbeGate=new();
+              private LibraryVideo? _engineProbeVideo;
+              private long _engineProbeTick=long.MinValue;
+              private void InitializeEngineStatusPanel()
+              {
+                  var timer=new DispatcherTimer(DispatcherPriority.Background,Dispatcher){Interval=TimeSpan.FromMilliseconds(750)};
+                  timer.Tick+=(_,_)=>{if(EngineLoadState.IsVisible)UpdateEngineStatusPanel();RefreshEmbeddedQueue();};
+                  Closed+=(_,_)=>timer.Stop();
+                  timer.Start();
+                  UpdateEngineStatusPanel();
+              }
+              private void UpdateEngineStatusPanel()
+              {
+                  var video=_currentVideo;
+                  bool local=video?.IsOffline==true;
+                  bool ready=video!=null&&(local?LocalAudioPlayer.NaturalDuration.HasTimeSpan:_playerReady);
+                  bool held=video!=null&&CurrentRecordingLyricsHeld;
+                  bool opted=video!=null&&SavedLyricsOptOutActiveForCurrentVideo;
+                  int eligible=_cues.Count(CueTimeline.IsAutomaticProjectionEligible);
+                  EngineLoadState.Text="Carregamento: "+(video==null?"aguardando música":ready?(local?"player offline pronto":"player YouTube pronto"):"aguardando player");
+                  EngineLyricsState.Text="Letra: "+(video==null?"aguardando música":held?"associação bloqueada":
+                      string.IsNullOrWhiteSpace(video.FullLyrics)?"não confirmada":video.Sections.Count>0?"cadastrada ("+video.Sections.Count+" seções)":"cadastrada");
+                  EngineSyncState.Text="Sincronismo: "+(held?"bloqueado":opted?"suspenso":_acousticReviewRunning?"preparação acústica em andamento":
+                      _manualDraftProjectionActive?"rascunho em uso":_manualProjectionMode?"modo manual":
+                      eligible>0?eligible+" frases elegíveis (não equivale a validação acústica)":"sem tempos elegíveis");
+                  EngineProjectionState.Text="Projeção: "+(_projection is {IsVisible:true,IsBibleDisplaying:false}?"janela própria aberta":
+                      _holyricsEnabled?"Holyrics habilitado; saída não confirmada":"sem saída própria ativa");
+                  EngineActivityState.Text="Consulta local: "+(ReferenceEquals(video,_engineProbeVideo)&&video!=null?_engineProbeGate.Status:"aguardando consulta")+
+                      (_acousticReviewRunning?" · processador acústico em execução":"");
+                  EngineCurrentLine.Text="Bloco atual: "+(video==null||held||string.IsNullOrWhiteSpace(_currentProjectedLyric)?"—":_currentProjectedLyric);
+                  EngineNextLine.Text=video==null||held?"Próxima: —":NextProjectionPreviewText.Text;
+              }
+          }
+          '@
+          Set-Content "$src/MainWindow.EngineStatusPanel.cs" $panelSource -Encoding utf8
+          Swap 'src/Lyravoxen.Desktop/MainWindow.LinkLyrics.cs' 'string.Equals(_savedLyricsReviewVideoId, _currentVideo.VideoId, StringComparison.Ordinal)' '(!string.IsNullOrWhiteSpace(_savedLyricsReviewVideoId) && string.Equals(_savedLyricsReviewVideoId, _currentVideo.VideoId, StringComparison.Ordinal))'
+          Swap 'src/Lyravoxen.Desktop/MainWindow.LinkLyrics.cs' 'string.Equals(_savedLyricsOptOutVideoId, _currentVideo.VideoId, StringComparison.Ordinal)' '(!string.IsNullOrWhiteSpace(_savedLyricsOptOutVideoId) && string.Equals(_savedLyricsOptOutVideoId, _currentVideo.VideoId, StringComparison.Ordinal))'
+          Swap 'src/Lyravoxen.Desktop/MainWindow.LinkLyrics.cs' 'string.Equals(_savedLyricsRestoredVideoId, _currentVideo.VideoId, StringComparison.Ordinal)' '(!string.IsNullOrWhiteSpace(_savedLyricsRestoredVideoId) && string.Equals(_savedLyricsRestoredVideoId, _currentVideo.VideoId, StringComparison.Ordinal))'
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml.cs' 'StatusText.Text = "Não foi possível decodificar o áudio: " + detail;' 'StatusText.Text = "Não foi possível decodificar o áudio: " + detail; AppLog.Error("MediaFailed: HRESULT=" + (e.ErrorException?.HResult.ToString("X8") ?? "unknown") + "; " + detail, e.ErrorException);'
+          Copy-Item candidate-tooling/src/Lyravoxen.Desktop/Models/OfflineLibraryMatcher.cs "$src/Models/" -Force
+          # Keep the official YouTube player; reject late clock messages after terminal playback.
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml.cs' '            if (type.GetString() != "time") return;' '            if (type.GetString() != "time" || _playbackEnded || _isLocalAudioPlaying || _pendingLocalSeek) return;'
+          # Async lookup must not apply after the player ended or ownership moved.
+          $old=@'
+                  if (requestToken != _linkCheckToken || !ReferenceEquals(_currentVideo, targetVideo) ||
+                      targetVideo.VideoId != videoId || SavedLyricsOptOutActiveForCurrentVideo || profile is null ||
+          '@
+          $new=@'
+                  if (_playbackEnded || _isLocalAudioPlaying || _pendingLocalSeek || requestToken != _linkCheckToken || !ReferenceEquals(_currentVideo, targetVideo) ||
+                      targetVideo.VideoId != videoId || SavedLyricsOptOutActiveForCurrentVideo || profile is null ||
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs' $old $new
+          $old=@'
+                              if (playerState == 1)
+                              {
+                                  if (_pendingOnlineResume)
+          '@
+          $new=@'
+                              if (playerState == 1)
+                              {
+                                  // Explicit playing state permits replay; late time samples do not.
+                                  if (!_isLocalAudioPlaying && !_pendingLocalSeek && _playerReady) _playbackEnded = false;
+                                  if (_pendingOnlineResume)
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml.cs' $old $new
+          $old=@'
+              private void OpenLocalProjection_Click(object sender, RoutedEventArgs e)
+              {
+          '@
+          $new=@'
+              private bool _resumeMusicProjectionAfterEnd;
+          
+              private void OpenLocalProjection_Click(object sender, RoutedEventArgs e)
+              {
+                  _resumeMusicProjectionAfterEnd = false;
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml.cs' $old $new
+          $old=@'
+              private async void ExitProjection_Click(object sender, RoutedEventArgs e)
+              {
+          '@
+          $new=@'
+              private async void ExitProjection_Click(object sender, RoutedEventArgs e)
+              {
+                  _resumeMusicProjectionAfterEnd = false;
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml.cs' $old $new
+          $old=@'
+              private void PublishLyric(string text)
+              {
+                  PublishProjectionOnly(text);
+          '@
+          $new=@'
+              private void PublishLyric(string text)
+              {
+                  if (_resumeMusicProjectionAfterEnd && !_playbackEnded && !CurrentRecordingLyricsHeld &&
+                      !string.IsNullOrWhiteSpace(text))
+                  {
+                      _resumeMusicProjectionAfterEnd = false;
+                      if (_projection is null || !_projection.IsVisible)
+                      {
+                          try
+                          {
+                              EnsureProjectionWindow(activate: false, initializeLyric: false);
+                              LocalProjectionToggleButton.Content = "Fechar projeção própria";
+                          }
+                          catch (Exception ex) { AppLog.Error("Não foi possível retomar a janela de projeção musical.", ex); }
+                      }
+                  }
+                  PublishProjectionOnly(text);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml.cs' $old $new
+          $old=@'
+                  _manualCueIndex = -1;
+                  _lastAutomaticCue = -1;
+                  PublishProjectionOnly("");
+                  StatusText.Text = status;
+                  OfflinePlaybackBar.Visibility = Visibility.Collapsed;
+                  _ = CloseHolyricsQuickPresentationAsync();
+          '@
+          $new=@'
+                  _manualCueIndex = -1;
+                  _lastAutomaticCue = -1;
+                  // End only the music output. The Bible may be using the same window.
+                  ClearHolyricsWordSlides();
+                  if (_projection is { IsVisible: true, IsBibleDisplaying: true })
+                  {
+                      _resumeMusicProjectionAfterEnd = false;
+                      _currentProjectedLyric = "";
+                  }
+                  else
+                  {
+                      var musicOutput = _projection is { IsVisible: true } ? _projection : null;
+                      PublishProjectionOnly("");
+                      if (musicOutput is not null)
+                      {
+                          try
+                          {
+                              musicOutput.Close();
+                              _resumeMusicProjectionAfterEnd = true;
+                              LocalProjectionToggleButton.Content = "Abrir projeção própria";
+                          }
+                          catch (Exception ex) { AppLog.Error("Falha ao fechar automaticamente a projeção musical.", ex); }
+                      }
+                  }
+                  if (ProjectionPreviewText is not null) ProjectionPreviewText.Text = "Música encerrada. Projeção musical inativa.";
+                  if (NextProjectionPreviewText is not null) NextProjectionPreviewText.Text = "Próxima: —";
+                  StatusText.Text = status;
+                  OfflinePlaybackBar.Visibility = Visibility.Collapsed;
+                  if (_holyricsEnabled && _holyrics.IsConfigured) _ = CloseHolyricsQuickPresentationAsync();
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml.cs' $old $new
+          # Prior palette/layout overlays modify the legacy button markup. Locate only its unique legacy automation ID.
+          $xaml="$src/MainWindow.xaml"
+          $markup=[IO.File]::ReadAllText((Join-Path $PWD $xaml))
+          $pattern='(?s)<Button\s+x:Name="GeminiLiveSyncButton"\s+AutomationProperties.AutomationId="GeminiLiveSyncButton".*?</Grid>\s*</Button>'
+          $matches=[regex]::Matches($markup,$pattern)
+          if($matches.Count -ne 1){throw "Legacy round IA control match count: $($matches.Count)"}
+          $markup=$markup.Remove($matches[0].Index,$matches[0].Length)
+          [IO.File]::WriteAllText((Join-Path $PWD $xaml),$markup)
+          Write-Host 'V180B old round control removed by unique automation ID'
+          $old=@'
+                  GeminiProgressText.Visibility = Visibility.Collapsed;
+                  // Queued means waiting, not processing.
+          '@
+          $new=@'
+                  GeminiProgressText.Visibility = Visibility.Visible;
+                  // Queued means waiting, not processing.
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs' $old $new
+          $old=@'
+                      if (CurrentRecordingLyricsHeld)
+                      {
+                          LinkLyricsStatusText.Text = UrlLyricsHintText.Text = RecordingLyricsHoldStore.ReviewMessage;
+                          return;
+                      }
+          
+                      if (_cues.Count > 0)
+          '@
+          $new=@'
+                      if (CurrentRecordingLyricsHeld)
+                      {
+                          LinkLyricsStatusText.Text = UrlLyricsHintText.Text = RecordingLyricsHoldStore.ReviewMessage;
+                          if (_aiPreparationMode == AiPreparationMode.Offline || targetVideo is null ||
+                              _lyricsEditorHasUnsavedChanges) return;
+                          var originalFingerprint = RecordingLyricsHoldStore.Fingerprint(targetVideo);
+                          LinkLyricsStatusText.Text = "Letra suspensa. Pesquisando alternativa para conferência…";
+                          var recovery = await LyricsPreviewService.SearchHeldRecoveryAsync(videoId, targetVideo);
+                          if (token != _linkCheckToken || !ReferenceEquals(_currentVideo, targetVideo) ||
+                              !CurrentRecordingLyricsHeld || _lyricsEditorHasUnsavedChanges ||
+                              RecordingLyricsHoldStore.Fingerprint(targetVideo) != originalFingerprint) return;
+                          if (recovery.Availability == LyricsAvailability.PlainOnly && !string.IsNullOrWhiteSpace(recovery.PlainText))
+                          {
+                              _currentCatalogLyrics = recovery;
+                              _currentCatalogLyricsVideoId = videoId;
+                              UseCatalogLyricsButton.Content = "Conferir letra alternativa (sem tempos)";
+                              UseCatalogLyricsButton.Visibility = Visibility.Visible;
+                              LinkLyricsStatusText.Text = UrlLyricsHintText.Text =
+                                  "Alternativa para revisão: " + recovery.FoundTrack + " — " + recovery.FoundArtist +
+                                  ". A projeção continua suspensa.";
+                          }
+                          else LinkLyricsStatusText.Text = UrlLyricsHintText.Text =
+                              RecordingLyricsHoldStore.ReviewMessage + " Nenhuma alternativa confirmada.";
+                          return;
+                      }
+          
+                      if (_cues.Count > 0)
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.LinkLyrics.cs' $old $new
+          # V186: reject previously rejected content BEFORE ranking, including LRC representations.
+          $old=@'
+                  var remaining = items.Where(item =>
+                  {
+                      string Str(string key) => item.TryGetProperty(key, out var e) && e.ValueKind == JsonValueKind.String ? e.GetString() ?? "" : "";
+                      var candidate = new LibraryVideo { VideoId = videoId, TrackName = Str("trackName"), Artist = Str("artistName"),
+                          FullLyrics = Str("plainLyrics") + "\n" + Str("syncedLyrics") };
+                      return !RecordingLyricsHoldStore.MatchesKnownRejectedComposition(candidate, videoId);
+                  }).ToList();
+          '@
+          $new=@'
+                  static string RejectedTextKey(string text) => Regex.Replace(text.Normalize(NormalizationForm.FormKC).ToLowerInvariant(), @"\s+", " ").Trim();
+                  var rejectedKey = RejectedTextKey(rejected.FullLyrics ?? "");
+                  var remaining = items.Where(item =>
+                  {
+                      if (item.ValueKind != JsonValueKind.Object) return false;
+                      string Str(string key) => item.TryGetProperty(key, out var e) && e.ValueKind == JsonValueKind.String ? e.GetString() ?? "" : "";
+                      var plain = Str("plainLyrics");
+                      var synced = Str("syncedLyrics");
+                      // A rejected text can be republished with another artist or LRC timestamps.
+                      // Exclude it before ranking, so it cannot hide a legitimate alternative.
+                      if (rejectedKey.Length > 0 &&
+                          (RejectedTextKey(plain) == rejectedKey ||
+                           RejectedTextKey(string.Join("\n", LrcTextLines(synced))) == rejectedKey))
+                          return false;
+                      var candidate = new LibraryVideo { VideoId = videoId, TrackName = Str("trackName"), Artist = Str("artistName"),
+                          FullLyrics = plain + "\n" + synced };
+                      return !RecordingLyricsHoldStore.MatchesKnownRejectedComposition(candidate, videoId);
+                  }).ToList();
+          '@
+          Swap 'src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs' $old $new
+          # V187: T1 partial catalogue recovery, without timing authority.
+          $old=@'
+                  var catalogue = items.ToList();
+          '@
+          $new=@'
+                  var catalogue = items.Where(item => item.ValueKind == JsonValueKind.Object).ToList();
+          '@
+          Swap 'src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs' $old $new
+          $old=@'
+                      var text = isSynced ? syncedText : (!string.IsNullOrWhiteSpace(plain) ? plain : "");
+                      if (string.IsNullOrWhiteSpace(text)) continue;
+                      var score = (exact ? 8 : 0) + (artistOk ? 3 : 0) + Math.Min(normalizedTrack.Length, 40) / 100d;
+          '@
+          $new=@'
+                      // A partial LRC may still contain useful text. Never infer timing from one cue.
+                      var text = isSynced ? syncedText : (!string.IsNullOrWhiteSpace(plain) ? plain :
+                          cues.Count == 1 ? cues[0].Text : "");
+                      if (string.IsNullOrWhiteSpace(text)) continue;
+                      var score = (exact ? 8 : 0) + (artistOk ? 3 : 0) + Math.Min(normalizedTrack.Length, 40) / 100d;
+          '@
+          Swap 'src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs' $old $new
+          # V208: use the already qualified V206 parser candidate, with explicit catalogue timing guard.
+          Copy-Item candidate-tooling/src/Lyravoxen.Desktop/Services/TrackTitleParser.cs "$src/Services/" -Force
+          $old=@'
+              public static ParsedTrack Parse(
+          '@
+          # The parser signature is a full line; patch exact unique prefix instead.
+          $parser="$src/Services/TrackTitleParser.cs"
+          $raw=[IO.File]::ReadAllText((Join-Path $PWD $parser)).Replace("`r`n","`n")
+          $anchor='    public static ParsedTrack Parse('
+          if($raw.Split([string[]]@($anchor),[StringSplitOptions]::None).Length -ne 2){throw 'Hymn method anchor missing'}
+          $new=@'
+              internal static (int Number, string Title)? TryParseHymn(string? raw)
+              {
+                  const string book = @"harpa(?:\s+crist[ãa])?";
+                  var text=raw ?? "";
+                  var patterns=new[] {
+                      @"^\s*"+book+@"\s*[-–—|:]?\s*(?:hino\s+)?(?<number>\d{1,3})\s*[-–—|:]\s*(?<title>.+)$",
+                      @"^\s*hino\s+(?<number>\d{1,3})\s+(?:da\s+)?"+book+@"\s*[-–—|:]\s*(?<title>.+)$",
+                      @"^\s*(?<title>.+?)\s*[-–—|:]\s*"+book+@"\s+(?<number>\d{1,3})\s*$",
+                      @"^\s*(?<number>\d{1,3})\s*[-–—|:]\s*(?<title>.+?)\s*[-–—|:]\s*"+book+@"\s*$",
+                      @"^\s*(?<title>.+?)\s*\(\s*"+book+@"\s+(?<number>\d{1,3})\s*\)\s*$"
+                  };
+                  // Clean only after recognizing the explicit hymnal marker; do not infer from a bare number.
+                  foreach(var pattern in patterns)
+                  {
+                      var m=Regex.Match(text,pattern,RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+                      if(!m.Success||!int.TryParse(m.Groups["number"].Value,out var n)||n<=0)continue;
+                      var title=LyricsPreviewService.CleanTitle(m.Groups["title"].Value);
+                      if(SplitParts(title).Count!=1||LyricsPreviewService.Normalize(title).Length<3)continue;
+                      if(Regex.IsMatch(title,@"\bharpa\s+(?:crist[ãa]|\d+)\b",RegexOptions.IgnoreCase))continue;
+                      return (n,title);
+                  }
+                  return null;
+              }
+          '@
+          $raw=$raw.Replace($anchor,$new+"`n"+$anchor)
+          $anchor='        var channelName = CleanChannel(channel);'
+          if($raw.Split([string[]]@($anchor),[StringSplitOptions]::None).Length -ne 2){throw 'Hymn parser entry missing'}
+          $raw=$raw.Replace($anchor,'        if (TryParseHymn(videoTitle) is {} hymn) return new ParsedTrack(hymn.Title, "", true);'+"`n"+$anchor)
+          [IO.File]::WriteAllText((Join-Path $PWD $parser),$raw)
+          $old=@'
+                  var cleaned = CleanTitle(title);
+                  var queries = new List<string>();
+          '@
+          $new=@'
+                  if (TrackTitleParser.TryParseHymn(title) is {} hymn)
+                      return new List<string> { hymn.Title, $"Harpa Cristã {hymn.Number} {hymn.Title}", $"Harpa {hymn.Number}" };
+                  var cleaned = CleanTitle(title);
+                  var queries = new List<string>();
+          '@
+          Swap "$src/Services/LyricsPreviewService.cs" $old $new
+          $old=@'
+                      if (parsedArtist.Length > 0) artistOk = normalizedArtist == parsedArtist;
+          '@
+          $new=@'
+                      if (parsedArtist.Length > 0) artistOk = normalizedArtist == parsedArtist;
+                      // A hymn book marker is not evidence of the recording's performer.
+                      if (TrackTitleParser.TryParseHymn(title) is not null) artistOk = false;
+          '@
+          Swap "$src/Services/LyricsPreviewService.cs" $old $new
+          # V199: in-process, opt-in WebView2 diagnostic; no debug port, no audio capture.
+          $old=@'
+                  try { System.Windows.Clipboard.SetText(url); StatusText.Text = "Link copiado: " + url; }
+                  catch (Exception ex) { StatusText.Text = "Não foi possível copiar o link: " + ex.Message; }
+          '@
+          $new=@'
+                  try { System.Windows.Clipboard.SetText(url); StatusText.Text = "Link copiado: " + url; }
+                  catch (Exception ex) { StatusText.Text = "Não foi possível copiar o link: " + ex.Message; }
+                  if (ActiveBrowserView is { } labBrowser) _ = ObserveNativeSearchClockAsync(labBrowser, url);
+          '@
+          Swap 'src/Lyravoxen.Desktop/MainWindow.xaml.cs' $old $new
+          @'
+          using System;
+          using System.IO;
+          using System.Threading.Tasks;
+          using System.Text.Json;
+          using System.Diagnostics;
+          using Microsoft.Web.WebView2.Wpf;
+          
+          namespace Lyravoxen;
+          public partial class MainWindow
+          {
+              private bool _nativeClockLabBusy;
+              private async Task ObserveNativeSearchClockAsync(WebView2 browser, string url)
+              {
+                  if (Environment.GetEnvironmentVariable("LYRAVOXEN_NATIVE_CLOCK_LAB") != "1" ||
+                      string.IsNullOrWhiteSpace(_youTubeLabDirectory) || _nativeClockLabBusy ||
+                      !Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != "https" ||
+                      (uri.Host != "www.youtube.com" && uri.Host != "youtube.com") || uri.AbsolutePath != "/watch") return;
+                  var id = YouTubeLink.TryGetVideoId(url);
+                  if (string.IsNullOrWhiteSpace(id)) return;
+                  _nativeClockLabBusy = true;
+                  try
+                  {
+                      Directory.CreateDirectory(_youTubeLabDirectory);
+                      var path = Path.Combine(_youTubeLabDirectory,"native-clock.jsonl");
+                      var watch = Stopwatch.StartNew();
+                      const string script = "(function(){const u=new URL(location.href),v=document.querySelector('video.html5-main-video')||document.querySelector('video');return {id:u.searchParams.get('v'),hasVideo:!!v,seconds:v&&Number.isFinite(v.currentTime)?v.currentTime:null,duration:v&&Number.isFinite(v.duration)?v.duration:null,paused:v?v.paused:null,ready:v?v.readyState:null,volume:v?v.volume:null,muted:v?v.muted:null,rate:v?v.playbackRate:null,ad:!!document.querySelector('.ad-showing')};})()";
+                      for (int i=0;i<12;i++)
+                      {
+                          if (!ReferenceEquals(browser, ActiveBrowserView) || browser.CoreWebView2 is null) break;
+                          var raw = await browser.CoreWebView2.ExecuteScriptAsync(script);
+                          using var doc = JsonDocument.Parse(raw);
+                          var sample=doc.RootElement;
+                          if (sample.ValueKind != JsonValueKind.Object) break;
+                          if (!sample.TryGetProperty("id",out var got) || got.ValueKind != JsonValueKind.String || got.GetString()!=id) break;
+                          File.AppendAllText(path,JsonSerializer.Serialize(new{expected=id,elapsedMs=watch.Elapsed.TotalMilliseconds,sample})+Environment.NewLine);
+                          await Task.Delay(800);
+                      }
+                  }
+                  catch(Exception ex)
+                  {
+                      try { File.AppendAllText(Path.Combine(_youTubeLabDirectory,"native-clock-errors.jsonl"),JsonSerializer.Serialize(new{type=ex.GetType().Name,hresult=ex.HResult})+Environment.NewLine); }catch{}
+                  }
+                  finally { _nativeClockLabBusy=false; }
+              }
+          }
+          '@ | Set-Content "$src/MainWindow.NativeClockLab.cs" -Encoding utf8
+          # V210: observe the actual existing, session/identity-checked Ao Vivo event path.
+          # No new playback requests, no change to projection timing, no capture.
+          $old=@'
+                      if (state != _lastPlayerState)
+          '@
+          $new=@'
+                      ObserveLiveClockShadow(seconds, state);
+                      if (state != _lastPlayerState)
+          '@
+          Swap "$src/MainWindow.xaml.cs" $old $new
+          $old=@'
+                      PublishCueBlock(cueIndex);
+                      ObserveYouTubeLab("projection", seconds, state);
+          '@
+          $new=@'
+                      PublishCueBlock(cueIndex);
+                      ObserveLiveClockProjectionShadow(seconds, cueIndex);
+                      ObserveYouTubeLab("projection", seconds, state);
+          '@
+          Swap "$src/MainWindow.xaml.cs" $old $new
+          @'
+          using System;
+          namespace Lyravoxen.Services;
+          // Experimental observation only. Position is never sent to the player or projection.
+          internal sealed class LiveClockShadow
+          {
+              internal sealed record Receipt(string Reason, bool Usable, double? Estimate, double? Rate, double? ResidualMs);
+              private string? _session,_id;
+              private double _time,_pos,_duration;
+              private int _state;
+              private bool _have;
+              private double? _rate;
+              internal Receipt Observe(string session,string id,bool ready,int state,double pos,double duration,double now)
+              {
+                  if(string.IsNullOrWhiteSpace(session)||string.IsNullOrWhiteSpace(id)||!ready||
+                      !double.IsFinite(pos)||!double.IsFinite(duration)||!double.IsFinite(now)||
+                      pos<0||duration<=0||pos>duration+.05||now<0||state is not (0 or 1 or 2 or 3 or 5 or -1))
+                  { _have=false;_rate=null;return new("invalid",false,null,null,null); }
+                  var fresh=!_have||_session!=session||_id!=id;
+                  if(!fresh&&now<=_time)return new("out_of_order",false,null,null,null);
+                  var dt=fresh?0:now-_time;
+                  var delta=fresh?0:pos-_pos;
+                  var stable=!fresh&&state==1&&_state==1&&dt<=1.5&&
+                      Math.Abs(duration-_duration)<=1&&delta>=0&&delta<=4*dt+.15;
+                  double? residual=stable&&_rate.HasValue?(pos-(_pos+_rate.Value*dt))*1000:null;
+                  var measured=stable&&dt>=.04?delta/dt:double.NaN;
+                  var plausible=double.IsFinite(measured)&&measured>=.25&&measured<=4;
+                  string reason=fresh?"new_session":state!=1?"not_playing":!stable?"discontinuity":!plausible?"no_rate_evidence":"observed";
+                  _session=session;_id=id;_time=now;_pos=pos;_duration=duration;_state=state;_have=true;
+                  _rate=plausible?measured:null;
+                  return new(reason,_rate.HasValue,_rate.HasValue?pos:null,_rate,residual);
+              }
+              internal double? Estimate(string session,string id,double now)
+              {
+                  if(!_have||_session!=session||_id!=id||_state!=1||!_rate.HasValue||
+                      !double.IsFinite(now)||now<_time||now-_time>.5)return null;
+                  return Math.Min(_duration,_pos+_rate.Value*(now-_time));
+              }
+          }
+          '@ | Set-Content "$src/Services/LiveClockShadow.cs" -Encoding utf8
+          @'
+          using System;
+          using System.IO;
+          using System.Diagnostics;
+          using System.Text.Json;
+          using System.Threading;
+          using System.Threading.Tasks;
+          using Lyravoxen.Services;
+          namespace Lyravoxen;
+          public partial class MainWindow
+          {
+              private readonly LiveClockShadow _liveClockShadow=new();
+              private readonly object _clockShadowWriteGate=new();
+              private readonly string? _clockShadowDir=Environment.GetEnvironmentVariable("LYRAVOXEN_CLOCK_SHADOW_DIR");
+              private readonly string _clockShadowRun=Guid.NewGuid().ToString("N");
+              private int _clockShadowCount;
+              private double _clockShadowLastWrite=-1;
+              private static double ClockShadowNow()=>Stopwatch.GetTimestamp()/(double)Stopwatch.Frequency;
+              private void WriteClockShadow(object row)
+              {
+                  if(string.IsNullOrWhiteSpace(_clockShadowDir)||!Path.IsPathFullyQualified(_clockShadowDir)||
+                     _clockShadowCount>=1800)return;
+                  int sequence=++_clockShadowCount;
+                  string path=Path.Combine(_clockShadowDir,"clock-"+_clockShadowRun+".jsonl");
+                  string line=JsonSerializer.Serialize(new{sequence,row})+Environment.NewLine;
+                  _=Task.Run(()=>{try{lock(_clockShadowWriteGate){Directory.CreateDirectory(_clockShadowDir);File.AppendAllText(path,line);}}catch{}});
+              }
+              private void ObserveLiveClockShadow(double seconds,int state)
+              {
+                  if(string.IsNullOrWhiteSpace(_clockShadowDir))return;
+                  try{
+                      if(_currentVideo is null||_currentVideo.IsOffline||_pendingOnlineResume||_isLocalAudioPlaying)return;
+                      var session=_playerSessionId;
+                      var id=YouTubeLink.TryGetVideoId(_currentVideo.Url)??_currentVideo.VideoId;
+                      if(string.IsNullOrWhiteSpace(session)||string.IsNullOrWhiteSpace(id))return;
+                      var now=ClockShadowNow();
+                      var receipt=_liveClockShadow.Observe(session,id,_playerReady,state,seconds,_playerDurationSeconds,now);
+                      if(now-_clockShadowLastWrite<.5)return;
+                      _clockShadowLastWrite=now;
+                      WriteClockShadow(new{kind="time",videoId=id,session,qpcSeconds=now,seconds,state,
+                          duration=double.IsFinite(_playerDurationSeconds)?(double?)_playerDurationSeconds:null,
+                          ready=_playerReady,receipt,shadowOnly=true});
+                  }catch{} // observation must never interrupt playback
+              }
+              private void ObserveLiveClockProjectionShadow(double seconds,int index)
+              {
+                  if(string.IsNullOrWhiteSpace(_clockShadowDir))return;
+                  try{
+                      if(_currentVideo is null||_currentVideo.IsOffline||_pendingOnlineResume||_isLocalAudioPlaying||
+                          index<0||index>=_cues.Count||string.IsNullOrWhiteSpace(_playerSessionId))return;
+                      var id=YouTubeLink.TryGetVideoId(_currentVideo.Url)??_currentVideo.VideoId;
+                      if(string.IsNullOrWhiteSpace(id))return;
+                      var now=ClockShadowNow();
+                      WriteClockShadow(new{kind="projection_dispatch",videoId=id,session=_playerSessionId,
+                          qpcSeconds=now,seconds,index,cueSeconds=_cues[index].Seconds,lead=ProjectionLeadSeconds,
+                          estimatedSeconds=_liveClockShadow.Estimate(_playerSessionId,id,now),
+                          shadowOnly=true,visualDisplayVerified=false});
+                  }catch{}
+              }
+          }
+          '@ | Set-Content "$src/MainWindow.LiveClockShadow.cs" -Encoding utf8
+          # V212: attach a separate, explicitly enabled tonal shadow to the existing reference path.
+          Copy-Item "$base/TonalShadowProcess.cs" "$src/Services/" -Force
+          Copy-Item "$base/CausalReplayProcess.cs" "$src/Services/" -Force
+          $old=@'
+                      var result=await AcousticPreparationWorker.RunAsync(python,script,lease.ManifestPath,Path.Combine(dir,"AcousticReview"),
+          '@
+          $new=@'
+                      if(Environment.GetEnvironmentVariable("LYRAVOXEN_TONAL_SHADOW")=="1")
+                      {
+                          StatusText.Text="Motor LYRAVOXEN: análise tonal complementar (somente diagnóstico).";
+                          var shadow=await TonalShadowProcess.RunAsync(AppContext.BaseDirectory,lease.ManifestPath,Path.Combine(dir,"AcousticShadow"),lease.Request.Binding,CancellationToken.None);
+                          if(!CanStage()||!SourceCurrent())return;
+                          StatusText.Text=shadow.Ready?$"Análise tonal: {shadow.Proposed}/{shadow.Total} propostas para conferência.": "Análise tonal indisponível; mantendo o motor anterior.";
+                          if(Environment.GetEnvironmentVariable("LYRAVOXEN_CAUSAL_REPLAY")=="1")
+                          {
+                              var causal=await CausalReplayProcess.RunAsync(AppContext.BaseDirectory,lease.ManifestPath,lease.Request.Binding,CancellationToken.None);
+                              if(!CanStage()||!SourceCurrent())return;
+                              StatusText.Text=causal.Ready?$"Diagnóstico causal: {causal.Proposed}/{causal.Frames} quadros.": "Diagnóstico causal indisponível; motor anterior preservado.";
+                          }
+                      }
+                      var result=await AcousticPreparationWorker.RunAsync(python,script,lease.ManifestPath,Path.Combine(dir,"AcousticReview"),
+          '@
+          Swap "$src/MainWindow.AcousticReference.cs" $old $new
+          # Transform the final composed XAML structurally instead of matching old theme markup.
+          $xaml="$src/MainWindow.xaml"
+          [xml]$doc=Get-Content $xaml -Raw
+          $ns=New-Object System.Xml.XmlNamespaceManager($doc.NameTable)
+          $ns.AddNamespace('p','http://schemas.microsoft.com/winfx/2006/xaml/presentation')
+          $ns.AddNamespace('x','http://schemas.microsoft.com/winfx/2006/xaml')
+          function Named([string]$name){$nodes=$doc.SelectNodes("//*[@x:Name='$name']",$ns);if($nodes.Count -ne 1){throw "Expected one named element: $name"};return $nodes[0]}
+          function Elem([string]$tag){return $doc.CreateElement($tag,'http://schemas.microsoft.com/winfx/2006/xaml/presentation')}
+          function Attr($node,[string]$key,[string]$value){$node.SetAttribute($key,$value)}
+          function Child($parent,$node){[void]$parent.AppendChild($node)}
+          function Rows($grid,[string[]]$heights){$d=Elem 'Grid.RowDefinitions';foreach($h in $heights){$row=Elem 'RowDefinition';Attr $row 'Height' $h;Child $d $row};[void]$grid.PrependChild($d)}
+          function BorderPanel([string]$row,[string]$col){$b=Elem 'Border';Attr $b 'Grid.Row' $row;Attr $b 'Grid.Column' $col;Attr $b 'Background' '{DynamicResource Panel}';Attr $b 'CornerRadius' '9';Attr $b 'Padding' '6';Attr $b 'Margin' '3';return $b}
+          $player=Named 'YoutubePlayer'
+          $playerGrid=$player.ParentNode
+          $playerBorder=$playerGrid.ParentNode
+          $liveGrid=$playerBorder.ParentNode
+          $tabs=Named 'SyncTabs'
+          $oldRight=$tabs.ParentNode
+          if($liveGrid.LocalName -ne 'Grid' -or $oldRight.ParentNode -ne $liveGrid){throw 'Unexpected live layout hierarchy'}
+          $preview=Named 'ProjectionPreviewText'
+          $previewBorder=$preview.ParentNode.ParentNode
+          $previewGrid=$previewBorder.ParentNode
+          $next=Named 'NextProjectionPreviewText'
+          $motor=(Named 'EngineLoadState').ParentNode.ParentNode
+          if($motor.LocalName -ne 'Border' -or $previewGrid.LocalName -ne 'Grid'){throw 'Unexpected panel hierarchy'}
+          $syncTab=$tabs.SelectSingleNode('p:TabItem[1]',$ns)
+          $syncContent=$syncTab.SelectSingleNode('p:Grid',$ns)
+          $metadata=$syncContent.SelectSingleNode('p:ScrollViewer',$ns)
+          if(!$metadata){throw 'Metadata controls absent'}
+          # Keep original player, original metadata controls and all manual tabs; relocate existing preview and motor.
+          $cols=$liveGrid.SelectSingleNode('p:Grid.ColumnDefinitions',$ns)
+          $cols.ChildNodes[0].SetAttribute('Width','1.12*')
+          $cols.ChildNodes[1].SetAttribute('Width','1*')
+          Rows $liveGrid @('1.22*','1*')
+          Attr $playerBorder 'Grid.Row' '0';Attr $playerBorder 'Margin' '3';Attr $playerBorder 'Padding' '6'
+          Attr $player 'MinHeight' '130'
+          Attr $oldRight 'Grid.Row' '1';Attr $oldRight 'MinHeight' '0';Attr $oldRight 'Margin' '3';Attr $oldRight 'Padding' '4'
+          Attr $tabs 'MinHeight' '0'
+          $upper=BorderPanel '0' '1'
+          $upperGrid=Elem 'Grid';Rows $upperGrid @('Auto','*','Auto')
+          $heading=Elem 'TextBlock';Attr $heading 'Text' 'PRÉVIA DA PROJEÇÃO';Attr $heading 'FontSize' '12';Attr $heading 'FontWeight' 'Bold';Attr $heading 'Foreground' '{DynamicResource Accent}';Attr $heading 'Margin' '4,2,4,4'
+          Child $upperGrid $heading
+          Attr $previewBorder 'Grid.Row' '1';Attr $previewBorder 'MinHeight' '0';Attr $previewBorder 'Padding' '8';Child $upperGrid $previewBorder
+          Attr $next 'Grid.Row' '2';Attr $next 'Margin' '0,3,0,0';Child $upperGrid $next
+          Child $upper $upperGrid;Child $liveGrid $upper
+          # Motor tab keeps status accessible; metadata gets its own tab, not deletion.
+          [void]$syncTab.RemoveChild($syncContent)
+          $motorScroll=Elem 'ScrollViewer';Attr $motorScroll 'VerticalScrollBarVisibility' 'Auto';Attr $motorScroll 'HorizontalScrollBarVisibility' 'Disabled';Child $motorScroll $motor;Child $syncTab $motorScroll
+          Attr $syncTab 'Header' 'Motor'
+          $metadataTab=Elem 'TabItem';Attr $metadataTab 'Header' 'Letra e ajustes';Attr $metadata 'Grid.Column' '0';Attr $metadata 'Margin' '2';Child $metadataTab $metadata;[void]$tabs.InsertAfter($metadataTab,$syncTab)
+          $queue=BorderPanel '1' '0'
+          $liveQueueHostNode=$doc.CreateElement('lq','LiveQueueHostControl','clr-namespace:Lyravoxen');$liveQueueHostNode.SetAttribute('Name','http://schemas.microsoft.com/winfx/2006/xaml','LiveQueueHost');Attr $liveQueueHostNode 'AutomationProperties.AutomationId' 'LiveQueueHost';Attr $liveQueueHostNode 'AutomationProperties.Name' 'Fila e histórico';Attr $liveQueueHostNode 'HorizontalContentAlignment' 'Stretch';Attr $liveQueueHostNode 'VerticalContentAlignment' 'Stretch'
+          Child $queue $liveQueueHostNode;Child $liveGrid $queue
+          # The queue button is retained as a shortcut to the original popup; the embedded queue uses the same actions.
+          $doc.Save((Join-Path $PWD $xaml))
+          Write-Host 'V182 aligned player/preview and queue/motor via structural relocation'
+          @'
+          using System.Windows;
+          using System.Windows.Automation;
+          using System.Windows.Controls;
+          using System.Windows.Controls.Primitives;
+          using System.Windows.Input;
+          using System.Windows.Media;
+          using System.Windows.Threading;
+          using Lyravoxen.Services;
+          using WpfButton = System.Windows.Controls.Button;
+          using WpfPoint = System.Windows.Point;
+          
+          namespace Lyravoxen;
+          
+          // A bare WPF ContentControl does not expose its own UI Automation peer.
+          // Keep its inherited template and layout; expose the actual queue host as a group.
+          public sealed class LiveQueueHostControl : System.Windows.Controls.ContentControl
+          {
+              protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer()
+                  => new LiveQueueHostPeer(this);
+              private sealed class LiveQueueHostPeer : System.Windows.Automation.Peers.FrameworkElementAutomationPeer
+              {
+                  internal LiveQueueHostPeer(LiveQueueHostControl owner) : base(owner) { }
+                  protected override string GetClassNameCore() => nameof(LiveQueueHostControl);
+                  protected override System.Windows.Automation.Peers.AutomationControlType GetAutomationControlTypeCore()
+                      => System.Windows.Automation.Peers.AutomationControlType.Group;
+                  protected override bool IsControlElementCore() => true;
+                  protected override bool IsContentElementCore() => true;
+              }
+          }
+
+          public partial class MainWindow
+          {
+              private const string NextQueueDragFormat = "Lyravoxen.NextQueue.VideoId";
+              private Popup? _nextQueuePopup;
+              private bool _nextQueueRefreshScheduled;
+              private bool _nextQueueDragging;
+              private string? OnlineQueueHeadId => _nextOfflineVideo is null ? YouTubeLink.TryGetVideoId(_nextVideoUrl) : null;
+          
+              private void ToggleNextQueuePopup()
+              {
+                  if (_nextQueuePopup is { IsOpen: true } open)
+                  {
+                      open.IsOpen = false;
+                      return;
+                  }
+                  var popup = new Popup
+                  {
+                      PlacementTarget = NextQueueButton,
+                      Placement = PlacementMode.Bottom,
+                      AllowsTransparency = true,
+                      StaysOpen = false,
+                      PopupAnimation = PopupAnimation.Fade
+                  };
+                  _nextQueuePopup = popup;
+                  popup.Closed += (_, _) =>
+                  {
+                      if (ReferenceEquals(_nextQueuePopup, popup)) _nextQueuePopup = null;
+                  };
+                  popup.Child = BuildNextQueuePanel();
+                  popup.IsOpen = true;
+              }
+          
+              private void ScheduleOpenNextQueueRefresh()
+              {
+                  if (_nextQueueRefreshScheduled || _nextQueueDragging) return;
+                  _nextQueueRefreshScheduled = true;
+                  Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+                  {
+                      _nextQueueRefreshScheduled = false;
+                      RefreshEmbeddedQueue();
+                      if (_nextQueuePopup is { IsOpen: true } popup && !_nextQueueDragging)
+                          popup.Child = BuildNextQueuePanel();
+                  }));
+              }
+          
+              private FrameworkElement BuildNextQueuePanel(bool embedded = false)
+              {
+                  var surface = new Border
+                  {
+                      Width = embedded ? double.NaN : 390, Padding = new Thickness(embedded ? 4 : 12), CornerRadius = new CornerRadius(14),
+                      BorderThickness = new Thickness(1)
+                  };
+                  surface.SetResourceReference(Border.BackgroundProperty, "Panel");
+                  surface.SetResourceReference(Border.BorderBrushProperty, "Brush_267DA8");
+                  var stack = new StackPanel();
+                  surface.Child = stack;
+                  surface.PreviewKeyDown += (_, e) =>
+                  {
+                      if (e.Key == Key.Escape && _nextQueuePopup is { } p) { p.IsOpen = false; e.Handled = true; }
+                  };
+                  var header = new DockPanel { Margin = new Thickness(2, 1, 2, 8) };
+                  var count = QueueText((_queue.Count + (HasPreparedNext ? 1 : 0)) + "/" + (NextQueueCapacity + 1), 11, true);
+                  DockPanel.SetDock(count, Dock.Right);
+                  header.Children.Add(count);
+                  header.Children.Add(QueueText("Próximas músicas", 15, false, true));
+                  stack.Children.Add(header);
+                  var rows = new StackPanel();
+                  var scroll = new ScrollViewer { MaxHeight = embedded ? 180 : 390, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                      HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = rows };
+                  stack.Children.Add(scroll);
+                  var head = OnlineQueueHeadId;
+                  if (HasPreparedNext)
+                  {
+                      var title = CurrentQueueHeadLabel();
+                      rows.Children.Add(BuildNextQueueRow(head, title, 0, true));
+                  }
+                  foreach (var (entry, i) in _queue.Select((entry, i) => (entry, i)).ToArray())
+                      rows.Children.Add(BuildNextQueueRow(entry.VideoId, QueueLabel(entry), i + (HasPreparedNext ? 1 : 0), false));
+                  if (!HasPreparedNext && _queue.Count == 0)
+                      rows.Children.Add(QueueText("Nenhuma música preparada. Adicione um link ou pedido.", 12, true));
+                  stack.Children.Add(new Separator { Margin = new Thickness(0, 8, 0, 5) });
+                  stack.Children.Add(QueueAction("＋ Adicionar link à fila", "Adicionar link à fila", () =>
+                  {
+                      var id = YouTubeLink.TryGetVideoId(YoutubeUrlBox.Text);
+                      StatusText.Text = id is null ? "Cole um link válido do YouTube no campo Música." : EnqueueNextOnline(id, "").Message;
+                      ScheduleOpenNextQueueRefresh();
+                  }, true, false));
+                  stack.Children.Add(QueueAction("↶ Recuperar última música retirada", "Recuperar última música retirada", () =>
+                  {
+                      StatusText.Text = RecoverNextForRemote();
+                      ScheduleOpenNextQueueRefresh();
+                  }, _queueRecovery.Any(x => !IsQueuedVideo(x.VideoId)), false));
+                  return surface;
+              }
+          
+              private static TextBlock QueueText(string text, double size, bool muted, bool bold = false)
+              {
+                  var block = new TextBlock { Text = text, FontSize = size, VerticalAlignment = VerticalAlignment.Center,
+                      TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal };
+                  block.SetResourceReference(TextBlock.ForegroundProperty, muted ? "TextMuted" : "Brush_F2F6F8");
+                  return block;
+              }
+          
+              private WpfButton QueueAction(string glyph, string label, Action action, bool enabled, bool compact = true)
+              {
+                  var button = new WpfButton
+                  {
+                      Content = glyph, ToolTip = label, IsEnabled = enabled, FontSize = compact ? 13 : 12,
+                      Padding = new Thickness(4, 2, 4, 2), Margin = new Thickness(1), MinHeight = 29,
+                      HorizontalAlignment = compact ? System.Windows.HorizontalAlignment.Center : System.Windows.HorizontalAlignment.Stretch
+                  };
+                  if (compact) button.Width = 29;
+                  if (TryFindResource(typeof(WpfButton)) is Style style) button.Style = style;
+                  AutomationProperties.SetName(button, label);
+                  button.Click += (_, _) => action();
+                  return button;
+              }
+          
+              private FrameworkElement BuildNextQueueRow(string? id, string title, int index, bool first)
+              {
+                  var border = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(4),
+                      Margin = new Thickness(0, 2, 0, 2), BorderThickness = new Thickness(0, 0, 0, 1) };
+                  border.SetResourceReference(Border.BorderBrushProperty, "Brush_245B88");
+                  if (first) border.SetResourceReference(Border.BackgroundProperty, "Brush_123A66");
+                  var grid = new Grid();
+                  border.Child = grid;
+                  foreach (var width in new[] { 22d, 25d }) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(width) });
+                  grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                  grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                  var grip = QueueText("⠿", 17, true);
+                  grip.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
+                  grip.ToolTip = "Arrastar para reorganizar";
+                  grid.Children.Add(grip);
+                  if (id is not null && (!first || !NextSelectionBusy)) WireNextQueueDrag(grip, border, id);
+                  else grip.Opacity = 0.35;
+                  var number = QueueText((index + 1).ToString("00"), 12, true, true);
+                  Grid.SetColumn(number, 1); grid.Children.Add(number);
+                  var info = new StackPanel { Margin = new Thickness(1, 2, 4, 2), VerticalAlignment = VerticalAlignment.Center };
+                  var name = QueueText(title, 12, false, true); name.ToolTip = title;
+                  info.Children.Add(name);
+                  var duration = QueueDurationLabel(id);
+                  info.Children.Add(QueueText((first ? "Próxima a tocar" : "Na fila") + " · " + duration, 10, true));
+                  Grid.SetColumn(info, 2); grid.Children.Add(info);
+                  var actions = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                  var total = _queue.Count + (HasPreparedNext ? 1 : 0);
+                  actions.Children.Add(QueueAction("▶", "Tocar " + title, () => PlayQueuedNow(id, first), !NextSelectionBusy && (first || _nextOfflineVideo is null)));
+                  actions.Children.Add(QueueAction("↑", "Subir " + title, () => MoveNextQueueByDirection(id, -1), id is not null && index > 0 && !(index == 1 && (_nextOfflineVideo is not null || NextSelectionBusy))));
+                  actions.Children.Add(QueueAction("↓", "Descer " + title, () => MoveNextQueueByDirection(id, 1), id is not null && index < total - 1 && !(first && NextSelectionBusy)));
+                  actions.Children.Add(QueueAction("×", "Retirar " + title, () =>
+                  {
+                      if (id is not null && !first) StatusText.Text = QueueRemoveForRemote(id);
+                      ScheduleOpenNextQueueRefresh();
+                  }, !first && id is not null));
+                  Grid.SetColumn(actions, 3); grid.Children.Add(actions);
+                  return border;
+              }
+          
+              private void WireNextQueueDrag(TextBlock grip, Border target, string id)
+              {
+                  WpfPoint origin = default;
+                  grip.Cursor = System.Windows.Input.Cursors.SizeAll;
+                  grip.PreviewMouseLeftButtonDown += (_, e) => origin = e.GetPosition(grip);
+                  grip.PreviewMouseMove += (_, e) =>
+                  {
+                      if (e.LeftButton != MouseButtonState.Pressed || _nextQueueDragging) return;
+                      var now = e.GetPosition(grip);
+                      if (Math.Abs(now.X - origin.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                          Math.Abs(now.Y - origin.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+                      var popup = _nextQueuePopup;
+                      if (popup is not { IsOpen: true } && !LiveQueueHost.IsVisible) return;
+                      _nextQueueDragging = true;
+                      if (popup is not null) popup.StaysOpen = true;
+                      try
+                      {
+                          var data = new System.Windows.DataObject(NextQueueDragFormat, id);
+                          System.Windows.DragDrop.DoDragDrop(grip, data, System.Windows.DragDropEffects.Move);
+                      }
+                      finally
+                      {
+                          _nextQueueDragging = false;
+                          if (popup is not null && ReferenceEquals(_nextQueuePopup, popup) && popup.IsOpen) popup.StaysOpen = false;
+                          ScheduleOpenNextQueueRefresh();
+                      }
+                  };
+                  target.AllowDrop = true;
+                  target.DragOver += (_, e) =>
+                  {
+                      e.Effects = e.Data.GetDataPresent(NextQueueDragFormat) ? System.Windows.DragDropEffects.Move : System.Windows.DragDropEffects.None;
+                      e.Handled = true;
+                  };
+                  target.Drop += (_, e) =>
+                  {
+                      if (e.Data.GetData(NextQueueDragFormat) is string source)
+                          StatusText.Text = MoveNextQueueItem(source, id);
+                      e.Handled = true;
+                  };
+              }
+          
+              private void MoveNextQueueByDirection(string? id, int direction)
+              {
+                  if (id is null) return;
+                  var ordered = new List<string>();
+                  if (HasPreparedNext) ordered.Add(OnlineQueueHeadId ?? "");
+                  ordered.AddRange(_queue.Select(x => x.VideoId));
+                  var index = ordered.IndexOf(id);
+                  var to = index + direction;
+                  if (index >= 0 && to >= 0 && to < ordered.Count && ordered[to].Length > 0)
+                      StatusText.Text = MoveNextQueueItem(id, ordered[to]);
+                  ScheduleOpenNextQueueRefresh();
+              }
+          
+              private string MoveNextQueueItem(string source, string target)
+              {
+                  if (source == target) return "Ordem mantida.";
+                  var head = OnlineQueueHeadId;
+                  var from = _queue.FindIndex(x => x.VideoId == source);
+                  var to = _queue.FindIndex(x => x.VideoId == target);
+                  if (head == source || head == target)
+                  {
+                      if (NextSelectionBusy || _nextOfflineVideo is not null) return "A primeira música está protegida.";
+                      if (head == target && from >= 0)
+                      {
+                          var item = _queue[from];
+                          return PrepareNextForRemote(item.VideoId, item.Label, replace: true).Message;
+                      }
+                      if (head == source && to >= 0)
+                      {
+                          var item = _queue[0];
+                          return PrepareNextForRemote(item.VideoId, item.Label, replace: true, previousPosition: to).Message;
+                      }
+                      return "A fila mudou; tente novamente.";
+                  }
+                  if (from < 0 || to < 0) return "A fila mudou; tente novamente.";
+                  var moving = _queue[from];
+                  _queue.RemoveAt(from);
+                  _queue.Insert(to, moving);
+                  if (SaveNextVideoPreference()) return "Ordem atualizada.";
+                  _queue.RemoveAt(to);
+                  _queue.Insert(from, moving);
+                  ScheduleOpenNextQueueRefresh();
+                  return "Não foi possível salvar a ordem; a fila foi preservada.";
+              }
+          
+              private void PlayQueuedNow(string? id, bool first)
+              {
+                  if (NextSelectionBusy) return;
+                  if (!first)
+                  {
+                      if (_nextOfflineVideo is not null || id is null) return;
+                      var index = _queue.FindIndex(x => x.VideoId == id);
+                      if (index < 0) return;
+                      var entry = _queue[index];
+                      var prepared = PrepareNextForRemote(entry.VideoId, entry.Label, replace: true);
+                      if (!prepared.Ok) { StatusText.Text = prepared.Message; return; }
+                  }
+                  else if (!HasPreparedNext || (id is not null && id != OnlineQueueHeadId)) return;
+                  if (_nextQueuePopup is { } popup) popup.IsOpen = false;
+                  PlayNextPrepared_Click(this, new RoutedEventArgs());
+              }
+              private string CurrentQueueHeadLabel()
+              {
+                  var head = OnlineQueueHeadId;
+                  return _nextOfflineVideo is { } offline ? LibraryLabel(offline) :
+                      head is not null ? QueueLabel((head, _nextHint is { } hint && hint.VideoId == head ? hint.Label : "")) : "Próxima música";
+              }
+              private static string FormatQueueDuration(double? seconds)
+              {
+                  if (seconds is not double value || !double.IsFinite(value) || value <= 0 || value >= 86400) return "—:—";
+                  var duration = TimeSpan.FromSeconds(Math.Floor(value));
+                  return duration.TotalHours >= 1 ? duration.ToString(@"h\:mm\:ss") : duration.ToString(@"mm\:ss");
+              }
+              private string QueueDurationLabel(string? id) =>
+                  FormatQueueDuration(id is not null && _liveObservedDurations.TryGetValue(id, out var seconds) ? seconds : null);
+              // Only a session- and identity-checked YouTube time event may populate this cache.
+              private static bool RememberObservedQueueDuration(Dictionary<string,double> observations, string? currentId,
+                  string? reportedId, double seconds, bool localPlaying, bool resumeProbe)
+              {
+                  if (localPlaying || resumeProbe || string.IsNullOrWhiteSpace(currentId) ||
+                      !string.Equals(currentId, reportedId, StringComparison.Ordinal) ||
+                      !double.IsFinite(seconds) || seconds <= 0 || seconds >= 86400) return false;
+                  observations[currentId] = seconds;
+                  return true;
+              }
+              private readonly Dictionary<string,double> _liveObservedDurations = new(StringComparer.Ordinal);
+              private string _embeddedQueueSignature = "";
+              private bool _embeddedHistoryMode;
+              private void RefreshEmbeddedQueue()
+              {
+                  if (LiveQueueHost is null || !LiveQueueHost.IsVisible || _nextQueueDragging) return;
+                  var signature = string.Join("|", _queue.Select(x => x.VideoId + ":" + QueueLabel(x))) +
+                      "|" + OnlineQueueHeadId + "|" + (HasPreparedNext ? CurrentQueueHeadLabel() : "") +
+                      "|" + HasPreparedNext + "|" + NextSelectionBusy + "|" + _queueRecovery.Count + ":" + _queueRecovery.Any(x => !IsQueuedVideo(x.VideoId)) + "|" +
+                      string.Join("|", _history.Take(20).Select(x => x.VideoId + ":" + x.Title + ":" + x.LastUsed.Ticks)) +
+                      "|" + string.Join("|", _liveObservedDurations.OrderBy(x => x.Key).Select(x => x.Key + ":" + x.Value)) +
+                      "|" + _embeddedHistoryMode;
+                  if (signature == _embeddedQueueSignature && LiveQueueHost.Content is not null) return;
+                  _embeddedQueueSignature = signature;
+                  var dock = new DockPanel();
+                  var header = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
+                  header.Children.Add(QueueAction("Fila", "Mostrar próximas músicas", () => { _embeddedHistoryMode = false; RefreshEmbeddedQueue(); }, !_embeddedHistoryMode ? false : true, false));
+                  header.Children.Add(QueueAction("Histórico", "Mostrar histórico", () => { _embeddedHistoryMode = true; RefreshEmbeddedQueue(); }, !_embeddedHistoryMode, false));
+                  DockPanel.SetDock(header,Dock.Top);dock.Children.Add(header);
+                  if (!_embeddedHistoryMode)
+                      dock.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = BuildNextQueuePanel(true) });
+                  else
+                  {
+                      var rows = new StackPanel();
+                      int i=0;
+                      foreach(var entry in _history.Take(20))
+                      {
+                          var row = new DockPanel { Margin = new Thickness(2) };
+                          var id = entry.VideoId;
+                          var duration = QueueDurationLabel(id);
+                          var recover = QueueAction("＋", "Preparar novamente " + entry.Title, () => { StatusText.Text = EnqueueNextOnline(id,entry.Title).Message; RefreshEmbeddedQueue(); },true);
+                          DockPanel.SetDock(recover,Dock.Right);row.Children.Add(recover);
+                          var label = QueueText((++i) + ". " + entry.Title + " · " + duration,12,false);label.ToolTip=entry.Title;row.Children.Add(label);rows.Children.Add(row);
+                      }
+                      if(i==0)rows.Children.Add(QueueText("Nenhuma música no histórico.",12,true));
+                      dock.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = rows });
+                  }
+                  LiveQueueHost.Content = dock;
+              }
+          
+          }
+          
+          '@ | Set-Content "$src/MainWindow.NextQueuePopup.cs" -Encoding utf8
+          ./tools/New-AppIcon.ps1
+          ./tools/New-Splash.ps1
+          # Apply the audited Live219 input hooks to the composed V219 application, not the old base.
+          # The bridge is opt-in, requires explicit authorized source and never changes cues.
+          python audited-live219/tools/Live219/install.py .
+          if($LASTEXITCODE -ne 0){throw 'Audited Live219 patch did not apply uniquely'}
+          $tap="$src/LiveTap.cs"
+          $raw=[IO.File]::ReadAllText((Join-Path $PWD $tap)).Replace("`r`n","`n")
+          $old='                }'+"`n"+'                Log(JsonSerializer.Serialize(new{received=Now,result=d}));'
+          $new='                    if(!d.TryGetProperty("projectionAuthority",out var authority)||authority.ValueKind!=JsonValueKind.False)return;'+"`n"+'                    Log(JsonSerializer.Serialize(new{received=Now,result=d}));'+"`n"+'                }'
+          if($raw.Split([string[]]@($old),[StringSplitOptions]::None).Length -ne 2){throw 'LiveTap authority anchor'}
+          [IO.File]::WriteAllText((Join-Path $PWD $tap),$raw.Replace($old,$new))
+          # V227: independent candidate lookup only; do not alter player, projection or valid cues.
+          Copy-Item "$base/KnownReferenceRecovery.cs" "$src/Services/"
+          Copy-Item "$base/MainWindow.KnownReferenceRecovery.cs" "$src/"
+          $old=@'
+                          var recovery = await LyricsPreviewService.SearchHeldRecoveryAsync(videoId, targetVideo);
+          '@
+          $new=@'
+                          var recovery = await LyricsPreviewService.SearchHeldRecoveryAsync(videoId, targetVideo);
+                          if (token != _linkCheckToken || !ReferenceEquals(_currentVideo, targetVideo) ||
+                              !CurrentRecordingLyricsHeld || _lyricsEditorHasUnsavedChanges ||
+                              RecordingLyricsHoldStore.Fingerprint(targetVideo) != originalFingerprint) return;
+                          if (KnownReferenceRecovery.For(videoId) is not null)
+                              recovery = await RecoverKnownReferenceAsync(videoId, targetVideo, recovery)
+                                  ?? new LyricsPreview { Availability = LyricsAvailability.NotFound };
+          '@
+          Swap "$src/MainWindow.LinkLyrics.cs" $old $new
+          $old=@'
+                      if ((preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.Library) &&
+                          !string.IsNullOrWhiteSpace(preview.PlainText))
+          '@
+          $new=@'
+                      if (targetVideo is not null && KnownReferenceRecovery.For(videoId) is not null &&
+                          !LyricsPreviewService.IsSafeAutomaticMatch(preview, videoId) &&
+                          !_lyricsEditorHasUnsavedChanges && _cues.Count == 0 &&
+                          string.IsNullOrWhiteSpace(targetVideo.FullLyrics))
+                      {
+                          var beforeRecovery = RecordingLyricsHoldStore.Fingerprint(targetVideo);
+                          preview = await RecoverKnownReferenceAsync(videoId, targetVideo, preview)
+                              ?? new LyricsPreview { Availability = LyricsAvailability.NotFound };
+                          if (token != _linkCheckToken || !ReferenceEquals(_currentVideo, targetVideo) ||
+                              _lyricsEditorHasUnsavedChanges || _cues.Count != 0 || CurrentRecordingLyricsHeld ||
+                              RecordingLyricsHoldStore.Fingerprint(targetVideo) != beforeRecovery) return;
+                      }
+
+                      if ((preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.Library) &&
+                          !string.IsNullOrWhiteSpace(preview.PlainText))
+          '@
+          Swap "$src/MainWindow.LinkLyrics.cs" $old $new
+          # V230: keep the qualified simple completion route; fallback to the V229 combined draft.
+          Copy-Item "$base/CombinedExactTimelineRepair.cs" "$src/Services/"
+          $repair="$src/Services/SavedTimelineSelectiveRepair.cs"
+          $old=@'
+              internal static bool TryBuildExactValidatedInitialTimeline(LibraryVideo video, SyncProfile profile,
+          '@
+          $new=@'
+              internal static bool TryBuildCoverageOrCombinedCandidate(LibraryVideo video, SyncProfile profile,
+                  double measuredDurationSeconds, out IReadOnlyList<LyricCue> completed)
+              {
+                  if (TryBuildExactValidatedMissingTimingCandidate(video, profile, measuredDurationSeconds, out completed))
+                      return true;
+                  var mixed = CombinedExactTimelineRepair.Plan(video, profile, measuredDurationSeconds);
+                  completed = mixed?.Cues ?? Array.Empty<LyricCue>();
+                  return mixed is not null;
+              }
+
+              internal static bool TryBuildExactValidatedInitialTimeline(LibraryVideo video, SyncProfile profile,
+          '@
+          Swap $repair $old $new
+          $old='SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(original, profile,'
+          $new='SavedTimelineSelectiveRepair.TryBuildCoverageOrCombinedCandidate(original, profile,'
+          Swap $repair $old $new
+          $old='SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(current, profile,'
+          $new='SavedTimelineSelectiveRepair.TryBuildCoverageOrCombinedCandidate(current, profile,'
+          Swap $repair $old $new
+          $audit="$src/MainWindow.SavedTimelineAudit.cs"
+          Swap $audit 'SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(video, profile,' 'SavedTimelineSelectiveRepair.TryBuildCoverageOrCombinedCandidate(video, profile,'
+          Swap $audit 'frase(s) faltante(s) preservada(s) para conferência pela referência exata' 'frase(s) faltante(s) recuperada(s) e tempos divergentes avaliados pela referência exata'
+          Swap $audit 'frases faltantes propostas. Confira a sequência completa, com os tempos originais preservados.' 'frases faltantes propostas. Confira a sequência completa e os tempos marcados para revisão.'
+          Swap $audit 'frases faltantes propostas em rascunho. Confira tempos e ocorrências;' 'frases faltantes e eventuais correções propostas em rascunho. Confira tempos e ocorrências;'
+          # V235: new review entry only, no change to player, audio, clock or lead.
+          foreach($file in @('StructuralReviewProcess.cs','StructuralEditorDraftAdapter.cs','StructuralEvidencePreparation.cs')){
+            Copy-Item "$base/$file" "$src/Services/" -Force
+          }
+          Copy-Item "$base/MainWindow.StructuralTiming.cs" "$src/" -Force
+          # The V180/V182 layout rebuild replaced the earlier menu. Locate
+          # its final button by exact automation identity, not obsolete text.
+          $xp="$src/MainWindow.xaml"
+          $xs=[IO.File]::ReadAllText((Join-Path $PWD $xp))
+          $hits=[regex]::Matches($xs,'<Button\b[^>]*\bAutomationProperties\.AutomationId="EngineActionsButton"[^>]*>','Singleline')
+          if($hits.Count -ne 1){throw "V235B final motor actions count: $($hits.Count)"}
+          $start=$hits[0].Index+$hits[0].Length
+          $end=$xs.IndexOf('</Button>',$start)
+          $menu=$xs.IndexOf('</ContextMenu>',$start)
+          if($end -lt 0 -or $menu -lt $start -or $menu -ge $end){throw 'V235B final motor context menu missing'}
+          $item='<MenuItem Header="Gerar sincronismo por estrutura musical" Click="PrepareStructuralTiming_Click" AutomationProperties.AutomationId="StructuralTimingReview"/>'
+          if($xs.Contains('AutomationProperties.AutomationId="StructuralTimingReview"')){throw 'V235B duplicate structural action'}
+          [IO.File]::WriteAllText((Join-Path $PWD $xp),$xs.Insert($menu,$item))
+          Write-Host 'V235B structural action inserted in final motor context menu'
+          Copy-Item "$base/GospelDiscoveryProcess.cs" "$src/Services/" -Force
+          Copy-Item "$base/DiscoveredTextReview.cs" "$src/Services/" -Force
+          Copy-Item "$base/AutomaticMusicPreparation.cs" "$src/Services/" -Force
+          Copy-Item "$base/MainWindow.GospelDiscovery.cs" "$src/" -Force
+          $gp="$src/MainWindow.AiPreparationIntegration.cs"
+          Swap $gp 'private Task<LyricsPreview> PrepareAiLyricsAsync(' 'private async Task<LyricsPreview> PrepareAiLyricsAsync('
+          $ga=@'
+                  return _aiPreparation.PrepareLyricsAsync(
+                      videoId, snapshot, priority, _aiPreparationMode, force, cancellationToken);
+          '@
+                    $gb=@'
+                  var result = await _aiPreparation.PrepareLyricsAsync(
+                      videoId, snapshot, priority, _aiPreparationMode, force, cancellationToken);
+                  if (!cancellationToken.IsCancellationRequested && result.CueCount == 0)
+                      QueueAutomaticMusic(videoId,result,snapshot);
+                  return result;
+          '@
+          Swap $gp $ga $gb
+          Swap $gp '_aiPreparation.PlaybackAlignment.CancelAll();' '_aiPreparation.PlaybackAlignment.CancelAll(); StopGospelDiscovery();'
+          Swap "$src/MainWindow.xaml" 'AutomationProperties.AutomationId="StructuralTimingReview"/>' 'AutomationProperties.AutomationId="StructuralTimingReview"/><MenuItem Header="Consultar fontes musicais" Click="GospelDiscovery_Click" AutomationProperties.AutomationId="GospelDiscoveryReview"/><MenuItem Header="Revisar texto das fontes encontradas" Click="DiscoveredTextReview_Click" AutomationProperties.AutomationId="DiscoveredTextReview"/>'
+          # Keep the compact panel layout; expose the existing acoustic action in
+          # the final motor menu, not just the obsolete pre-layout menu.
+          Swap "$src/MainWindow.xaml" 'AutomationProperties.AutomationId="DiscoveredTextReview"/>' 'AutomationProperties.AutomationId="DiscoveredTextReview"/><MenuItem Header="Revisar tempos acústicos preparados" Click="PrepareAcousticReview_Click" AutomationProperties.AutomationId="PreparedAcousticReview"/>'
+          dotnet build "$src/Lyravoxen.Desktop.csproj" -c Release -r win-x64 -o artifacts/candidate-assembly
+          if($LASTEXITCODE -ne 0){throw 'Full candidate build failed'}
+          Copy-Item artifacts/original-app artifacts/candidate-app -Recurse
+          Copy-Item artifacts/candidate-assembly/Lyravoxen.dll artifacts/candidate-app/Lyravoxen.dll -Force
+          $old=(Get-FileHash artifacts/original-app/Lyravoxen.dll).Hash
+          $new=(Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash
+          if($old -eq $new){throw 'Candidate DLL unchanged'}
+          @{original=$old;candidate=$new;productPublished=$false;playerChanged=$false;fieldCandidate=$true;diagnosticHook=$true} | ConvertTo-Json | Set-Content candidate-identity.json
+      - name: Reuse exact bundled V166 runtime and create one controlled fixture
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $runtime='artifacts/candidate-app/ai/acoustic-worker/runtime/python.exe'
+          if((Get-FileHash $runtime).Hash -ne (Get-FileHash artifacts/original-app/ai/acoustic-worker/runtime/python.exe).Hash){throw 'Runtime changed'}
+          & $runtime -E -s -B candidate-tooling/tools/jabesengine/candidates/blind_pipeline_fixture.py (Join-Path $PWD 'field-test-fixture')
+          if($LASTEXITCODE -ne 0){throw 'Fixture creation failed'}
+      - name: Stage isolated second Python runtime and verify relocated imports
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $worker=Join-Path $PWD 'artifacts/candidate-app/ai/acoustic-shadow'
+          $dest=Join-Path $worker 'runtime'
+          $basePrefix=(& python -c "import sys;print(sys.base_prefix)").Trim()
+          if(!(Test-Path "$basePrefix/python.exe")){throw 'Python base missing'}
+          New-Item -ItemType Directory -Path $dest -Force | Out-Null
+          robocopy $basePrefix $dest /E /XD site-packages Scripts __pycache__ /XF *.pyc /NFL /NDL /NJH /NJS /NP
+          if($LASTEXITCODE -ge 8){throw 'Runtime relocation copy failed'}
+          New-Item -ItemType Directory -Path "$dest/Lib/site-packages" -Force | Out-Null
+          python -m pip install --disable-pip-version-check --only-binary=:all: --target "$dest/Lib/site-packages" 'synctoolbox==1.4.2' 'mir_eval==0.8.2' 'numpy==2.4.6' 'scipy==1.17.1' 'numba==0.65.1' 'librosa==0.11.0'
+          if($LASTEXITCODE -ne 0){throw 'Shadow package dependency installation failed'}
+          foreach($file in @('v211_tonal_shadow_worker.py','v203_tonal_clock_alignment.py','private_pair_batch.py','shared_backing_matcher.py','long_card_match.py','v214_causal_feature_clock.py','v216_causal_audio_cache.py','v217_context_clock.py','v219_causal_replay.py','v231_untimed_structural_clock.py','v232_structural_causal_bridge.py','v233_structural_worker.py','v236_structural_evidence_builder.py','v79_media_resolution.py','v238_gospel_discovery.py','v239_hymnal_discovery.py','v241_discovery_enrichment.py','v242_evidence_router.py','v243_harmony_identification.py','v244_youtube_context.py','v245_vocal_reference.py','v246_adaptive_search.py','v247_unified_discovery.py','v264_cooperative_review.py','v279_dense_clock.py','v283_dense_worker.py','blind_phrase_draft.py','v98_verified_backing.py')){
+            Copy-Item "candidate-tooling/tools/jabesengine/candidates/$file" "$worker/$file" -Force
+          }
+          & "$dest/python.exe" -I -B -c "import sys,pathlib,numpy,scipy,numba,librosa,mir_eval,synctoolbox; p=pathlib.Path(sys.executable).resolve().parent; assert pathlib.Path(sys.prefix).resolve()==p; assert all(pathlib.Path(m.__file__).resolve().is_relative_to(p) for m in (numpy,scipy,numba,librosa,mir_eval,synctoolbox)); print('V212_RUNTIME',sys.version,sys.prefix)"
+          if($LASTEXITCODE -ne 0){throw 'Relocated Python import check failed'}
+          # Copy of the exact qualified V211 construction protocol. No audio in the distribution.
+          @'
+          import pathlib,sys,json,hashlib,numpy as np
+          from scipy.io import wavfile
+          sys.path.insert(0,str(pathlib.Path(sys.argv[1]).resolve()))
+          from v203_tonal_clock_alignment import signal,SR
+          root=pathlib.Path('v212-fixture').resolve();root.mkdir(exist_ok=True)
+          x,bounds,chunks=signal(19041)
+          def write(name,z):
+              p=root/name;wavfile.write(p,SR,np.clip(z*28000,-32768,32767).astype(np.int16))
+              return hashlib.sha256(p.read_bytes()).hexdigest()
+          p=root/'reference.json'
+          rows=[dict(line_id=str(i),start=float(bounds[k]),end=float(bounds[k]+.15)) for i,k in enumerate([4,9,14,19,24,29,33])]
+          p.write_text(json.dumps(dict(recording_id='REF00000001',annotator_id='controlled-reference',lines=rows)),encoding='utf-8')
+          a=dict(video_id='REF00000001',wav='reference.wav',sha256=write('reference.wav',x),annotations='reference.json',annotations_sha256=hashlib.sha256(p.read_bytes()).hexdigest())
+          for label,y in [('delay',np.r_[np.zeros(SR*2),x]),('wrong',signal(90127)[0])]:
+              b=dict(video_id='TGT00000001',wav=label+'.wav',sha256=write(label+'.wav',y))
+              (root/(label+'.json')).write_text(json.dumps(dict(authorized_local_inputs=True,pairs=[dict(pair_id=label,reference=a,target=b)])),encoding='utf-8')
+              (root/(label+'-truth.json')).write_text(json.dumps(dict(duration=len(y)/SR,expected=[r['start']+2 for r in rows] if label=='delay' else [])),encoding='utf-8')
+          '@ | Set-Content v212-fixture.py -Encoding utf8
+          & "$dest/python.exe" -E -s -B v212-fixture.py "$worker"
+          if($LASTEXITCODE -ne 0){throw 'Shadow fixture generation failed'}
+      - name: Stage audited input bridge on the existing portable Python runtime and test actual DSP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=(Resolve-Path 'artifacts/candidate-app').Path
+          $live=Join-Path $root 'Live219'
+          Copy-Item audited-live219/tools/Live219 $live -Recurse
+          # Use the exact V219 module versions and already packaged runtime, no third Python install.
+          foreach($f in @('v214_causal_feature_clock.py','v216_causal_audio_cache.py','v217_context_clock.py')){
+            Copy-Item "candidate-tooling/tools/jabesengine/candidates/$f" "$live/$f" -Force
+          }
+          Copy-Item src/Lyravoxen.Desktop/LiveTap.cs "$live/LiveTap.cs" -Force
+          Copy-Item candidate-tooling/tools/jabesengine/candidates/v265_verify_pipe.py "$live/verify_pipe.py" -Force
+          $python=Join-Path $root 'ai/acoustic-shadow/runtime/python.exe'
+          New-Item evidence -ItemType Directory -Force | Out-Null
+          $out=(Join-Path $PWD 'evidence/v220-live-dsp.txt')
+          $env:OPENBLAS_NUM_THREADS='1'
+          Push-Location $live
+          try {
+            & $python -E -s -B test_live.py 2>&1 | Tee-Object -FilePath $out
+            if($LASTEXITCODE -ne 0){throw 'Live219 DSP controls failed'}
+            & $python -E -s -B verify_pipe.py 2>&1 | Tee-Object -FilePath $out -Append
+            if($LASTEXITCODE -ne 0){throw 'Live219 injected callback controls failed'}
+          } finally { Pop-Location }
+          @'
+          V220 diagnostic only: retains all V219 application patches. Uses the bundled Python
+          under ai\acoustic-shadow\runtime, rather than a new venv. Use an isolated test
+          Windows profile. Run Live219\field.py with that Python. The original README
+          describes source authorization, dedicated endpoint and separate line input.
+          Do not enable render analysis for YouTube without applicable platform permission.
+          No physical source or YouTube audio test is claimed by these controlled CI checks.
+          '@ | Set-Content "$live/V220-README.txt" -Encoding utf8
+      - name: Freeze clean distribution before launching any application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          Copy-Item artifacts/candidate-app artifacts/field-distribution -Recurse
+          @'
+          @echo off
+          setlocal
+          set "LYRAVOXEN_CLOCK_SHADOW_DIR=%LOCALAPPDATA%\Lyravoxen\ClockLab"
+          set "LYRAVOXEN_TONAL_SHADOW=1"
+          set "LYRAVOXEN_CAUSAL_REPLAY=1"
+          start "" "%~dp0Lyravoxen.exe"
+          endlocal
+          '@ | Set-Content artifacts/field-distribution/Iniciar-teste-motor.cmd -Encoding ascii
+          $cache='artifacts/field-distribution/Lyravoxen.exe.WebView2'
+          if(Test-Path $cache){Remove-Item $cache -Recurse -Force}
+          foreach($file in @('Lyravoxen.dll','ai/acoustic-worker/runtime/python.exe')){
+            if((Get-FileHash "artifacts/candidate-app/$file").Hash -ne (Get-FileHash "artifacts/field-distribution/$file").Hash){throw 'Distribution identity mismatch'}
+          }
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          path: route-base
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 5c52428407dfabed5cc89b91730c14e76eb674fa
+          path: route-base/candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+      - name: Verify reconstructed assembly against V294 identity and isolate run
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $hash=(Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash
+          Write-Host ('V299_REBUILT '+$hash)
+          if($hash -ne 'F19ABF2D9D41DAA9600CDDDC19B1CEAB152F6CE4A51D10871B31E222EC5DF1C5'){throw 'Rebuild differs from V294; do not claim qualification'}
+          Copy-Item artifacts/field-distribution route-base/app -Recurse
+      - name: Native app playback and projection-clock observation; loopback requests only
+        shell: pwsh
+        working-directory: route-base
+        env:
+          LYRAVOXEN_YOUTUBE_API_KEY: ${{ secrets.LYRAVOXEN_YOUTUBE_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: |
+          $ErrorActionPreference='Stop'
+          if((Get-FileHash app/Lyravoxen.dll).Hash -ne (Get-FileHash ../artifacts/candidate-app/Lyravoxen.dll).Hash){throw 'Rebuilt DLL copy mismatch'}
+          Write-Host ('V299_DLL '+(Get-FileHash app/Lyravoxen.dll).Hash)
+          $root=Join-Path $env:LOCALAPPDATA 'Lyravoxen'
+          if(Test-Path $root){throw 'Existing profile; refuse to overwrite'}
+          New-Item -ItemType Directory $root,evidence | Out-Null
+          @{HolyricsEnabled=$false;GeminiAutoSyncEnabled=$false;AutoAdvance=$false;MaxLines=1} | ConvertTo-Json | Set-Content "$root/preferences.json"
+          @('copiados=0','nuvemauto=0','sincronizacaoletras=0') | Set-Content "$root/pedidos-whatsapp.txt"
+          $env:V145_ID='Yd1QaMhz6ac';$env:V145_TITLE='Nossa Canção'
+          $proc=$null
+          if($env:V144_LANE -eq 'requests'){
+            Copy-Item candidate-tooling/tests/CloudRequestIntegration.Tests tests/CloudRequestIntegration.Tests -Recurse -Force
+            $worker=Join-Path $PWD 'worker.mjs';$port=Join-Path $PWD 'port.txt'
+            dotnet run --project tests/CloudRequestIntegration.Tests/CloudRequestIntegration.Tests.csproj -c Release -- generate $worker
+            if($LASTEXITCODE -ne 0){throw 'Worker generation failed'}
+            $server=Join-Path $PWD 'tests/CloudRequestIntegration.Tests/server.mjs'
+            $proc=Start-Process node -ArgumentList @($server,$worker,$port) -PassThru
+            for($i=0;$i -lt 40 -and !(Test-Path $port);$i++){Start-Sleep -Milliseconds 250}
+            if(!(Test-Path $port)){throw 'Worker failed'}
+            $url='http://127.0.0.1:'+(Get-Content $port -Raw).Trim()
+            $env:V144_LOCAL_WORKER=$url;$env:LYRAVOXEN_ISOLATED_REQUEST_LAB='1'
+            @('grupo=Laboratório','copiados=0',"nuvem=$url",'senha=v45-local-test-token','nuvemauto=1','sincronizacaoletras=0') | Set-Content "$root/pedidos-whatsapp.txt"
+          } elseif($env:V144_LANE -eq 'next') {
+            $env:V145_ID='0sZgp0yJicI';$env:V145_TITLE='A Cura'
+          } else {
+            $env:V145_ID='M0phH2a8iFw';$env:V145_TITLE='Chuva de Verão'
+          }
+          $test='tests/Lyravoxen.DesktopUiSmokeTests'
+          $p="$test/Program.cs";$s=Get-Content $p -Raw
+          $a='    var aiTab = mainWindow.FindFirstDescendant'
+          if(!$s.Contains($a)){throw 'Harness entry missing'}
+          $s=$s.Replace($a,'    if (lab is not null) { V193Operator.Run(mainWindow,app,automation,lab); return 0; }'+[Environment]::NewLine+$a)
+          $a='    WhisperNoAvxPublishedSmoke.Verify(Path.GetDirectoryName(executable)!);'
+          $b='    PublishedProjectionContract.Verify(Path.GetDirectoryName(executable)!);'
+          $start=$s.IndexOf($a);$end=$s.IndexOf($b,$start)+$b.Length
+          if($start -lt 0 -or $end -lt $start){throw 'Harness anchors absent'}
+          $s=$s.Substring(0,$start)+$s.Substring($end)
+          $s=$s.Replace('launch.Environment["LYRAVOXEN_YOUTUBE_LAB_AUTOPLAY"] = "1";','launch.Environment["LYRAVOXEN_YOUTUBE_LAB_AUTOPLAY"] = "0";')
+          Set-Content $p $s -Encoding utf8
+          @'
+          using System.Text.Json;
+          using System.Text;
+          using System.Security.Cryptography;
+          using FlaUI.Core;
+          using FlaUI.Core.AutomationElements;
+          using FlaUI.Core.Definitions;
+          using FlaUI.UIA3;
+          internal static class V193Operator
+          {
+              static AutomationElement ById(Window w,string id)=>w.FindFirstDescendant(c=>c.ByAutomationId(id))??throw new Exception("missing:"+id);
+              static AutomationElement? Button(Window w,string label)=>w.FindAllDescendants(c=>c.ByControlType(ControlType.Button)).FirstOrDefault(x=>x.IsEnabled&&!x.IsOffscreen&&(x.Name??"").Contains(label,StringComparison.OrdinalIgnoreCase));
+              static bool Wait(Func<bool> f,int seconds){var end=DateTime.UtcNow.AddSeconds(seconds);while(DateTime.UtcNow<end){try{if(f())return true;}catch(IOException){}catch(System.Runtime.InteropServices.COMException){}catch(JsonException){}Thread.Sleep(400);}return false;}
+              static string Root=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Lyravoxen");
+              static bool Queued(string id)
+              {
+                  var p=Path.Combine(Root,"preferences.json");if(!File.Exists(p))return false;
+                  using var j=JsonDocument.Parse(File.ReadAllText(p));var r=j.RootElement;
+                  return (r.TryGetProperty("NextVideoUrl",out var u)&&u.ValueKind==JsonValueKind.String&&(u.GetString()??"").EndsWith(id,StringComparison.Ordinal))
+                    ||(r.TryGetProperty("NextQueue",out var q)&&q.ValueKind==JsonValueKind.Array&&q.EnumerateArray().Any(e=>e.TryGetProperty("VideoId",out var v)&&v.GetString()==id));
+              }
+              static bool Imported(string id)
+              {
+                  var p=Path.Combine(Root,"pedidos.json");if(!File.Exists(p))return false;
+                  using var j=JsonDocument.Parse(File.ReadAllText(p));
+                  return j.RootElement.EnumerateArray().Any(e=>e.TryGetProperty("Url",out var u)&&(u.GetString()??"").EndsWith(id,StringComparison.Ordinal));
+              }
+              static string Hash(string s)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(s)));
+              static List<JsonElement> Read(string output,string id,DateTime started)
+              {
+                  var rows=new List<JsonElement>();var p=Path.Combine(output,"player-samples.jsonl");if(!File.Exists(p))return rows;
+                  try{foreach(var line in File.ReadAllLines(p)){try{using var d=JsonDocument.Parse(line);var r=d.RootElement;if(r.GetProperty("videoId").GetString()==id&&r.GetProperty("utc").GetDateTime()>=started)rows.Add(r.Clone());}catch(JsonException){}}}catch(IOException){}
+                  return rows;
+              }
+              static object Audit(Window w,string output,string id,DateTime started)
+              {
+                  var observed=new HashSet<string>();var playClicked=false;
+                  List<JsonElement> rows=new();List<double> times=new();List<double> leads=new();int? error=null;
+                  var end=DateTime.UtcNow.AddSeconds(45);
+                  while(DateTime.UtcNow<end)
+                  {
+                      Thread.Sleep(500);rows=Read(output,id,started);
+                      var preview=w.FindFirstDescendant(c=>c.ByAutomationId("ProjectionPreviewText"));
+                      if(preview!=null&&!preview.IsOffscreen)observed.Add(Hash(preview.Name??""));
+                      times=rows.Where(r=>r.GetProperty("kind").GetString()=="time"&&r.GetProperty("ready").GetBoolean()&&r.GetProperty("state").GetInt32()==1&&r.GetProperty("duration").GetDouble()>0).Select(r=>r.GetProperty("seconds").GetDouble()).ToList();
+                      leads=rows.Select(r=>YouTubeNativeLab.TryReadProjectionLead(r,out var lead)?(double?)lead:null).Where(v=>v.HasValue).Select(v=>v!.Value).ToList();
+                      error=rows.Where(r=>r.GetProperty("kind").GetString()=="error"&&r.GetProperty("error").ValueKind==JsonValueKind.Number).Select(r=>(int?)r.GetProperty("error").GetInt32()).LastOrDefault();
+                      if(error.HasValue)break;
+                      if(!playClicked&&times.Count==0&&rows.Any(r=>r.GetProperty("kind").GetString()=="ready"))
+                      {
+                          var play=w.FindAllDescendants(c=>c.ByControlType(ControlType.Button)).FirstOrDefault(x=>x.IsEnabled&&!x.IsOffscreen&&new[]{"Play","Reproduzir","Reproduzir (k)","Play (k)"}.Contains(x.Name,StringComparer.OrdinalIgnoreCase));
+                          if(play!=null){play.Click();playClicked=true;}
+                      }
+                      if(times.Count>=3&&times[^1]-times[0]>5&&leads.Count>=2)break;
+                  }
+                  bool clock=error==null&&times.Count>=3&&times[^1]-times[0]>2;
+                  return new{clockVerified=clock,error,manualPlayClicked=playClicked,timeSamples=times.Count,diagnosticStages=rows.Select(r=>r.GetProperty("kind").GetString()).Distinct().ToArray(),uiPreviewHashes=observed.Count,projectionTransitions=leads.Count,leadsWithinRange=leads.Count(x=>x>=.55&&x<=1.30),acousticVerified=false,lyricsVerified=false,terminal=error.HasValue?"player_refused":clock?"clock_observed":"clock_unverified"};
+              }
+              internal static void Run(Window w,Application app,UIA3Automation automation,string output)
+              {
+                  var lane=Environment.GetEnvironmentVariable("V144_LANE")??throw new Exception("lane");
+                  var idArg=Environment.GetEnvironmentVariable("V145_ID")??throw new Exception("id");
+                  var titleArg=Environment.GetEnvironmentVariable("V145_TITLE")??throw new Exception("title");
+                  if(!System.Text.RegularExpressions.Regex.IsMatch(idArg,@"^[A-Za-z0-9_-]{11}$"))throw new Exception("invalid_id");
+                  var list=new[]{(titleArg,idArg)};
+                  var results=new List<object>();bool blocked=false;
+                  foreach(var (title,initialId) in list)
+                  {
+                      string id=initialId;object? browserEvidence=null;
+                      bool entered=false,prepared=false,confirmed=false;string stage="start";
+                      if(blocked){results.Add(new{id,stage="not_attempted_prior_queue",entered,prepared,confirmed});continue;}
+                      try
+                      {
+                          stage="webview_ready";
+                          if(lane=="next") ById(w,"NextMusicTab").AsTabItem().Select();
+                          bool ready=lane=="requests"||Wait(()=>File.Exists(Path.Combine(output,lane=="live"?"player-ready.txt":"webview-ready.txt")),65);
+                          // Requests ingestion does not require a WebView. Online lanes do.
+                          if(!ready&&lane!="requests")throw new Exception("webview_not_ready");
+                          stage="select_workspace";
+                          if(lane!="next") ById(w,"LiveWorkspaceTab").AsTabItem().Select();
+                          var started=DateTime.UtcNow;string url="https://www.youtube.com/watch?v="+id;
+                          if(lane=="requests")
+                          {
+                              stage="receive";using var http=new HttpClient();var endpoint=Environment.GetEnvironmentVariable("V144_LOCAL_WORKER")??"";
+                              if(!Uri.TryCreate(endpoint,UriKind.Absolute,out var uri)||uri.Host!="127.0.0.1"||uri.Scheme!="http")throw new Exception("not_loopback");
+                              var page=http.GetStringAsync(endpoint+"/pedido").GetAwaiter().GetResult();if(!page.Contains("/enviar"))throw new Exception("form_missing");
+                              var payload=new StringContent(JsonSerializer.Serialize(new{text="Conjunto: Laboratório\n"+title+" - "+url}),Encoding.UTF8,"application/json");
+                              var response=http.PostAsync(endpoint+"/enviar",payload).GetAwaiter().GetResult();response.EnsureSuccessStatusCode();
+                              if(!Wait(()=>Imported(id),45))throw new Exception("not_imported");entered=true;
+                              stage="open_requests";
+                              var req=ById(w,"RequestsButton");
+                              if(!Wait(()=>req.IsEnabled&&!req.IsOffscreen,15))throw new Exception("requests_not_visible");
+                              req.AsButton().Invoke();Window? dialog=null;
+                              if(!Wait(()=>{var handleFile=Path.Combine(output,"requests-hwnd.txt");
+                                  if(File.Exists(handleFile)&&long.TryParse(File.ReadAllText(handleFile),out var handle)&&handle!=0)
+                                  {
+                                      NativeMethods.GetWindowThreadProcessId(new IntPtr(handle),out uint pid);
+                                      if(pid==(uint)app.ProcessId)dialog=automation.FromHandle(new IntPtr(handle)).AsWindow();
+                                  }
+                                  if(dialog==null)dialog=app.GetAllTopLevelWindows(automation).FirstOrDefault(x=>x.Title.Contains("Pedidos recebidos",StringComparison.OrdinalIgnoreCase));
+                                  if(dialog==null)dialog=automation.GetDesktop().FindAllChildren(c=>c.ByControlType(ControlType.Window)).Where(x=>x.Properties.ProcessId.ValueOrDefault==app.ProcessId).Select(x=>x.AsWindow()).FirstOrDefault(x=>x.Title.Contains("Pedidos recebidos",StringComparison.OrdinalIgnoreCase));
+                                  return dialog!=null;},20))throw new Exception("dialog_missing");
+                              stage="prepare_request";AutomationElement? prepare=null;
+                              if(!Wait(()=>{
+                                  // This profile has exactly one imported test request. The prepare
+                                  // button is a sibling of the expander, not its descendant.
+                                  var controls=dialog!.FindAllDescendants(c=>c.ByControlType(ControlType.Button))
+                                      .Where(x=>x.IsEnabled&&!x.IsOffscreen&&(x.Name??"").Contains("Preparar próxima",StringComparison.OrdinalIgnoreCase)).ToArray();
+                                  if(controls.Length!=1||!Imported(id))return false;
+                                  prepare=controls[0];return true;
+                              },30))throw new Exception("prepare_button_not_unique_or_missing");
+                              Shot(prepare!,output,"request-prepare");
+                              prepare!.AsButton().Invoke();if(!Wait(()=>Queued(id),35))throw new Exception("queue_identity");prepared=true;
+                              if(dialog!=null)try{dialog.Close();}catch{}
+                          }
+                          else if(lane=="next")
+                          {
+                              stage="search_by_words";ById(w,"NextMusicTab").AsTabItem().Select();
+                              if(!Wait(()=>!ById(w,"YoutubeSearchBox").IsOffscreen,15))throw new Exception("search_not_visible");
+                              ById(w,"YoutubeSearchBox").AsTextBox().Text="Cassiane A Cura playback";
+                              (Button(w,"Pesquisar")??throw new Exception("search_missing")).AsButton().Invoke();entered=true;
+                              stage="select_search_result";AutomationElement? selected=null;
+                              if(!Wait(()=>{
+                                  selected=w.FindAllDescendants(c=>c.ByControlType(ControlType.Hyperlink)).FirstOrDefault(x=>{
+                                      var n=x.Name??"";return !x.IsOffscreen&&x.IsEnabled&&n.Contains("A Cura",StringComparison.OrdinalIgnoreCase)&&n.Contains("Playback",StringComparison.OrdinalIgnoreCase);
+                                  });return selected!=null;
+                              },35))throw new Exception("matching_result_not_accessible");
+                              string chosen=selected!.Name??"";Shot(selected,output,"search-result");
+                              selected.Click();
+                              stage="copy_browser_link";
+                              ClipboardCommand("Set-Clipboard -Value 'V193_PENDING'");
+                              string actualId="";
+                              if(!Wait(()=>{
+                                  var copy=Button(w,"Copiar link");if(copy==null)return false;
+                                  copy.AsButton().Invoke();Thread.Sleep(600);
+                                  var clipboard=ClipboardCommand("Get-Clipboard -Raw").Trim();
+                                  if(!Uri.TryCreate(clipboard,UriKind.Absolute,out var u)||u.Scheme!="https"||
+                                      !(u.Host=="www.youtube.com"||u.Host=="youtube.com"))return false;
+                                  var m=System.Text.RegularExpressions.Regex.Match(u.Query,@"(?:^|[?&])v=([A-Za-z0-9_-]{11})(?:&|$)");
+                                  if(u.AbsolutePath!="/watch"||!m.Success)return false;
+                                  actualId=m.Groups[1].Value;Shot(copy,output,"copied-link-control");return true;
+                              },22))throw new Exception("browser_clipboard_video_not_observed");
+                              // A real search may return a different legitimate recording.
+                              // Confirm its public metadata rather than forcing an external link.
+                              stage="verify_selected_recording";
+                              using(var http=new HttpClient{Timeout=TimeSpan.FromSeconds(8)}){
+                                  var endpoint="https://www.youtube.com/oembed?format=json&url="+Uri.EscapeDataString("https://www.youtube.com/watch?v="+actualId);
+                                  using var meta=JsonDocument.Parse(http.GetStringAsync(endpoint).GetAwaiter().GetResult());
+                                  string actualTitle=meta.RootElement.GetProperty("title").GetString()??"";
+                                  string author=meta.RootElement.GetProperty("author_name").GetString()??"";
+                                  if(!actualTitle.Contains("A Cura",StringComparison.OrdinalIgnoreCase)||
+                                     !actualTitle.Contains("Playback",StringComparison.OrdinalIgnoreCase)||
+                                     !(actualTitle+" "+author).Contains("Cassiane",StringComparison.OrdinalIgnoreCase))
+                                      throw new Exception("search_result_identity_unconfirmed");
+                              }
+                              id=actualId;
+                              stage="observe_native_browser";
+                              browserEvidence=new{playbackTested=false,reason="preparation_only"};
+                              Shot(ById(w,"YoutubeSearchBox"),output,"search-control");
+                              stage="prepare_next";(Button(w,"Preparar próxima")??throw new Exception("prepare_missing")).AsButton().Invoke();
+                              if(!Wait(()=>Queued(id),35))throw new Exception("queue_identity");prepared=true;
+                              stage="confirm";var confirm=Button(w,"Confirmar");
+                              if(confirm!=null){Shot(confirm,output,"confirm-control");confirm.AsButton().Invoke();confirmed=true;}
+                              else throw new Exception("confirm_control_not_available");
+                          }
+                          else
+                          {
+                              stage="load_live";ById(w,"LiveWorkspaceTab").AsTabItem().Select();
+                              if(!Wait(()=>!ById(w,"YoutubeUrlBox").IsOffscreen,15))throw new Exception("live_not_visible");
+                              ById(w,"YoutubeUrlBox").AsTextBox().Text=url;
+                              var load=ById(w,"LoadYoutubeButton");if(!Wait(()=>load.IsEnabled,25))throw new Exception("load_disabled");load.AsButton().Invoke();entered=true;
+                          }
+                          stage="playback_observation";
+                          bool playNextInvoked=false;
+                          if(lane!="live"){
+                              ById(w,"LiveWorkspaceTab").AsTabItem().Select();
+                              var playNext=ById(w,"PlayNextButton");
+                              if(!Wait(()=>playNext.IsEnabled&&!playNext.IsOffscreen,30))throw new Exception("play_next_disabled");
+                              if(!Queued(id))throw new Exception("queue_identity_lost_before_play");
+                              Shot(playNext,output,"play-next-control");
+                              started=DateTime.UtcNow;
+                              playNext.AsButton().Invoke();playNextInvoked=true;
+                          }
+                          var playback=Audit(w,output,id,started);
+                          Shot(w.FindFirstDescendant(c=>c.ByAutomationId("EngineLoadState")),output,"engine-load-state");
+                          Shot(w.FindFirstDescendant(c=>c.ByAutomationId("EngineStatusPanel")),output,"engine-panel");
+                          var evidence=new{queueStillPresent=Queued(id),playNextInvoked,browserEvidence,playback,acousticVerified=false,projectionVerified=false};
+                          results.Add(new{id,stage,entered,prepared,confirmClicked=confirmed,evidence});
+                      }
+                      catch(Exception ex){Shot(w.FindFirstDescendant(c=>c.ByAutomationId("YoutubeSearchBox")),output,"failure-search-control");Shot(w.FindFirstDescendant(c=>c.ByAutomationId("EngineLoadState")),output,"failure-engine-state");results.Add(new{id,stage,entered,prepared,confirmClicked=confirmed,browserEvidence,errorType=ex.GetType().Name,reason=ex.Message.Length>120?ex.Message[..120]:ex.Message,uiStatus=StatusCategory(w),windowTitles=Windows(app,automation)});if(lane!="live")blocked=true;}
+                      File.WriteAllText(Path.Combine(output,"v193-route-report.json"),JsonSerializer.Serialize(results));
+                  }
+                  File.WriteAllText(Path.Combine(output,"v193-route-report.json"),JsonSerializer.Serialize(results));
+                  Console.WriteLine("V299_ROUTE "+JsonSerializer.Serialize(new{lane,results,productionTouched=false,uiAutomation=true,independentAcousticTruth=false}));
+              }
+              static void Shot(AutomationElement? element,string output,string name)
+              {
+                  try{if(element!=null&&!element.IsOffscreen&&element.BoundingRectangle.Width>1&&element.BoundingRectangle.Height>1)
+                      using(var shot=FlaUI.Core.Capturing.Capture.Element(element))shot.ToFile(Path.Combine(output,name+".png"));}catch{}
+              }
+              static string ClipboardCommand(string command)
+              {
+                  var psi=new System.Diagnostics.ProcessStartInfo("powershell.exe"){UseShellExecute=false,RedirectStandardOutput=true,CreateNoWindow=true};
+                  psi.ArgumentList.Add("-NoProfile");psi.ArgumentList.Add("-STA");psi.ArgumentList.Add("-Command");psi.ArgumentList.Add(command);
+                  using var p=System.Diagnostics.Process.Start(psi)!;string value=p.StandardOutput.ReadToEnd();
+                  if(!p.WaitForExit(5000)){p.Kill();throw new Exception("clipboard_timeout");}
+                  return p.ExitCode==0?value:"";
+              }
+              static object ObserveBrowser(Window w,string output)
+              {
+                  // Read the ordinary browser accessibility controls; no stream capture,
+                  // no change to YouTube restrictions or playback implementation.
+                  var values=new List<double>();bool clicked=false;string? observedControl=null;
+                  var end=DateTime.UtcNow.AddSeconds(20);
+                  while(DateTime.UtcNow<end){
+                      try{
+                          foreach(var slider in w.FindAllDescendants(c=>c.ByControlType(ControlType.Slider))){
+                              string n=slider.Name??"";
+                              if(slider.IsOffscreen||!(n.Contains("seek",StringComparison.OrdinalIgnoreCase)||n.Contains("progresso",StringComparison.OrdinalIgnoreCase)||n.Contains("progress",StringComparison.OrdinalIgnoreCase)||n.Contains("tempo",StringComparison.OrdinalIgnoreCase)))continue;
+                              double value=slider.AsSlider().Value;
+                              if(double.IsFinite(value)){values.Add(value);observedControl=n;Shot(slider,output,"browser-clock");break;}
+                          }
+                          if(!clicked&&values.Count<2){var play=w.FindAllDescendants(c=>c.ByControlType(ControlType.Button)).FirstOrDefault(x=>x.IsEnabled&&!x.IsOffscreen&&new[]{"Play","Reproduzir","Play (k)","Reproduzir (k)"}.Contains(x.Name,StringComparer.OrdinalIgnoreCase));if(play!=null){play.Click();clicked=true;}}
+                          if(values.Count>=3&&values[^1]-values[0]>2)break;
+                      }catch{}
+                      Thread.Sleep(900);
+                  }
+                  return new{clockAdvanced=values.Count>=3&&values[^1]-values[0]>2,samples=values.Count,first=values.Count==0?(double?)null:values[0],last=values.Count==0?(double?)null:values[^1],control=observedControl,playClicked=clicked,acousticVerified=false};
+              }
+              static string StatusCategory(Window w)
+              {
+                  try{var e=w.FindFirstDescendant(c=>c.ByAutomationId("StatusText"));var s=e?.Name??"";
+                  return s.Contains("WebView",StringComparison.OrdinalIgnoreCase)?"webview":s.Contains("player",StringComparison.OrdinalIgnoreCase)?"player":s.Contains("inicial",StringComparison.OrdinalIgnoreCase)?"initializing":s.Contains("pedido",StringComparison.OrdinalIgnoreCase)?"request":s.Length>0?"other":"unavailable";}catch{return "unavailable";}
+              }
+              static string[] Windows(Application app,UIA3Automation automation)
+              {try{return app.GetAllTopLevelWindows(automation).Select(x=>x.Title.Contains("Pedidos recebidos",StringComparison.OrdinalIgnoreCase)?"requests":x.Title.Contains("Estúdio de Letras",StringComparison.OrdinalIgnoreCase)?"main":"other").ToArray();}catch{return Array.Empty<string>();}}
+              static AutomationElement? ButtonForCard(AutomationElement card)=>card.FindAllDescendants(c=>c.ByControlType(ControlType.Button)).FirstOrDefault(x=>x.IsEnabled&&(x.Name??"").Contains("Preparar próxima",StringComparison.OrdinalIgnoreCase));
+          }
+          '@ | Set-Content "$test/V193Operator.cs" -Encoding utf8
+          try{
+            dotnet run --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- app/Lyravoxen.exe --youtube-lab evidence
+            $exitCode=$LASTEXITCODE
+          }finally{
+            if($proc -and !$proc.HasExited){Stop-Process -Id $proc.Id -ErrorAction SilentlyContinue}
+            if(Test-Path evidence/v193-route-report.json){Write-Host ("V299_REPORT "+(Get-Content evidence/v193-route-report.json -Raw))}
+          }
+          if($exitCode -ne 0){exit $exitCode}
+          $report=@(Get-Content evidence/v193-route-report.json -Raw | ConvertFrom-Json)
+          if($report.Count -ne 1 -or !$report[0].entered -or $report[0].stage -ne 'playback_observation' -or $report[0].errorType){throw 'Route execution not verified'}
+          if($env:V144_LANE -ne 'live' -and (!$report[0].prepared -or !$report[0].evidence.playNextInvoked)){throw 'Queue handoff not verified'}
+          if(!$report[0].evidence.playback.clockVerified){throw 'Native player clock unverified; no playback claim'}
+          if($env:V144_LANE -eq 'next' -and !$report[0].confirmClicked){throw 'Next confirmation not verified'}
