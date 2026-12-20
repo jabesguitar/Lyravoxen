@@ -9,15 +9,17 @@ public partial class MainWindow
     private readonly Dictionary<string,Task<GospelDiscoveryProcess.Result>> _gospelJobs=new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _gospelSerial=new(1,1);
     private CancellationTokenSource _gospelStop=new();
-    private readonly Dictionary<string,(DateTime Created,AutomaticMusicPreparation.Result Result)> _automaticMusic=new(StringComparer.Ordinal);
+    private readonly Dictionary<string,(DateTime Created,string? Revision,int Size,AutomaticMusicPreparation.Result Result)> _automaticMusic=new(StringComparer.Ordinal);
     private readonly Dictionary<string,(LibraryVideo? Snapshot,int Size,bool NeedText)> _automaticInputs=new(StringComparer.Ordinal);
     private void QueueAutomaticMusic(string id,LyricsPreview preview,IEnumerable<LibraryFolder> folders)
     {
         if(_aiPreparationMode==AiPreparationMode.Offline||!GospelDiscoveryProcess.ValidId(id)||RecordingLyricsHoldStore.Shared.IsHeld(id))return;
-        if(_automaticMusic.TryGetValue(id,out var done)&&DateTime.UtcNow-done.Created<TimeSpan.FromSeconds(90))return;
         if(_gospelJobs.Count>=12&&!_gospelJobs.ContainsKey(id))return;
         var matches=folders.SelectMany(f=>f.Videos).Where(v=>v.VideoId==id).Distinct().Take(2).ToArray();
         var v=matches.Length==1?LyricsEditorDraft.CreatePreparationSnapshot(matches[0]):null;
+        var revision=v is null?null:AcousticEditorStage.Revision(v);
+        if(_automaticMusic.TryGetValue(id,out var done)&&done.Revision==revision&&done.Size==_maxProjectionLines&&DateTime.UtcNow-done.Created<TimeSpan.FromSeconds(90))return;
+        _automaticMusic.Remove(id);
         if(!_automaticInputs.ContainsKey(id))_automaticInputs[id]=(v,_maxProjectionLines,string.IsNullOrWhiteSpace(preview.PlainText)&&string.IsNullOrWhiteSpace(v?.FullLyrics));
         _=QueueGospelDiscovery(id);
     }
@@ -41,8 +43,12 @@ public partial class MainWindow
                     var auto=await AutomaticMusicPreparation.RunAsync(AppContext.BaseDirectory,Path.GetDirectoryName(dir)!,id,result,input.Snapshot,input.Size,input.NeedText,ct);
                     if(!ct.IsCancellationRequested&&!RecordingLyricsHoldStore.Shared.IsHeld(id)){
                         if(_automaticMusic.Count>=24)_automaticMusic.Remove(_automaticMusic.OrderBy(x=>x.Value.Created).First().Key);
-                        _automaticMusic[id]=(DateTime.UtcNow,auto);
+                        _automaticMusic[id]=(DateTime.UtcNow,input.Snapshot is null?null:AcousticEditorStage.Revision(input.Snapshot),input.Size,auto);
                         AppLog.Info("Preparação cooperativa "+id+": "+auto.State+"; segundos="+auto.Seconds.ToString("F2",System.Globalization.CultureInfo.InvariantCulture));
+                        if(_currentVideo is {} active&&active.VideoId==id&&
+                           !_lyricsEditorHasUnsavedChanges&&!CurrentRecordingLyricsHeld&&_lastPlayerState!=1&&
+                           AutomaticMusicPreparation.CanOpen(auto,active,_maxProjectionLines,_playerDurationSeconds))
+                            StatusText.Text="Motor LYRAVOXEN: tempos preparados. Abra a revisão acústica para conferir.";
                     }
                 }
                 return result;

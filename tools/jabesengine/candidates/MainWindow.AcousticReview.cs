@@ -26,6 +26,18 @@ public partial class MainWindow
         var script=Path.Combine(AppContext.BaseDirectory,"ai","acoustic-worker","blind_phrase_draft.py");
         try
         {
+            AcousticEditorStage.Request request;
+            AcousticPreparationWorker.Result result;
+            if(_aiPreparationMode!=AiPreparationMode.Offline&&video is not null&&
+               _automaticMusic.TryGetValue(video.VideoId,out var prepared)&&
+               AutomaticMusicPreparation.CanOpen(prepared.Result,video,size,_playerDurationSeconds))
+            {
+                _acousticReviewRunning=true;
+                request=prepared.Result.Request!;
+                result=new(true,"review_required",prepared.Result.JournalPath);
+            }
+            else
+            {
             var python=AcousticRuntimeLocator.Resolve(dir,AppContext.BaseDirectory);
             if(python is null){StatusText.Text="Runtime acústico local indisponível.";return;}
             var picker=new Microsoft.Win32.OpenFileDialog{Title="Selecionar manifesto local de referência e playback",Filter="Manifesto JSON (*.json)|*.json",Multiselect=false};
@@ -43,14 +55,27 @@ public partial class MainWindow
             if(!double.IsFinite(duration)||!double.IsFinite(declared)||duration<=0||declared<=0||Math.Abs(duration-declared)>.5)
                 throw new InvalidDataException("duration_binding");
             if(Get(b,"video_id")!=video.VideoId)throw new InvalidDataException("recording_binding");
-            var request=new AcousticEditorStage.Request(AcousticEditorStage.Revision(video),size,
+            request=new AcousticEditorStage.Request(AcousticEditorStage.Revision(video),size,
                 new BlindPhraseReviewBridge.Binding(Get(p,"pair_id"),Get(a,"video_id"),Get(b,"video_id"),Get(b,"sha256"),Get(a,"annotations_sha256"),declared));
             if(AcousticEditorStage.Canonical(video,size).Count==0)
                 throw new InvalidDataException("canonical_structure_missing");
             _acousticReviewRunning=true;
             StatusText.Text="IA: preparando tempos acústicos locais para revisão.";
-            var result=await AcousticPreparationWorker.RunAsync(python,script,file,Path.Combine(dir,"AcousticReview"),
-                LyricsEditorDraft.CreatePreparationSnapshot(video),request,CancellationToken.None);
+            var snapshot=LyricsEditorDraft.CreatePreparationSnapshot(video);
+            result=await AcousticPreparationWorker.RunAsync(python,script,file,Path.Combine(dir,"AcousticReview"),
+                snapshot,request,CancellationToken.None);
+            if(!CanStage())return;
+            // Preserve the qualified legacy result; try cooperative recovery only
+            // when the first worker cannot produce a reviewable draft.
+            if(!result.Ready&&_aiPreparationMode!=AiPreparationMode.Offline&&AcousticEditorStage.Revision(video)==request.Revision)
+            {
+                var shadow=Path.Combine(AppContext.BaseDirectory,"ai","acoustic-shadow");
+                var alternative=await AcousticPreparationWorker.RunAsync(Path.Combine(shadow,"runtime","python.exe"),
+                    Path.Combine(shadow,"v264_cooperative_review.py"),file,Path.Combine(dir,"AcousticReview"),snapshot,request,CancellationToken.None);
+                if(!CanStage())return;
+                if(alternative.Ready)result=alternative;
+            }
+            }
             if(!CanStage())return;
             if(!result.Ready||result.JournalPath is null){StatusText.Text="Proposta acústica não disponível: "+result.Reason;return;}
             var staged=AcousticReviewJournal.Open(result.JournalPath,video,request);
