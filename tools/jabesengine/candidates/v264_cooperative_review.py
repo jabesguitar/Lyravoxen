@@ -12,7 +12,7 @@ from v98_verified_backing import VerifiedBackingMatcher
 from v203_tonal_clock_alignment import compare
 from shared_backing_matcher import prepare
 
-def cooperative(root,p,keys):
+def cooperative(root,p,keys,anchor_pairs=(),dense_only=False):
     a,b=p["reference"],p["target"]
     if a["video_id"]==b["video_id"] or a["sha256"]==b["sha256"]:raise ValueError("pair identity")
     x,y=pcm(root,a),pcm(root,b)
@@ -20,9 +20,14 @@ def cooperative(root,p,keys):
     if not 1<=len(ref)<=100 or any(k not in ref for k in keys):raise ValueError("inventory")
     if not keys:return {}
     points=sorted(set(t for k in keys for t in ref[k]))
-    tonal=compare(x,y,points)
-    if tonal["status"]!="candidate":return {}
-    pred=dict(zip(points,tonal["proposals"]))
+    if dense_only:
+        from v283_dense_worker import prediction
+        pred=prediction(x,y,ref,keys,anchor_pairs)
+        if not pred:return {}
+    else:
+        tonal=compare(x,y,points)
+        if tonal["status"]!="candidate":return {}
+        pred=dict(zip(points,tonal["proposals"]))
     q=prepare(x,22050);m=VerifiedBackingMatcher(prepare(y,22050))
     cache={}
     def local(t):
@@ -48,20 +53,23 @@ def cooperative(root,p,keys):
         return point,h,j
     out={}
     for k in keys:
-        s,e=ref[k];a1,b1=local(s),local(e)
+        s,e=ref[k]
+        if s not in pred or e not in pred:continue
+        a1,b1=local(s),local(e)
         if not a1 or not b1 or not 0<=a1[0]<b1[0]<=len(y)/22050:continue
         hits=a1[1:]+b1[1:]
         out[k]=dict(line_id=k,status="review",start=a1[0],end=b1[0],display_at=max(0,a1[0]-1),
             discovery=min(h["discovery"] for h in hits),heldout=min(h["heldout"] for h in hits),
-            margin=min(h["margin"] for h in hits),method="cooperative_local_tonal",agreement_seconds=max(abs(a1[0]-pred[s]),abs(b1[0]-pred[e])))
+            margin=min(h["margin"] for h in hits),method="cooperative_dense_waveform" if dense_only else "cooperative_local_tonal",agreement_seconds=max(abs(a1[0]-pred[s]),abs(b1[0]-pred[e])))
     return out
 
 def review(root,p):
     base=propose(root,p)
+    baseline_rows=[dict(r) for r in base["rows"] if r["status"]=="review"]
     missing=[r["line_id"] for r in base["rows"] if r["status"]=="unresolved"]
     if not missing:return base
     try:extra=cooperative(root,p,missing)
-    except (ValueError,OSError,ImportError,RuntimeError):return base
+    except (ValueError,OSError,ImportError,RuntimeError):extra={}
     rows=base["rows"];changed=0
     for i,r in enumerate(rows):
         if r["line_id"] not in extra or r["status"]!="unresolved":continue
@@ -69,8 +77,25 @@ def review(root,p):
         prev=next((z["start"] for z in reversed(rows[:i]) if z["status"]=="review"),-1)
         after=next((z["start"] for z in rows[i+1:] if z["status"]=="review"),float("inf"))
         if prev<v["start"]<after:rows[i]=v;changed+=1
-    base["proposed"]=sum(r["status"]=="review" for r in rows)
     base["cooperative_recovered"]=changed
+    # Only original waveform-confirmed baseline rows are anchor witnesses.
+    pending=[r["line_id"] for r in rows if r["status"]=="unresolved"]
+    dense={}
+    if pending:
+        try:
+            from v283_dense_worker import anchors_from_base
+            anchors=anchors_from_base(root,p,baseline_rows)
+            if len(anchors)>=2:dense=cooperative(root,p,pending,anchors,dense_only=True)
+        except (ValueError,OSError,ImportError,RuntimeError):dense={}
+    n=0
+    for i,r in enumerate(rows):
+        if r["status"]!="unresolved" or r["line_id"] not in dense:continue
+        v=dense[r["line_id"]]
+        prev=next((z["start"] for z in reversed(rows[:i]) if z["status"]=="review"),-1)
+        after=next((z["start"] for z in rows[i+1:] if z["status"]=="review"),float("inf"))
+        if prev<v["start"]<after:rows[i]=v;n+=1
+    base["dense_recovered"]=n
+    base["proposed"]=sum(r["status"]=="review" for r in rows)
     return base
 
 def main():

@@ -1,0 +1,64 @@
+name: V283 actual Windows worker integration candidate
+on:
+  push:
+    branches: [candidate/v283-anchored-worker-integration]
+    paths: ['.github/workflows/jabesengine-v283-worker.yml','tools/jabesengine/candidates/v283*']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  worker:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+      NUMBA_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50566369744
+          artifact-ids: 17342090039
+          path: app
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Verify exact existing DLL and patch only cloned worker files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if((Get-FileHash app/Lyravoxen.dll).Hash -ne 'ADBE35B0BFAAAFD63810450F2D1127BCC2F0DDF1E0AF5AA8098A7B22CBFC60F9'){throw 'wrong DLL'}
+          New-Item -ItemType Directory evidence | Out-Null
+          $worker=Join-Path $PWD 'app/ai/acoustic-shadow'
+          foreach($n in @('v264_cooperative_review.py','v279_dense_clock.py','v283_dense_worker.py','v283_test.py')){Copy-Item "tools/jabesengine/candidates/$n" "$worker/$n" -Force}
+          & "$worker/runtime/python.exe" -E -s -B "$worker/v283_test.py"
+          if($LASTEXITCODE -ne 0){throw 'Dense guards failed'}
+      - name: Reuse previously pinned MEC diagnostic pair and exact previous fixture
+        shell: pwsh
+        run: |
+          python tools/jabesengine/candidates/v278_fetch.py mec
+          if($LASTEXITCODE -ne 0){throw 'Research media failed'}
+          $worker=Join-Path $PWD 'app/ai/acoustic-shadow'
+          Copy-Item tools/jabesengine/candidates/v264_real_pair_fixture.py "$worker/v264_real_pair_fixture.py"
+          & "$worker/runtime/python.exe" -E -s -B "$worker/v264_real_pair_fixture.py" media
+          if($LASTEXITCODE -ne 0){throw 'Original cooperative gate failed'}
+      - name: Execute actual existing C sharp worker and journal
+        shell: pwsh
+        run: |
+          dotnet run --project tools/operational-v264/Probe.csproj -c Release -- app media
+          if($LASTEXITCODE -ne 0){throw 'Existing worker/journal regression'}
+          if((Get-FileHash app/Lyravoxen.dll).Hash -ne 'ADBE35B0BFAAAFD63810450F2D1127BCC2F0DDF1E0AF5AA8098A7B22CBFC60F9'){throw 'DLL changed'}
+          Write-Host 'V283 existing worker and journal preserved; no projection authorization'
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V283-worker-integration-evidence
+          path: evidence/
+          if-no-files-found: warn
