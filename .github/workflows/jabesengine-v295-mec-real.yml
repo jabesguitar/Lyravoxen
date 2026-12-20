@@ -1,0 +1,42 @@
+name: V295 real MEC gap qualification of V292 and V293
+on:
+  push:
+    branches: [candidate/v295-real-mec-gap-qualification]
+    paths: ['.github/workflows/jabesengine-v295-mec-real.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  phonetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+      NUMBA_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50573029190
+          artifact-ids: 17343369011
+          path: frozen
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Reuse existing model and alignment dependencies
+        run: python -m pip install 'synctoolbox==1.4.2' 'mir_eval==0.8.2' 'numpy==2.4.6' 'scipy==1.17.1' 'numba==0.65.1' 'librosa==0.11.0' 'faster-whisper==1.2.1' 'ctranslate2==4.9.4' 'onnxruntime==1.32.0' 'rapidfuzz==4.0.0' 
+      - name: Run the two exact experimental unit suites before real audio
+        run: |
+          python -m pip install 'pytest==8.3.5'
+          python -m pytest -q tools/jabesengine/candidates/test_v292_bounded_lexical.py tools/jabesengine/candidates/test_v293_recurrence.py
+      - name: Fetch hash-pinned existing pair and previously used models
+        run: |
+          python tools/jabesengine/candidates/v278_fetch.py mec
+          python tools/jabesengine/candidates/v278_fetch.py small
+          python tools/jabesengine/candidates/v278_fetch.py pt
+      - name: Analyze only four remaining occurrence windows
+        run: python tools/jabesengine/candidates/v292_targeted.py
