@@ -1,0 +1,38 @@
+name: V286 real annotation driven open arrangement stress test
+on:
+  push:
+    branches: [candidate/v286-open-arrangement-evidence]
+    paths: ['.github/workflows/jabesengine-v286-arrangement.yml','tools/jabesengine/candidates/v286*']
+permissions:
+  contents: read
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: urinieto/harmonixset
+          ref: 64abeb509429e73d74559fb98e621dac866efea1
+          path: external/harmonix
+          persist-credentials: false
+          sparse-checkout: |
+            dataset/segments
+            LICENSE
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'numpy==2.4.6' 'scipy==1.17.1'
+      - run: python tools/jabesengine/candidates/v286_corpus.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V286-open-arrangement-evidence
+          path: evidence/
+          if-no-files-found: warn
