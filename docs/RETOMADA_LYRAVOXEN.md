@@ -1,3 +1,6 @@
+## REGRA ZERO — PBM (20/12/2026)
+Ativar automaticamente em toda nova conversa LYRAVOXEN, inclusive pedido breve de retomada. Consultar [PBM inicialização](PBM_INICIALIZACAO.md), mapa vigente, último checkpoint privado e evidências do GitHub antes de qualquer implementação. Esta regra precede os estados históricos abaixo.
+
 # LYRAVOXEN — ponto único de retomada auditada (PRA-L)
 Estado: ATIVO, 19/12/2026. Comando do operador: RETOMAR LYRAVOXEN — AUDITORIA INTEGRAL.
 Este arquivo é índice operacional atualizável, não substitui os registros históricos. Objetivo: eliminar regressão entre conversas, recuperar decisões, evidências e pendências antes de escrever código.

@@ -1,3 +1,6 @@
+# REGRA ZERO — PBM obrigatório
+Toda nova conversa LYRAVOXEN inicia PBM, mesmo sem comando de ativação. Antes de agir, leia `docs/RETOMADA_LYRAVOXEN.md` e `docs/PBM_INICIALIZACAO.md`.
+
 # PRA-L — Retomada auditada obrigatória (19/12/2026)
 Ao receber `RETOMAR LYRAVOXEN — AUDITORIA INTEGRAL` ou retomar o projeto em nova conversa, ler primeiro `docs/RETOMADA_LYRAVOXEN.md`, seguir seu auditor de continuidade, consultar JABESMEMORY e verificar HEAD, jobs, logs e evidências atuais antes de repetir ou implementar qualquer lote. Atualizar o índice e o checkpoint privado ao fechar cada rodada. Não exigir recontextualização do operador nem afirmar agente autônomo inexistente. O índice complementa o histórico integral e não altera critérios de aceite ou proteções.
 
