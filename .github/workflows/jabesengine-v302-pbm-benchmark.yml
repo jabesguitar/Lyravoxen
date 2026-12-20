@@ -1,0 +1,26 @@
+name: V302 PBM original V249 benchmark
+on:
+  push:
+    branches: [candidate/v302-pbm-visual-restoration]
+    paths: ['.github/workflows/jabesengine-v302-pbm-benchmark.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: b9f03cf2fa96fb0e64021942fe6524da34b5f1d7
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg tesseract-ocr tesseract-ocr-por fonts-dejavu-core
+      - name: Repeat original benchmark with unchanged controls and sampling
+        run: |
+          set -euo pipefail
+          d=tools/jabesengine/candidates
+          python "$d/test_v248_visual_supervisor.py"
+          python "$d/test_v249_fast_visual.py"

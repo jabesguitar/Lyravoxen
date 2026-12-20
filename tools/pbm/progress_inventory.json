@@ -1,0 +1,34 @@
+{
+  "protocol": "PBM",
+  "map": "https://app.box.com/file/2667412431742",
+  "policy": "https://app.box.com/file/2667415729225",
+  "route": "R2",
+  "source": {
+    "commit": "9326feefdf879a6d8e7fce41ebb1d1ed3b4efaa9",
+    "run": 50548869885,
+    "controls": 194
+  },
+  "benchmark": {
+    "commit": "b9f03cf2fa96fb0e64021942fe6524da34b5f1d7",
+    "run": 50548413259,
+    "fixture_seconds": 18,
+    "seconds": 0.50592214,
+    "throughput": 35.57859713354293,
+    "samples": 72,
+    "cards": 6,
+    "batch": 16,
+    "workers": 2,
+    "scope": "synthetic visual only"
+  },
+  "baseline": {
+    "commit": "05904c61f1aff9054ce5ba4a323db5895f209377",
+    "controls": 212
+  },
+  "required": {
+    "baseline_controls": 212,
+    "restored_visual_controls": 17,
+    "total": 229
+  },
+  "status": "candidate_not_qualified",
+  "production": false
+}
