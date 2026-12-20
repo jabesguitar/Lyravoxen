@@ -1,5 +1,8 @@
 """Same inputs for free vs constrained path; real donor intervals are frozen V278 proposals, not human truth."""
-import json,time,subprocess,hashlib
+import json,time,hashlib
+import soundfile as sf
+from scipy.signal import resample_poly
+from math import gcd
 from pathlib import Path
 import numpy as np
 from v279_dense_clock import path_map,proposals,FR
@@ -9,7 +12,12 @@ ROOT=Path(__file__).parent
 def read(name,sha):
     p=Path("media")/(name+".ogg")
     if hashlib.sha256(p.read_bytes()).hexdigest()!=sha:raise ValueError("identity")
-    return np.frombuffer(subprocess.check_output(["ffmpeg","-nostdin","-v","error","-i",str(p),"-ac","1","-ar",str(SR),"-f","f32le","-"],timeout=60),dtype="<f4").copy()
+    x,rate=sf.read(p,dtype="float32",always_2d=True)
+    x=x.mean(axis=1)
+    g=gcd(rate,SR)
+    if rate!=SR:x=resample_poly(x,SR//g,rate//g)
+    if not 60*SR<=len(x)<=330*SR or not np.isfinite(x).all():raise ValueError("PCM bounds")
+    return x
 
 def compare(a,b,rows,anchors,onsets=None):
     t=time.perf_counter()
@@ -37,9 +45,9 @@ def main():
     anchor=[(10.,11.)]
     controls={}
     for key,way in [("free",[]),("anchored",anchor)]:
-        r=compare(a,b,rows,way);controls[key]={**r,**metrics(r.pop("proposals"),truth)}
+        r=compare(a,b,rows,way);p=r.pop("proposals");controls[key]={**r,**metrics(p,truth)}
     for key,bad in [("reverse",b[:,::-1]),("unrelated",rng.random(b.shape)**4),("silence",np.zeros_like(b))]:
-        r=compare(a,bad,rows,[]);controls[key]={**r,"candidate_count":len(r.pop("proposals"))}
+        r=compare(a,bad,rows,[]);p=r.pop("proposals");controls[key]={**r,"candidate_count":len(p)}
     # Negative contract and immutable locked cue tests.
     try: path_map(a,b,[(10,11),(9,12)]);raise AssertionError("crossing accepted")
     except ValueError:pass
@@ -62,6 +70,30 @@ def main():
         r=compare(c,d,donor,way,ons);p=r.pop("proposals")
         report["real"][key]={**r,**metrics(p,target),"agreementOnly":True}
         print("V279_REAL "+json.dumps(dict(mode=key,**report["real"][key])),flush=True)
+    # Numeric-only research receipt derived from the operator-supplied V278 ZIP.
+    # results/screen.json SHA256 b05a66b35c6b3193e2fffab06086b45d35c3f7c5be1e09dbc7c37a6e56987d4a.
+    # Same MEC media hashes, 20 screened-only occurrences; no human truth or projection authority.
+    extra=[dict(line=i,start=s,end=e,score=v) for i,s,e,v in [
+        (1,29.66,34.1,.8235),(5,46.02,50.28,.908),(11,65.68,67.36,.9524),
+        (12,67.36,71.68,.9677),(13,71.68,75.16,1.),(14,75.16,79.54,.7682),
+        (15,79.54,83.22,.9455),(16,84.34,88.1,1.),(17,88.1,92.76,.8558),
+        (27,116.88,121.1,.9123),(29,125.84,130.1,.9098),(30,130.46,133.48,.8713),
+        (31,134.26,137.62,1.),(32,138.6,141.74,1.),(34,143.5,144.54,.8),
+        (36,146.52,150.84,1.),(39,159.58,162.34,.9406),(40,163.78,167.08,.8343),
+        (45,178.64,179.46,.8571),(47,181.02,184.66,.9831)]]
+    eligible={1,2,3,4,5,6,7,8,12,13,14,15,16,17,18,25,26,27,28,29,30,31,32,36,37,38,39,40,41,42}
+    # Preserve V278 deeper review receipts exactly, not promote them to Validated.
+    try:
+        dense=path_map(c,d,anchor,(onset(c),onset(d)))
+        draft=proposals(dense,extra,candidates)
+        new=[r for r in draft if r["line"] not in {x["line"] for x in candidates}]
+        assert all(r in draft for r in candidates)
+        report["screenFusion"]=dict(base=20,screenOnlyAvailable=len(extra),newReviewCandidates=len(new),
+            total=len(draft),eligible=sum(r["line"] in eligible for r in draft),eligibleDenominator=30,
+            newLines=[r["line"] for r in new],projectionAuthority=False,humanTruth=False)
+    except ValueError as e:
+        report["screenFusion"]=dict(reason=str(e),base=20,newReviewCandidates=0,total=20,eligible=14,eligibleDenominator=30,projectionAuthority=False,humanTruth=False)
+    print("V279_FUSION "+json.dumps(report["screenFusion"]),flush=True)
     Path("evidence").mkdir(exist_ok=True)
     Path("evidence/v279.json").write_text(json.dumps(report,indent=2,allow_nan=False))
     assert controls["anchored"]["within_1s"]>=24,"controlled coverage gate"
