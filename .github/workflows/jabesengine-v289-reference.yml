@@ -1,0 +1,29 @@
+name: V289 real reference discovery credential routing audit
+on:
+  push:
+    branches: [candidate/v289-reference-access-audit]
+    paths: ['.github/workflows/jabesengine-v289-reference.yml','tools/jabesengine/candidates/v289*']
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Existing discovery path with existing optional API configuration
+        env:
+          LYRAVOXEN_YOUTUBE_API_KEY: ${{ secrets.LYRAVOXEN_YOUTUBE_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python tools/jabesengine/candidates/v289_reference.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V289-reference-access-evidence
+          path: evidence/
+          if-no-files-found: warn
