@@ -43,15 +43,23 @@ internal static class AuthorizedPairCache
         if(Str(p,"pair_id")!=pair)throw new InvalidDataException("pair_id");
         CheckFile(root,"reference.wav",rh,60_000_000);CheckFile(root,"target.wav",th,60_000_000);CheckFile(root,"reference.json",ah,2_000_000);
     }
+    internal static void ValidatePublished(string manifest,string targetId,string revision,int lines)
+    {
+        var m=Load(manifest);
+        if(Str(m,"association_kind")!="explicit-local-pair-v306"||Str(m,"target_revision")!=revision||m["lines_per_slide"]?.GetValue<int>()!=lines)throw new InvalidDataException("stale_association");
+        var root=Path.GetDirectoryName(manifest)!;
+        if((new DirectoryInfo(root).Attributes&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException("destination");
+        Validate(m,root,targetId);
+    }
     internal static string Publish(string sourceManifest,string destManifest,string targetId,string revision,int lines,bool explicitlyAuthorized)
     {
-        if(!explicitlyAuthorized||!Id(targetId)||!Regex.IsMatch(revision,@"\A[0-9A-Fa-f]{64}\z")||lines<1||lines>100)throw new InvalidDataException("scope");
+        if(!explicitlyAuthorized||!Id(targetId)||string.IsNullOrWhiteSpace(revision)||revision.Length>65536||lines<1||lines>100)throw new InvalidDataException("scope");
         if(!Path.IsPathFullyQualified(sourceManifest)||!Path.IsPathFullyQualified(destManifest)||Path.GetFileName(destManifest)!="manifest.json")throw new InvalidDataException("path");
         var source=Path.GetDirectoryName(sourceManifest)!;var dest=Path.GetDirectoryName(destManifest)!;
         var parent=Path.GetDirectoryName(dest)!;var idHash=Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(targetId))).ToLowerInvariant();
         if(Path.GetFileName(dest)!=idHash||Path.GetFileName(parent)!="AcousticInputs")throw new InvalidDataException("destination");
         var m=Load(sourceManifest);Validate(m,source,targetId);
-        m["target_revision"]=revision;m["lines_per_slide"]=lines;
+        m["target_revision"]=revision;m["lines_per_slide"]=lines;m["association_kind"]="explicit-local-pair-v306";
         bool ExistingMatches(){
             if(!Directory.Exists(dest)||(new DirectoryInfo(dest).Attributes&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException("destination");
             var existing=Load(destManifest);Validate(existing,dest,targetId);
