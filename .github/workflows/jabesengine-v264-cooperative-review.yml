@@ -1,4 +1,4 @@
-name: V264B actual V260 acoustic review cooperative timing
+name: V264C actual V260 acoustic review cooperative timing
 on:
   push:
     branches: [candidate/v264-cooperative-review]
@@ -40,37 +40,19 @@ jobs:
           foreach($name in @('v264_cooperative_review.py','v264_real_pair_fixture.py','blind_phrase_draft.py','v98_verified_backing.py')){
             Copy-Item "tools/jabesengine/candidates/$name" "$worker/$name"
           }
-          # The artifact uploader excludes hidden directories by default.
-          # Restore only the missing sklearn/.libs from the exact installed wheel.
+          # Restore the exact installed native dependency omitted from the artifact.
           $runtime=Join-Path $worker 'runtime/python.exe'
           $version=(& $runtime -I -B -c "import importlib.metadata as m; print(m.version('scikit-learn'))").Trim()
-          if($LASTEXITCODE -ne 0 -or $version -notmatch '^\d+\.\d+\.\d+
-          curl.exe --fail --location --proto '=https' --proto-redir '=https' --max-time 60 --user-agent 'LyravoxenAcousticLab/1.0 (https://github.com/jabesguitar/Lyravoxen)' --output media/choral.ogg 'https://upload.wikimedia.org/wikipedia/commons/e/ee/Hino-Nacional-Brasil-coral-mec.ogg'
-          if($LASTEXITCODE -ne 0){throw 'reference unavailable'}
-          curl.exe --fail --location --proto '=https' --proto-redir '=https' --max-time 60 --user-agent 'LyravoxenAcousticLab/1.0 (https://github.com/jabesguitar/Lyravoxen)' --output media/instrumental.ogg 'https://upload.wikimedia.org/wikipedia/commons/0/0d/Hino-Nacional-Brasil-instrumental-mec.ogg'
-          if($LASTEXITCODE -ne 0){throw 'target unavailable'}
-          & "$worker/runtime/python.exe" -E -s -B "$worker/v264_real_pair_fixture.py" media
-          if($LASTEXITCODE -ne 0){throw 'pair gate'}
-      - name: Stage real candidate through actual compiled app review journal
-        shell: pwsh
-        run: |
-          dotnet run --project tools/operational-v264/Probe.csproj -c Release -- app media
-          if($LASTEXITCODE -ne 0){throw 'app service qualification failed'}
-      - uses: actions/upload-artifact@v7.0.2
-        if: always()
-        with:
-          name: V264-app-review-evidence
-          path: evidence/
-){throw 'sklearn metadata missing'}
+          if($LASTEXITCODE -ne 0 -or $version -notmatch '^\d+\.\d+\.\d+$'){throw 'sklearn metadata missing'}
           $wheelDir=Join-Path $env:RUNNER_TEMP 'v264-wheel'
           New-Item -ItemType Directory $wheelDir -Force | Out-Null
           python -m pip download --disable-pip-version-check --no-deps --only-binary=:all: --dest $wheelDir "scikit-learn==$version"
           if($LASTEXITCODE -ne 0){throw 'exact dependency wheel unavailable'}
           $wheel=@(Get-ChildItem $wheelDir -Filter '*.whl')
           if($wheel.Count -ne 1){throw 'wheel inventory'}
-          & $runtime -I -B -c "import sys,zipfile,pathlib; p=pathlib.Path(sys.argv[2]); z=zipfile.ZipFile(sys.argv[1]); files=[n for n in z.namelist() if n.startswith('sklearn/.libs/') and n.endswith('.dll') and len(pathlib.PurePosixPath(n).parts)==3]; assert files; [(p.joinpath(*pathlib.PurePosixPath(n).parts).parent.mkdir(parents=True,exist_ok=True),p.joinpath(*pathlib.PurePosixPath(n).parts).write_bytes(z.read(n))) for n in files]; print('V264B_DLLS',len(files))" $wheel[0].FullName "$worker/runtime/Lib/site-packages"
+          & $runtime -I -B -c "import sys,zipfile,pathlib; p=pathlib.Path(sys.argv[2]); z=zipfile.ZipFile(sys.argv[1]); files=[n for n in z.namelist() if n.startswith('sklearn/.libs/') and n.endswith('.dll') and len(pathlib.PurePosixPath(n).parts)==3]; assert files; [(p.joinpath(*pathlib.PurePosixPath(n).parts).parent.mkdir(parents=True,exist_ok=True),p.joinpath(*pathlib.PurePosixPath(n).parts).write_bytes(z.read(n))) for n in files]; print('V264C_DLLS',len(files))" $wheel[0].FullName "$worker/runtime/Lib/site-packages"
           if($LASTEXITCODE -ne 0){throw 'native dependency restore failed'}
-          & $runtime -I -B -c "import sklearn; from synctoolbox.dtw.mrmsdtw import sync_via_mrmsdtw; print('V264B_IMPORT_OK',sklearn.__version__)"
+          & $runtime -I -B -c "import sklearn; from synctoolbox.dtw.mrmsdtw import sync_via_mrmsdtw; print('V264C_IMPORT_OK',sklearn.__version__)"
           if($LASTEXITCODE -ne 0){throw 'native import failed'}
           New-Item -ItemType Directory evidence,media | Out-Null
           curl.exe --fail --location --proto '=https' --proto-redir '=https' --max-time 60 --user-agent 'LyravoxenAcousticLab/1.0 (https://github.com/jabesguitar/Lyravoxen)' --output media/choral.ogg 'https://upload.wikimedia.org/wikipedia/commons/e/ee/Hino-Nacional-Brasil-coral-mec.ogg'

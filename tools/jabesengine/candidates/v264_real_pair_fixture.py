@@ -7,7 +7,7 @@ from scipy.io import wavfile
 from math import gcd
 from private_pair_batch import digest
 from v264_cooperative_review import cooperative
-root=Path(sys.argv[1]);root.mkdir(exist_ok=True)
+root=Path(sys.argv[1]).resolve();root.mkdir(exist_ok=True)
 def read(name,expected):
     f=root/(name+".ogg")
     if hashlib.sha1(f.read_bytes()).hexdigest()!=expected:raise ValueError("source hash")
