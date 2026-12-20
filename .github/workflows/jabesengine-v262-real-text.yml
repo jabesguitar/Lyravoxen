@@ -1,4 +1,4 @@
-name: V262 actual packaged text recovery from discovered catalogue IDs
+name: V262B actual packaged text recovery from discovered catalogue IDs
 on:
   push:
     branches: [candidate/v262-real-text-review]
