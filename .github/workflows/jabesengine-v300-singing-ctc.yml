@@ -1,0 +1,41 @@
+name: V300 music-trained CTC on positive controls and four MEC gaps
+on:
+  push:
+    branches: [candidate/v300-singing-specific-ctc]
+    paths: ['.github/workflows/jabesengine-v300-singing-ctc.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  phonetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+      NUMBA_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50573029190
+          artifact-ids: 17343369011
+          path: frozen
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Reuse existing model and alignment dependencies
+        run: python -m pip install 'synctoolbox==1.4.2' 'mir_eval==0.8.2' 'numpy==2.4.6' 'scipy==1.17.1' 'numba==0.65.1' 'librosa==0.11.0' 
+      - name: Fetch hash-pinned existing pair and previously used models
+        run: |
+          python tools/jabesengine/candidates/v278_fetch.py mec
+
+      - name: Install CPU torch and model runtime (no paid inference)
+        run: |
+          python -m pip install 'torch==2.8.0' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'transformers==4.57.1' 'safetensors==0.6.2' 'sentencepiece==0.2.1'
+      - name: Analyze only four remaining occurrence windows
+        run: python tools/jabesengine/candidates/v300_singing_ctc.py
