@@ -10,7 +10,8 @@ namespace Lyravoxen.Services;
 internal static class AutomaticMusicPreparation
 {
     internal sealed record Result(string Recording,string State,LyricsPreview? Text,string? Revision,
-        AcousticEditorStage.Request? Request,string? JournalPath,double Seconds);
+        AcousticEditorStage.Request? Request,string? JournalPath,double Seconds)
+    { internal string? PartialJournalPath { get; init; } }
     internal static bool CanOpen(Result? result,LibraryVideo? video,int size,double duration)
     {
         return result is not null&&video is not null&&!video.IsOffline&&result.Recording==video.VideoId&&
@@ -19,6 +20,22 @@ internal static class AutomaticMusicPreparation
             result.Revision==req.Revision&&AcousticEditorStage.Revision(video)==req.Revision&&
             double.IsFinite(duration)&&duration>0&&Math.Abs(duration-req.Binding.Duration)<=.5&&
             result.JournalPath is {} path&&Path.IsPathFullyQualified(path)&&File.Exists(path);
+    }
+    // A partial receipt is never accepted by CanOpen or exposed as a full draft.
+    internal static bool CanInspectPartial(Result? result,LibraryVideo? video,int size,double duration)
+    {
+        return result is not null&&video is not null&&!video.IsOffline&&result.Recording==video.VideoId&&
+            !RecordingLyricsHoldStore.Shared.IsHeld(video.VideoId)&&result.State=="timing_partial_review_available"&&
+            result.JournalPath is null&&result.Request is {} req&&req.LinesPerSlide==size&&req.Binding.TargetId==video.VideoId&&
+            result.Revision==req.Revision&&AcousticEditorStage.Revision(video)==req.Revision&&
+            double.IsFinite(duration)&&duration>0&&Math.Abs(duration-req.Binding.Duration)<=.5&&
+            result.PartialJournalPath is {} path&&Path.IsPathFullyQualified(path)&&File.Exists(path);
+    }
+    internal static BlindPhraseReviewBridge.Result? InspectPartial(Result? result,LibraryVideo? video,int size,double duration)
+    {
+        if(!CanInspectPartial(result,video,size,duration))return null;
+        var evidence=AcousticReviewJournal.OpenPartial(result!.PartialJournalPath!,video!,result.Request!);
+        return evidence.Accepted?evidence:null;
     }
     internal static string ManifestPath(string root,string id)=>Path.Combine(root,"AcousticInputs",
         Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(id))).ToLowerInvariant(),"manifest.json");
@@ -76,7 +93,14 @@ internal static class AutomaticMusicPreparation
             var result=await AcousticPreparationWorker.RunAsync(Path.Combine(worker,"runtime","python.exe"),
                 Path.Combine(worker,"v264_cooperative_review.py"),manifest,Path.Combine(root,"AcousticReview"),snapshot,request,ct);
             if(RecordingLyricsHoldStore.Shared.IsHeld(id)||ct.IsCancellationRequested)return Done("cancelled");
-            return result.Ready&&result.JournalPath is not null?Done("timing_review_ready",request,result.JournalPath):Done("timing_unresolved:"+result.Reason);
+            if(result.Ready&&result.JournalPath is not null)return Done("timing_review_ready",request,result.JournalPath);
+            if(!result.Ready&&result.Reason=="partial_review_preserved"&&result.JournalPath is null&&result.PartialJournalPath is {} partial){
+                var evidence=AcousticReviewJournal.OpenPartial(partial,snapshot,request);
+                if(RecordingLyricsHoldStore.Shared.IsHeld(id)||ct.IsCancellationRequested)return Done("cancelled");
+                if(evidence.Accepted)return Done("timing_partial_review_available",request) with {PartialJournalPath=partial};
+                return Done("timing_unresolved:partial_evidence_invalid");
+            }
+            return Done("timing_unresolved:"+result.Reason);
         }catch(OperationCanceledException){return Done("cancelled");}
         catch(Exception ex) when(ex is IOException or JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException or UnauthorizedAccessException or FormatException){return Done("invalid_local_evidence");}
     }

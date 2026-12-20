@@ -9,7 +9,8 @@ namespace Lyravoxen.Services;
 /// No live UI mutation, network call, or automatic catalogue save.</summary>
 internal static class AcousticPreparationWorker
 {
-    internal sealed record Result(bool Ready,string Reason,string? JournalPath);
+    internal sealed record Result(bool Ready,string Reason,string? JournalPath)
+    { internal string? PartialJournalPath { get; init; } }
     internal static async Task<Result> RunAsync(string python,string script,string manifest,string journal,
         LibraryVideo snapshot,AcousticEditorStage.Request request,CancellationToken cancellationToken)
     {
@@ -56,8 +57,9 @@ internal static class AcousticPreparationWorker
                 string raw=receipt.RootElement[0].GetRawText();
                 var staged=AcousticEditorStage.Prepare(snapshot,request,raw);
                 if(!staged.Ready&&staged.Reason=="incomplete_coverage"){
-                    AcousticReviewJournal.PreservePartial(journal,snapshot,request,raw);
-                    return new(false,"partial_review_preserved",null);
+                    deadline.Token.ThrowIfCancellationRequested();
+                    string partialPath=AcousticReviewJournal.PreservePartial(journal,snapshot,request,raw);
+                    return new(false,"partial_review_preserved",null){PartialJournalPath=partialPath};
                 }
                 string path=AcousticReviewJournal.Preserve(journal,snapshot,request,raw);
                 return new(true,"review_required",path);

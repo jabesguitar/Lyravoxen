@@ -46,9 +46,12 @@ public partial class MainWindow
                         _automaticMusic[id]=(DateTime.UtcNow,input.Snapshot is null?null:AcousticEditorStage.Revision(input.Snapshot),input.Size,auto);
                         AppLog.Info("Preparação cooperativa "+id+": "+auto.State+"; segundos="+auto.Seconds.ToString("F2",System.Globalization.CultureInfo.InvariantCulture));
                         if(_currentVideo is {} active&&active.VideoId==id&&
-                           !_lyricsEditorHasUnsavedChanges&&!CurrentRecordingLyricsHeld&&_lastPlayerState!=1&&
-                           AutomaticMusicPreparation.CanOpen(auto,active,_maxProjectionLines,_playerDurationSeconds))
-                            StatusText.Text="Motor LYRAVOXEN: tempos preparados. Abra a revisão acústica para conferir.";
+                           !_lyricsEditorHasUnsavedChanges&&!CurrentRecordingLyricsHeld&&_lastPlayerState!=1){
+                            if(AutomaticMusicPreparation.CanOpen(auto,active,_maxProjectionLines,_playerDurationSeconds))
+                                StatusText.Text="Motor LYRAVOXEN: tempos preparados. Abra a revisão acústica para conferir.";
+                            else if(AutomaticMusicPreparation.CanInspectPartial(auto,active,_maxProjectionLines,_playerDurationSeconds))
+                                StatusText.Text="Motor LYRAVOXEN: evidência parcial preservada; sincronismo completo ainda pendente.";
+                        }
                     }
                 }
                 return result;

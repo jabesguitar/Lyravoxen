@@ -48,7 +48,18 @@ var renamed=file+".renamed";File.Copy(file,renamed,true);
 checks["v290_renamed_digest_rejected"]=!(bool)P(C(journal,"OpenPartial",renamed,v,request)!,"Accepted")!;
 File.Delete(renamed);
 checks["v290_current_unchanged"]=before==JsonSerializer.Serialize(v,vt);
+// V291: partial state remains distinct from full editor authorization.
+var automatic=T("AutomaticMusicPreparation");
+var autoType=automatic.GetNestedType("Result",BindingFlags.Public|BindingFlags.NonPublic)!;
+var auto=Activator.CreateInstance(autoType,"MECTGT00001","timing_partial_review_available",null,rev,request,null,0d)!;
+autoType.GetProperty("PartialJournalPath",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic)!.SetValue(auto,file);
+checks["v291_partial_not_full"]=!(bool)C(automatic,"CanOpen",auto,v,1,65d)!;
+checks["v291_partial_context"]=(bool)C(automatic,"CanInspectPartial",auto,v,1,65d)!;
+checks["v291_partial_reopened"]=C(automatic,"InspectPartial",auto,v,1,65d) is {} partialResult&&(bool)P(partialResult,"Accepted")!;
+checks["v291_wrong_duration_rejected"]=C(automatic,"InspectPartial",auto,v,1,66d) is null;
+checks["v291_wrong_card_size_rejected"]=C(automatic,"InspectPartial",auto,v,2,65d) is null;
 File.AppendAllText(file," ");
+checks["v291_tampered_partial_rejected"]=C(automatic,"InspectPartial",auto,v,1,65d) is null;
 checks["v290_tampered_read_rejected"]=!(bool)P(C(journal,"OpenPartial",file,v,request)!,"Accepted")!;
 checks["tamper_rejected"]=Reject(request,receipt);
 var report=new{checks,passed=checks.Count(x=>x.Value),total=checks.Count,syntheticReceipt=true,projectionAuthority=false,humanTruth=false};
