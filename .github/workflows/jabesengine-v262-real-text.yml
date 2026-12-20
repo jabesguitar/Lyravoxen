@@ -1,0 +1,44 @@
+name: V262 actual packaged text recovery from discovered catalogue IDs
+on:
+  push:
+    branches: [candidate/v262-real-text-review]
+    paths: ['.github/workflows/jabesengine-v262-real-text.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual-service:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50555315148
+          artifact-ids: 17336554967
+          path: app
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Fetch real text through compiled V260 service without saving or projection
+        env:
+          LYRAVOXEN_YOUTUBE_API_KEY: ${{ secrets.LYRAVOXEN_YOUTUBE_API_KEY }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if([string]::IsNullOrWhiteSpace($env:LYRAVOXEN_YOUTUBE_API_KEY)){throw 'API secret unavailable'}
+          $identity=Get-Content app/candidate-identity.json -Raw | ConvertFrom-Json
+          if((Get-FileHash app/Lyravoxen.dll).Hash -ne $identity.candidate){throw 'DLL identity mismatch'}
+          New-Item -ItemType Directory evidence | Out-Null
+          dotnet run --project tools/operational-v262/Probe.csproj -c Release -- app
+          if($LASTEXITCODE -ne 0){throw 'real service failed'}
+          $rows=Get-Content evidence/v262-real-text.json -Raw | ConvertFrom-Json
+          if(-not ($rows | Where-Object { $_.id -eq 'M0phH2a8iFw' -and ($_.records | Where-Object {$_.reviewable}) })){throw 'Chuva candidate not recovered'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V262-sanitized-real-text-evidence
+          path: evidence/
