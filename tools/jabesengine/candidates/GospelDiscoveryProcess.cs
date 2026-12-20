@@ -17,7 +17,10 @@ internal static class GospelDiscoveryProcess
         internal int? Duration { get; init; }
         internal int? Difference { get; init; }
     }
-    internal sealed record Result(bool Ready,string Reason,string VideoId,IReadOnlyList<Candidate> Candidates,bool CacheHit,int Requests);
+    internal sealed record Result(bool Ready,string Reason,string VideoId,IReadOnlyList<Candidate> Candidates,bool CacheHit,int Requests)
+    {
+        internal int? TargetDuration { get; init; }
+    }
     internal static bool ValidId(string id)=>id is not null&&Regex.IsMatch(id,@"\A[A-Za-z0-9_-]{11}\z");
     static Result Fail(string id,string reason)=>new(false,reason,id,Array.Empty<Candidate>(),false,0);
     static bool Unique(JsonElement e)=>e.ValueKind switch{
@@ -92,7 +95,8 @@ internal static class GospelDiscoveryProcess
             }
             int count=r.GetProperty("requests").GetInt32();
             if(count<0||count>8)return Fail(id,"budget");
-            return new(true,Bound(S(r,"hymnal_status")),id,output.AsReadOnly(),r.GetProperty("cache_hit").GetBoolean(),count);
+            int? duration=r.TryGetProperty("target_duration_seconds",out var dur)&&dur.ValueKind==JsonValueKind.Number&&dur.TryGetInt32(out var secs)&&secs>0&&secs<=600?secs:null;
+            return new(true,Bound(S(r,"hymnal_status")),id,output.AsReadOnly(),r.GetProperty("cache_hit").GetBoolean(),count){TargetDuration=duration};
         }catch(Exception ex) when(ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException or ArgumentException){return Fail(id,"invalid_response");}
     }
     static async Task<string> Bounded(StreamReader reader,int max,CancellationToken ct){

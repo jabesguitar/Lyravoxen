@@ -9,7 +9,19 @@ public partial class MainWindow
     private readonly Dictionary<string,Task<GospelDiscoveryProcess.Result>> _gospelJobs=new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _gospelSerial=new(1,1);
     private CancellationTokenSource _gospelStop=new();
-    private void StopGospelDiscovery(){var old=_gospelStop;_gospelStop=new();old.Cancel();old.Dispose();}
+    private readonly Dictionary<string,(DateTime Created,AutomaticMusicPreparation.Result Result)> _automaticMusic=new(StringComparer.Ordinal);
+    private readonly Dictionary<string,(LibraryVideo? Snapshot,int Size,bool NeedText)> _automaticInputs=new(StringComparer.Ordinal);
+    private void QueueAutomaticMusic(string id,LyricsPreview preview,IEnumerable<LibraryFolder> folders)
+    {
+        if(_aiPreparationMode==AiPreparationMode.Offline||!GospelDiscoveryProcess.ValidId(id)||RecordingLyricsHoldStore.Shared.IsHeld(id))return;
+        if(_automaticMusic.TryGetValue(id,out var done)&&DateTime.UtcNow-done.Created<TimeSpan.FromSeconds(90))return;
+        if(_gospelJobs.Count>=12&&!_gospelJobs.ContainsKey(id))return;
+        var matches=folders.SelectMany(f=>f.Videos).Where(v=>v.VideoId==id).Distinct().Take(2).ToArray();
+        var v=matches.Length==1?LyricsEditorDraft.CreatePreparationSnapshot(matches[0]):null;
+        if(!_automaticInputs.ContainsKey(id))_automaticInputs[id]=(v,_maxProjectionLines,string.IsNullOrWhiteSpace(preview.PlainText)&&string.IsNullOrWhiteSpace(v?.FullLyrics));
+        _=QueueGospelDiscovery(id);
+    }
+    private void StopGospelDiscovery(){var old=_gospelStop;_gospelStop=new();old.Cancel();old.Dispose();_automaticMusic.Clear();_automaticInputs.Clear();}
     private Task<GospelDiscoveryProcess.Result>? QueueGospelDiscovery(string id)
     {
         if(_aiPreparationMode==AiPreparationMode.Offline||!GospelDiscoveryProcess.ValidId(id)||RecordingLyricsHoldStore.Shared.IsHeld(id))return null;
@@ -25,9 +37,17 @@ public partial class MainWindow
                 string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Lyravoxen","Discovery");
                 var result=await GospelDiscoveryProcess.RunAsync(AppContext.BaseDirectory,dir,id,ct);
                 AppLog.Info("Descoberta musical "+id+": "+result.Reason+"; candidatos="+result.Candidates.Count+"; consultas="+result.Requests);
+                if(_automaticInputs.Remove(id,out var input)&&!ct.IsCancellationRequested){
+                    var auto=await AutomaticMusicPreparation.RunAsync(AppContext.BaseDirectory,Path.GetDirectoryName(dir)!,id,result,input.Snapshot,input.Size,input.NeedText,ct);
+                    if(!ct.IsCancellationRequested&&!RecordingLyricsHoldStore.Shared.IsHeld(id)){
+                        if(_automaticMusic.Count>=24)_automaticMusic.Remove(_automaticMusic.OrderBy(x=>x.Value.Created).First().Key);
+                        _automaticMusic[id]=(DateTime.UtcNow,auto);
+                        AppLog.Info("Preparação cooperativa "+id+": "+auto.State+"; segundos="+auto.Seconds.ToString("F2",System.Globalization.CultureInfo.InvariantCulture));
+                    }
+                }
                 return result;
             }catch(OperationCanceledException){return new(false,"cancelled",id,Array.Empty<GospelDiscoveryProcess.Candidate>(),false,0);}
-            finally{if(entered)_gospelSerial.Release();_gospelJobs.Remove(id);}
+            finally{if(entered)_gospelSerial.Release();_gospelJobs.Remove(id);_automaticInputs.Remove(id);}
         }
         var task=Work();_gospelJobs[id]=task;return task;
     }
@@ -44,22 +64,22 @@ public partial class MainWindow
         try{
             var job=QueueGospelDiscovery(id);if(job is null)return;
             var result=await job;if(!Current()||!result.Ready)return;
-            var candidates=result.Candidates.Where(x=>x.Kind=="lyrics_candidates"&&x.CatalogueId>0&&x.HasPlain&&!x.Instrumental)
-                .GroupBy(x=>x.CatalogueId).Select(x=>x.First()).ToArray();
+            var candidates=AutomaticMusicPreparation.TextCandidates(result);
             // Do not silently choose a conflicting composition or omit untested candidates.
-            if(candidates.Length==0||candidates.Length>3){StatusText.Text="Fontes de letra insuficientes ou ambíguas; confira o catálogo.";return;}
+            if(candidates.Count==0){StatusText.Text="Fontes de letra insuficientes ou ambíguas; confira o catálogo.";return;}
             using var stop=new CancellationTokenSource(TimeSpan.FromSeconds(30));
             var texts=new List<LyricsPreview>();
-            foreach(var c in candidates){
+            if(_automaticMusic.TryGetValue(id,out var cached)&&DateTime.UtcNow-cached.Created<TimeSpan.FromSeconds(90)&&cached.Result.Text is {} ready)texts.Add(ready);
+            else foreach(var c in candidates){
                 if(!Current())return;
                 var text=await DiscoveredTextReview.FetchAsync(c,stop.Token);
                 if(text is null||!Current())return;
                 texts.Add(text);
             }
-            if(texts.Select(x=>x.PlainText.Replace("\r\n","\n").Trim()).Distinct(StringComparer.Ordinal).Count()!=1){
+            var selected=AutomaticMusicPreparation.Consensus(texts);
+            if(selected is null){
                 StatusText.Text="Fontes encontradas discordam; escolha a letra correta no catálogo.";return;
             }
-            var selected=texts[0];
             if(Wpf.MessageBox.Show(this,"Fonte candidata: "+selected.FoundTrack+" — "+selected.FoundArtist+
                 "\n\nPreparar somente o texto para revisão? Nenhum tempo será aplicado.","Motor LYRAVOXEN",Wpf.MessageBoxButton.YesNo)!=Wpf.MessageBoxResult.Yes||!Current())return;
             _currentCatalogLyrics=selected;_currentCatalogLyricsVideoId=id;

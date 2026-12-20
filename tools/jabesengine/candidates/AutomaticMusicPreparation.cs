@@ -1,0 +1,74 @@
+using System.IO;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Lyravoxen.Models;
+namespace Lyravoxen.Services;
+
+// Shared, bounded preparation. Discovery and text retrieval are automatic;
+// acoustic work requires an explicitly associated local pair. No authority
+// to save, project, capture platform audio or alter an approved timeline.
+internal static class AutomaticMusicPreparation
+{
+    internal sealed record Result(string Recording,string State,LyricsPreview? Text,string? Revision,
+        AcousticEditorStage.Request? Request,string? JournalPath,double Seconds);
+    internal static string ManifestPath(string root,string id)=>Path.Combine(root,"AcousticInputs",
+        Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(id))).ToLowerInvariant(),"manifest.json");
+    internal static IReadOnlyList<GospelDiscoveryProcess.Candidate> TextCandidates(GospelDiscoveryProcess.Result r)
+    {
+        var c=r.Candidates.Where(x=>x.Kind=="lyrics_candidates"&&x.CatalogueId>0&&x.HasPlain&&!x.Instrumental)
+            .GroupBy(x=>x.CatalogueId).Select(x=>x.First()).ToArray();
+        return c.Length<=3?c:Array.Empty<GospelDiscoveryProcess.Candidate>();
+    }
+    internal static LyricsPreview? Consensus(IReadOnlyList<LyricsPreview> texts)
+    {
+        if(texts.Count is <1 or >3||texts.Any(x=>x.Availability!=LyricsAvailability.PlainOnly||x.CueCount!=0||x.Cues.Count!=0||
+            x.ArtistMatches||!string.IsNullOrEmpty(x.SourceVideoId)||string.IsNullOrWhiteSpace(x.PlainText)))return null;
+        string Key(LyricsPreview x)=>x.PlainText.Replace("\r\n","\n").Trim();
+        return texts.Select(Key).Distinct(StringComparer.Ordinal).Count()==1?texts[0]:null;
+    }
+    internal static async Task<Result> RunAsync(string app,string root,string id,GospelDiscoveryProcess.Result discovered,
+        LibraryVideo? snapshot,int size,bool needText,CancellationToken ct)
+    {
+        var watch=System.Diagnostics.Stopwatch.StartNew();
+        LyricsPreview? text=null;string? revision=null;
+        Result Done(string state,AcousticEditorStage.Request? request=null,string? journal=null)=>
+            new(id,state,text,revision,request,journal,watch.Elapsed.TotalSeconds);
+        if(!discovered.Ready||discovered.VideoId!=id||!GospelDiscoveryProcess.ValidId(id)||RecordingLyricsHoldStore.Shared.IsHeld(id))return Done("unavailable");
+        try{
+            if(needText){
+                var candidates=TextCandidates(discovered);var texts=new List<LyricsPreview>();
+                foreach(var c in candidates){
+                    ct.ThrowIfCancellationRequested();
+                    var t=await DiscoveredTextReview.FetchAsync(c,ct);
+                    if(t is null){texts.Clear();break;}texts.Add(t);
+                }
+                text=Consensus(texts);
+            }
+            ct.ThrowIfCancellationRequested();
+            if(snapshot is null||snapshot.VideoId!=id||snapshot.IsOffline||RecordingLyricsHoldStore.Shared.IsHeld(id)||
+                AcousticEditorStage.Canonical(snapshot,size).Count==0)return Done(text is null?"awaiting_verified_text_or_structure":"text_review_ready");
+            revision=AcousticEditorStage.Revision(snapshot);
+            if(snapshot.Cues.Count>0&&snapshot.Cues.All(c=>c.IsManual||!c.NeedsReview)&&snapshot.Cues.Count==AcousticEditorStage.Canonical(snapshot,size).Count)
+                return Done("existing_timeline_preserved");
+            string manifest=ManifestPath(root,id);
+            if(!File.Exists(manifest))return Done("awaiting_associated_audio");
+            if(new FileInfo(manifest).Length>2_000_000)return Done("manifest_limit");
+            using var doc=JsonDocument.Parse(await File.ReadAllTextAsync(manifest,ct));var m=doc.RootElement;
+            if(!m.GetProperty("authorized_local_inputs").GetBoolean()||m.GetProperty("target_revision").GetString()!=revision||
+                m.GetProperty("lines_per_slide").GetInt32()!=size||m.GetProperty("pairs").GetArrayLength()!=1)return Done("manifest_revision");
+            var p=m.GetProperty("pairs")[0];var a=p.GetProperty("reference");var b=p.GetProperty("target");
+            string S(JsonElement e,string k)=>e.GetProperty(k).GetString()??"";
+            double duration=b.GetProperty("duration_seconds").GetDouble();
+            if(S(b,"video_id")!=id||!GospelDiscoveryProcess.ValidId(S(a,"video_id"))||S(a,"video_id")==id||
+                !double.IsFinite(duration)||duration<8||duration>330||!discovered.TargetDuration.HasValue||Math.Abs(duration-discovered.TargetDuration.Value)>1)
+                return Done("recording_or_duration_mismatch");
+            var request=new AcousticEditorStage.Request(revision,size,new(S(p,"pair_id"),S(a,"video_id"),id,S(b,"sha256"),S(a,"annotations_sha256"),duration));
+            var worker=Path.Combine(app,"ai","acoustic-shadow");
+            var result=await AcousticPreparationWorker.RunAsync(Path.Combine(worker,"runtime","python.exe"),
+                Path.Combine(worker,"v264_cooperative_review.py"),manifest,Path.Combine(root,"AcousticReview"),snapshot,request,ct);
+            if(RecordingLyricsHoldStore.Shared.IsHeld(id)||ct.IsCancellationRequested)return Done("cancelled");
+            return result.Ready&&result.JournalPath is not null?Done("timing_review_ready",request,result.JournalPath):Done("timing_unresolved:"+result.Reason);
+        }catch(OperationCanceledException){return Done("cancelled");}
+        catch(Exception ex) when(ex is IOException or JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException or UnauthorizedAccessException or FormatException){return Done("invalid_local_evidence");}
+    }
+}
