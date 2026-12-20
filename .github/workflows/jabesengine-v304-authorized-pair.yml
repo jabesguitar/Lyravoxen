@@ -1,0 +1,19 @@
+name: V304 authorized local pair reuse contract
+on:
+  push:
+    branches: [candidate/v304-authorized-pair-reuse]
+    paths: ['.github/workflows/jabesengine-v304-authorized-pair.yml', 'tools/pbm/pair-reuse/**']
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet run --project tools/pbm/pair-reuse/tests/Probe.csproj -c Release
