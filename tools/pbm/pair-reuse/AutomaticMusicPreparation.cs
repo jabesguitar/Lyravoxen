@@ -16,7 +16,7 @@ internal static class AutomaticMusicPreparation
     {
         return result is not null&&video is not null&&!video.IsOffline&&result.Recording==video.VideoId&&
             !RecordingLyricsHoldStore.Shared.IsHeld(video.VideoId)&&result.State=="timing_review_ready"&&
-            result.Request is {} req&&req.LinesPerSlide==size&&req.Binding.TargetId==video.VideoId&&
+            result.Request is {} req&&!RecordingLyricsHoldStore.Shared.IsHeld(req.Binding.ReferenceId)&&req.LinesPerSlide==size&&req.Binding.TargetId==video.VideoId&&
             result.Revision==req.Revision&&AcousticEditorStage.Revision(video)==req.Revision&&
             double.IsFinite(duration)&&duration>0&&Math.Abs(duration-req.Binding.Duration)<=.5&&
             result.JournalPath is {} path&&Path.IsPathFullyQualified(path)&&File.Exists(path);
@@ -26,7 +26,7 @@ internal static class AutomaticMusicPreparation
     {
         return result is not null&&video is not null&&!video.IsOffline&&result.Recording==video.VideoId&&
             !RecordingLyricsHoldStore.Shared.IsHeld(video.VideoId)&&result.State=="timing_partial_review_available"&&
-            result.JournalPath is null&&result.Request is {} req&&req.LinesPerSlide==size&&req.Binding.TargetId==video.VideoId&&
+            result.JournalPath is null&&result.Request is {} req&&!RecordingLyricsHoldStore.Shared.IsHeld(req.Binding.ReferenceId)&&req.LinesPerSlide==size&&req.Binding.TargetId==video.VideoId&&
             result.Revision==req.Revision&&AcousticEditorStage.Revision(video)==req.Revision&&
             double.IsFinite(duration)&&duration>0&&Math.Abs(duration-req.Binding.Duration)<=.5&&
             result.PartialJournalPath is {} path&&Path.IsPathFullyQualified(path)&&File.Exists(path);
@@ -35,7 +35,7 @@ internal static class AutomaticMusicPreparation
     {
         if(!CanInspectPartial(result,video,size,duration))return null;
         var evidence=AcousticReviewJournal.OpenPartial(result!.PartialJournalPath!,video!,result.Request!);
-        return evidence.Accepted?evidence:null;
+        return evidence.Accepted&&!RecordingLyricsHoldStore.Shared.IsHeld(result.Request!.Binding.ReferenceId)&&!RecordingLyricsHoldStore.Shared.IsHeld(video!.VideoId)?evidence:null;
     }
     internal static string ManifestPath(string root,string id)=>Path.Combine(root,"AcousticInputs",
         Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(id))).ToLowerInvariant(),"manifest.json");
@@ -98,10 +98,12 @@ internal static class AutomaticMusicPreparation
             var result=await AcousticPreparationWorker.RunAsync(Path.Combine(worker,"runtime","python.exe"),
                 Path.Combine(worker,"v264_cooperative_review.py"),manifest,Path.Combine(root,"AcousticReview"),snapshot,request,ct);
             if(RecordingLyricsHoldStore.Shared.IsHeld(id)||ct.IsCancellationRequested)return Done("cancelled");
+            if(RecordingLyricsHoldStore.Shared.IsHeld(request.Binding.ReferenceId))return Done("reference_held");
             if(result.Ready&&result.JournalPath is not null)return Done("timing_review_ready",request,result.JournalPath);
             if(!result.Ready&&result.Reason=="partial_review_preserved"&&result.JournalPath is null&&result.PartialJournalPath is {} partial){
                 var evidence=AcousticReviewJournal.OpenPartial(partial,snapshot,request);
                 if(RecordingLyricsHoldStore.Shared.IsHeld(id)||ct.IsCancellationRequested)return Done("cancelled");
+            if(RecordingLyricsHoldStore.Shared.IsHeld(request.Binding.ReferenceId))return Done("reference_held");
                 if(evidence.Accepted)return Done("timing_partial_review_available",request) with {PartialJournalPath=partial};
                 return Done("timing_unresolved:partial_evidence_invalid");
             }
