@@ -58,7 +58,7 @@ for name,seq in selected:
         # Boundaries of identical adjacent sections remain separately represented.
         bounds=np.cumsum([3]+list(dwell))[::4]
         err=[abs(v["start_frame"]-bounds[j]) for j,v in enumerate(z["sections"])] if correct else []
-        rows.append(dict(annotation=name,variant=variant,expected=o,actual=got,correct=correct,wrong=bool(got) and not correct,reason=z["reason"],max_boundary_frames=max(err,default=None)))
+        rows.append(dict(annotation=name,variant=variant,expected=o,actual=got,correct=correct,wrong=bool(got) and not correct,reason=z["reason"],max_boundary_frames=int(max(err)) if err else None))
         assert not z["projectionAuthority"]
 # Exact duplicate section signatures must abstain, as must silence or unknown blocks.
 a=np.eye(12)[[0,2,7,4]];q=np.eye(12)[[1,5,8,3]]
@@ -70,6 +70,6 @@ for label,ts,x in [
     z=decode(b,ts,x);neg.append(dict(case=label,reason=z["reason"],accepted=bool(z["sections"])))
     assert not z["sections"],label
 report=dict(source_commit="64abeb509429e73d74559fb98e621dac866efea1",annotation_files=len(files),usable=len(inventory),distinct_forms=len(forms),labels=dict(labels),selected=len(selected),cases=len(rows),correct=sum(r["correct"] for r in rows),wrong=sum(r["wrong"] for r in rows),abstained=sum(not r["actual"] for r in rows),negatives=neg,generated_features=True,real_audio=False,humanTruth=False,projectionAuthority=False,seconds=time.perf_counter()-t0,rows=rows)
-Path("evidence").mkdir(exist_ok=True);Path("evidence/v286.json").write_text(json.dumps(report,indent=2))
-print("V286_OPEN "+json.dumps({k:v for k,v in report.items() if k!="rows"}),flush=True)
+Path("evidence").mkdir(exist_ok=True);Path("evidence/v305.json").write_text(json.dumps(report,indent=2))
+print("V305_OPEN "+json.dumps({k:v for k,v in report.items() if k!="rows"}),flush=True)
 assert report["wrong"]==0 and report["correct"]>=44,report["correct"]
