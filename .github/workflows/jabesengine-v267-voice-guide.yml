@@ -1,4 +1,4 @@
-name: V267 Qwen3 synthetic voice guide robustness and resource qualification
+name: V267B Qwen3 synthetic voice guide robustness and resource qualification
 on:
   push:
     branches: [candidate/v267-qwen-voice-guide]
@@ -39,7 +39,7 @@ jobs:
           root=pathlib.Path(os.environ["RUNNER_TEMP"])/"v267"
           snapshot_download(repo_id="Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice",revision="85e237c12c027371202489a0ec509ded67b5e4b5",token=False,local_dir=root/"tts",allow_patterns=["*.json","*.txt","*.safetensors"])
           snapshot_download(repo_id="Systran/faster-whisper-small",revision="536b0662742c02347bc0e980a01041f333bce120",token=False,local_dir=root/"whisper",allow_patterns=["*.json","*.txt","model.bin"])
-          for path,want in [("tts/model.safetensors","bc3c7e785eb961179c25450d1acff03f839e0002f2f3a5aeb67b5735c0fa2adb"),("tts/speech_tokenizer/model.safetensors","836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258"),("whisper/model.bin","3e305921506d8872816023e4c273e75d2419fb9b24da97b4fe7bce14170d671")]:
+          for path,want in [("tts/model.safetensors","bc3c7e785eb961179c25450d1acff03f839e0002f2f3a5aeb67b5735c0fa2adb"),("tts/speech_tokenizer/model.safetensors","836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258"),("whisper/model.bin","3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671")]:
               with (root/path).open("rb") as f:assert hashlib.file_digest(f,"sha256").hexdigest()==want,path
           PY
       - name: Generate six artificial Portuguese guides
