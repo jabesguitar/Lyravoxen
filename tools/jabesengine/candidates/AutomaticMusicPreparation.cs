@@ -76,6 +76,8 @@ internal static class AutomaticMusicPreparation
             var result=await AcousticPreparationWorker.RunAsync(Path.Combine(worker,"runtime","python.exe"),
                 Path.Combine(worker,"v264_cooperative_review.py"),manifest,Path.Combine(root,"AcousticReview"),snapshot,request,ct);
             if(RecordingLyricsHoldStore.Shared.IsHeld(id)||ct.IsCancellationRequested)return Done("cancelled");
+            if(!result.Ready&&result.Reason=="partial_review_available"&&result.JournalPath is not null)
+                return Done("timing_partial_review",request,result.JournalPath);
             return result.Ready&&result.JournalPath is not null?Done("timing_review_ready",request,result.JournalPath):Done("timing_unresolved:"+result.Reason);
         }catch(OperationCanceledException){return Done("cancelled");}
         catch(Exception ex) when(ex is IOException or JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException or UnauthorizedAccessException or FormatException){return Done("invalid_local_evidence");}

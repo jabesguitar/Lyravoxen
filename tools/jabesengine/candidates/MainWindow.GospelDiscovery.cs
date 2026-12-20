@@ -49,6 +49,13 @@ public partial class MainWindow
                            !_lyricsEditorHasUnsavedChanges&&!CurrentRecordingLyricsHeld&&_lastPlayerState!=1&&
                            AutomaticMusicPreparation.CanOpen(auto,active,_maxProjectionLines,_playerDurationSeconds))
                             StatusText.Text="Motor LYRAVOXEN: tempos preparados. Abra a revisão acústica para conferir.";
+                        else if(_currentVideo is {} partialActive&&partialActive.VideoId==id&&
+                            !_lyricsEditorHasUnsavedChanges&&!CurrentRecordingLyricsHeld&&_lastPlayerState!=1&&auto.State=="timing_partial_review"&&
+                            auto.Request is {} partialReq&&auto.JournalPath is {} partialPath&&partialReq.LinesPerSlide==_maxProjectionLines&&
+                            Math.Abs(partialReq.Binding.Duration-_playerDurationSeconds)<=.5){
+                            var p=AcousticReviewJournal.OpenPartial(partialPath,partialActive,partialReq);
+                            if(p.Accepted)StatusText.Text=$"Motor LYRAVOXEN: {p.Proposed} propostas preservadas; {p.Missing} pendentes. Projeção inalterada.";
+                        }
                     }
                 }
                 return result;
