@@ -38,7 +38,7 @@ def main():
     donors.update({r["line"]:r for r in cold["candidates"]})
     donors.update({r["line"]:dict(start=r["source_start"],end=r["source_end"]) for r in old if "source_start" in r})
     witness_counts={"old":0,"bounded":0,"changed":0}
-    def witness(audio,lo,hi,line,beam):
+    def witness(audio,lo,hi,line,beam,bounded=True):
         i=max(0,int((lo-1.2)*SR));j=min(len(audio),int((hi+1.2)*SR))
         clip=audio[i:j]
         segments,_=model.transcribe(clip,language="pt",word_timestamps=True,beam_size=beam,condition_on_previous_text=False,vad_filter=False,temperature=0)
@@ -48,9 +48,9 @@ def main():
         witness_counts["old"]+=int(old_hit is not None)
         witness_counts["bounded"]+=int(new_hit is not None)
         witness_counts["changed"]+=int(old_hit!=new_hit)
-        return new_hit
-    def phonetic(a,b,lo,hi,line):
-        p=witness(a,lo,hi,line,1);q=witness(b,lo,hi,line,2)
+        return new_hit if bounded else old_hit
+    def phonetic(a,b,lo,hi,line,bounded=True):
+        p=witness(a,lo,hi,line,1,bounded);q=witness(b,lo,hi,line,2,bounded)
         if p is None or q is None:return None,"asr_abstained"
         s,e,score=p;u,v,score2=q
         if min(score,score2)<.85:return None,"lexical_gate"
@@ -72,6 +72,9 @@ def main():
         if not target:diag[k]="waveform_holdout_abstained";continue
         a,b=target
         neg,_=phonetic(instrumental,instrumental,max(0,lo+pair[2]),hi+pair[2],line)
+        # Preserve the old negative control as well as the bounded one.
+        if not neg:
+            neg,_=phonetic(instrumental,instrumental,max(0,lo+pair[2]),hi+pair[2],line,bounded=False)
         if neg:diag[k]="instrumental_negative_witness";continue
         if any((r["line"]<k and r["target_end"]>a+.05) or (r["line"]>k and r["target_start"]<b-.05) for r in result):
             diag[k]="occurrence_conflict";continue
