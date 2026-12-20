@@ -30,7 +30,7 @@ def compare(a,b,rows,anchors,onsets=None):
 
 def metrics(p,truth):
     err=[max(abs(x["target_start"]-truth[x["line"]][0]),abs(x["target_end"]-truth[x["line"]][1])) for x in p if x["line"] in truth]
-    return dict(candidates=len(p),denominator=len(truth),within_1s=sum(e<=1 for e in err),within_250ms=sum(e<=.25 for e in err),p95_s=float(np.quantile(err,.95)) if err else None)
+    return dict(candidates=len(p),denominator=len(truth),within_1s=int(sum(e<=1 for e in err)),within_250ms=int(sum(e<=.25 for e in err)),p95_s=float(np.quantile(err,.95)) if err else None)
 
 def main():
     rng=np.random.default_rng(279);base=rng.random((12,60))**4
