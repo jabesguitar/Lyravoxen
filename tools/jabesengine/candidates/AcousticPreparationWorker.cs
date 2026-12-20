@@ -53,7 +53,13 @@ internal static class AcousticPreparationWorker
                     return new(false,"worker_failed",null);
                 using var receipt=JsonDocument.Parse(await File.ReadAllTextAsync(output,deadline.Token));
                 if(receipt.RootElement.GetArrayLength()!=1)return new(false,"receipt_scope",null);
-                string path=AcousticReviewJournal.Preserve(journal,snapshot,request,receipt.RootElement[0].GetRawText());
+                string raw=receipt.RootElement[0].GetRawText();
+                var staged=AcousticEditorStage.Prepare(snapshot,request,raw);
+                if(!staged.Ready&&staged.Reason=="incomplete_coverage"){
+                    AcousticReviewJournal.PreservePartial(journal,snapshot,request,raw);
+                    return new(false,"partial_review_preserved",null);
+                }
+                string path=AcousticReviewJournal.Preserve(journal,snapshot,request,raw);
                 return new(true,"review_required",path);
             }finally{
                 if(!process.HasExited){try{process.Kill(true);}catch(InvalidOperationException){}}

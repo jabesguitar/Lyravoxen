@@ -29,6 +29,37 @@ internal static class AcousticReviewJournal
             return path;
         }finally{if(File.Exists(temp))File.Delete(temp);}
     }
+    // Partial evidence is immutable and deliberately not an editor draft.
+    // The existing full-coverage journal and its reader remain unchanged.
+    internal static string PreservePartial(string directory,LibraryVideo current,AcousticEditorStage.Request request,string receipt)
+    {
+        if(current.VideoId!=request.Binding.TargetId||AcousticEditorStage.Revision(current)!=request.Revision)
+            throw new InvalidDataException("stale_partial_binding");
+        var canonical=AcousticEditorStage.Canonical(current,request.LinesPerSlide);
+        var check=BlindPhraseReviewBridge.Build(receipt,request.Binding,canonical,current.Cues);
+        if(!check.Accepted||check.Missing<=0||check.Drafts.Count==0)
+            throw new InvalidDataException("not_useful_partial");
+        var bytes=JsonSerializer.SerializeToUtf8Bytes(new Evidence(2,request,receipt));
+        if(bytes.Length>Limit)throw new InvalidDataException("partial_limit");
+        directory=Path.Combine(directory,"PartialEvidence");
+        Directory.CreateDirectory(directory);
+        var path=Path.Combine(directory,"acoustic-partial-v2-"+Convert.ToHexString(SHA256.HashData(bytes))+".json");
+        void VerifyPartial(){
+            var info=new FileInfo(path);
+            if(info.Length!=bytes.Length||!File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes))
+                throw new InvalidDataException("partial_collision");
+        }
+        if(File.Exists(path)){VerifyPartial();return path;}
+        if(Directory.EnumerateFiles(directory,"acoustic-partial-v2-*.json").Take(2000).Count()>=2000)
+            throw new InvalidDataException("partial_full");
+        string temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+        try{
+            using(var output=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None,65536,FileOptions.WriteThrough))
+            {output.Write(bytes);output.Flush(true);}
+            try{File.Move(temp,path);}catch(IOException) when(File.Exists(path)){VerifyPartial();}
+            return path;
+        }finally{if(File.Exists(temp))File.Delete(temp);}
+    }
     private static byte[] Read(string path)
     {
         using var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
