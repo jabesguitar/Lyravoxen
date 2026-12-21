@@ -1,0 +1,39 @@
+name: conta-astra V372 development pair acoustic clock
+on:
+  push:
+    branches: [candidate/conta-astra-v372-pt-clock]
+    paths: ['tools/pbm/v372/**','.github/workflows/conta-astra-v372.yml']
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: f9c8cee6cfa29db4f7aebe7ece0b434d6403b70d
+          path: history
+          persist-credentials: false
+      - uses: actions/setup-python@v6.2.0
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.4.6 scipy==1.17.1 imageio-ffmpeg==0.6.0
+          mkdir -p bin
+          ln -s "$(python -c 'import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())')" bin/ffmpeg
+          export PATH="$PWD/bin:$PATH"
+          export PYTHONPATH="$PWD/history/tools/jabesengine/candidates"
+          python tools/pbm/v372/clock.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: conta-astra-V372-clock
+          path: report.json
+          retention-days: 3
