@@ -51,9 +51,9 @@ def ppr(ids,edges,seeds):
         w={k:.2*prior[k] for k in g}
         for a,neighbors in g.items():
             if neighbors:
-                for b in neighbors:w[b]+=.8*v[a]/len(neighbors)
+                for b in sorted(neighbors):w[b]+=.8*v[a]/len(neighbors)
             else:
-                for b in seeds:w[b]+=.8*v[a]/len(seeds)
+                for b in sorted(seeds):w[b]+=.8*v[a]/len(seeds)
         v=w
     return [k for k in sorted(v,key=lambda k:(-v[k],k)) if v[k]>0]
 class Brain:

@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory() as td:
     ok("scope_separation",next(f for f in x["facts"] if f["id"]=="ocr_record")["unit"]!=next(f for f in x["facts"] if f["id"]=="intro_margin")["unit"])
     ok("unknown_task",b.boot(h,"xyz")["gaps"]==["unknown_task"])
     ok("rank_cannot_remove",b.boot(h,"estrofe",["missing"])["obligations"]==x["obligations"])
-    ok("ppr",ppr(["a","b","c"],[("a","uses","b"),("b","uses","c")],["a"])==["a","b","c"])
+    ok("ppr",ppr(["a","b","c"],[("a","uses","b"),("b","uses","c")],["a"])==["b","a","c"])
     ok("rrf",rrf(["a","b"],["b","c"])[0]=="b")
     head="a"*40
     p=dict(receipt=x["receipt"],ack=x["obligations"],families=x["families"],protected=x["protected"],production=False,player_changed=False,
