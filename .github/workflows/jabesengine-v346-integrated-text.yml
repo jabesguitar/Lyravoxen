@@ -1,4 +1,4 @@
-name: V346 qualified catalogue text variants and selective recovery
+name: V346B repair discovery cache and qualify catalogue variants
 on:
   push:
     branches: [candidate/v345-text-first-resolution]
@@ -20,8 +20,39 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 tools/pbm/retomada_guard.py --self-test --live
-  build:
+  preflight:
     needs: continuity
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 05904c61f1aff9054ce5ba4a323db5895f209377
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 9326feefdf879a6d8e7fce41ebb1d1ed3b4efaa9
+          path: visual-origin
+          persist-credentials: false
+      - name: Check cache, budget and catalogue supplement before build
+        env:
+          PYTHONPATH: tools/pbm/v346:tools/pbm/v345:candidate-tooling/tools/jabesengine/candidates:visual-origin/tools/jabesengine/candidates
+          LYRAVOXEN_YOUTUBE_API_KEY: ${{ secrets.LYRAVOXEN_YOUTUBE_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python3 tools/pbm/v346/test_v346b_preflight.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V346B-PREFLIGHT
+          path: evidence/v346b-preflight.json
+          if-no-files-found: warn
+          retention-days: 7
+  build:
+    needs: [continuity, preflight]
     name: full-app (${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -2743,6 +2774,14 @@ jobs:
                           Check("v346_review_dialog_exists",window235.GetMethod("ChooseTextVariant",BindingFlags.Instance|BindingFlags.NonPublic)!=null);
                           Check("v346_selective_worker_packaged",File.Exists(Path.Combine(fieldApp,"ai","acoustic-shadow","v346_selective_text.py")));
                           Console.WriteLine("V346_VARIANTS "+JsonSerializer.Serialize(new{duplicates=Groups346(TextSet346(6)),conflict=Groups346(TextSet346(8,true)),projectionAuthority=false,synthetic=true}));
+                          foreach(var case346 in new[]{(Id:"PtJRxq4-0o0",Name:"Faraó ou Deus"),(Id:"q7aXxZZ-jQQ",Name:"Deixa")}){
+                              var discovery346=Run240(case346.Id);
+                              var work346=(Task)FieldCall(auto265,"RunAsync",fieldApp,db240,case346.Id,discovery346,null,1,true,CancellationToken.None)!;
+                              work346.GetAwaiter().GetResult();
+                              var rr346=FieldProp(work346,"Result");
+                              var alternatives346=((System.Collections.IEnumerable)FieldProp(rr346,"TextAlternatives")).Cast<object>().Count();
+                              Console.WriteLine("V346B_REAL_TEXT "+JsonSerializer.Serialize(new{id=case346.Id,title=case346.Name,discoveryReady=FieldProp(discovery346,"Ready"),requests=FieldProp(discovery346,"Requests"),state=FieldProp(rr346,"State"),alternatives=alternatives346,projectionAuthority=false}));
+                          }
                           // Use the already exercised V190 PCM fixture, not invented external audio.
                           var cache306=assembly.GetType("Lyravoxen.Services.AuthorizedPairCache",true)!;
                           string cacheRoot306=Path.Combine(fieldData,"cache306");
@@ -2953,7 +2992,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V346-SUPERVISAO-E-RESULTADOS
+          name: V346B-SUPERVISAO-E-RESULTADOS
           path: |
             evidence/V180-panel.png
             evidence/V180-actions.png
@@ -2965,7 +3004,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V346-DIAGNOSTICO-NAO-PRODUCAO
+          name: V346B-DIAGNOSTICO-NAO-PRODUCAO
           path: artifacts/field-distribution/
           retention-days: 3
           if-no-files-found: error
