@@ -1,4 +1,4 @@
-name: V346B repair discovery cache and qualify catalogue variants
+name: V346C qualify corrected observation harness and real catalogue variants
 on:
   push:
     branches: [candidate/v345-text-first-resolution]
@@ -2402,7 +2402,7 @@ jobs:
                       var journalType=assembly.GetType("Lyravoxen.Services.AcousticReviewJournal",true)!;
                       const BindingFlags fieldStatic=BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic;
                       object? FieldCall(Type type,string method,params object?[] values)=>type.GetMethod(method,fieldStatic)!.Invoke(null,values);
-                      object FieldProp(object value,string property)=>value.GetType().GetProperty(property)!.GetValue(value)!;
+                      object FieldProp(object value,string property)=>(value.GetType().GetProperty(property,BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic)??throw new MissingMemberException(value.GetType().FullName,property)).GetValue(value)!;
                       string fieldRoot=Path.GetFullPath("field-test-fixture");
                       string fieldData=Path.Combine(fieldRoot,"v190-private-test");Directory.CreateDirectory(fieldData);
                       string fieldApp=Path.GetFullPath(app);
@@ -2992,7 +2992,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V346B-SUPERVISAO-E-RESULTADOS
+          name: V346C-SUPERVISAO-E-RESULTADOS
           path: |
             evidence/V180-panel.png
             evidence/V180-actions.png
@@ -3004,7 +3004,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V346B-DIAGNOSTICO-NAO-PRODUCAO
+          name: V346C-DIAGNOSTICO-NAO-PRODUCAO
           path: artifacts/field-distribution/
           retention-days: 3
           if-no-files-found: error
