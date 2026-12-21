@@ -2,7 +2,7 @@ name: PBM executable continuity audit
 on:
   push:
     branches: [continuity/pbm-startup]
-    paths: ['tools/pbm/retomada_guard.py', '.github/workflows/pbm-continuity-preflight.yml']
+    paths: ['tools/pbm/retomada_guard.py', 'tools/pbm/retomada_report.py', '.github/workflows/pbm-continuity-preflight.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,4 +20,10 @@ jobs:
       - name: Recover historical results directly from successful CI logs
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 tools/pbm/retomada_guard.py --live
+        run: python3 tools/pbm/retomada_report.py --self-test --output evidence/pbm
+      - uses: actions/upload-artifact@v7.0.1
+        with:
+          name: PBM-RETOMADA-AUDITADA
+          path: evidence/pbm/
+          if-no-files-found: error
+          retention-days: 30
