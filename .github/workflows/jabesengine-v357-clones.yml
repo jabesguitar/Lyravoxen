@@ -1,0 +1,34 @@
+name: V357 native cross-route clones with packaged review sidecar
+on:
+  push:
+    branches: [candidate/v357-cooperative-matrix]
+    paths: ['.github/workflows/jabesengine-v357-clones.yml','.github/workflows/v357-native-case.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  isolated-clones:
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - {"lane":"next","id":"b2J_R3rIarY","title":"Mar Bravio","lines":7}
+          - {"lane":"live","id":"b2J_R3rIarY","title":"Mar Bravio","lines":9}
+          - {"lane":"next","id":"NSeFBGOv_X8","title":"Plena Paz","lines":7}
+          - {"lane":"live","id":"NSeFBGOv_X8","title":"Plena Paz","lines":9}
+          - {"lane":"requests","id":"PtJRxq4-0o0","title":"Faraó ou Deus","lines":2}
+          - {"lane":"live","id":"PtJRxq4-0o0","title":"Faraó ou Deus","lines":9}
+          - {"lane":"requests","id":"q7aXxZZ-jQQ","title":"Deixa","lines":2}
+          - {"lane":"live","id":"q7aXxZZ-jQQ","title":"Deixa","lines":9}
+          - {"lane":"requests","id":"awD0R5YION8","title":"Campeões da Luz","lines":2}
+          - {"lane":"next","id":"awD0R5YION8","title":"Campeões da Luz","lines":7}
+          - {"lane":"requests","id":"nSy4aH6PPG8","title":"A Face Adorada de Jesus","lines":2}
+          - {"lane":"next","id":"nSy4aH6PPG8","title":"A Face Adorada de Jesus","lines":7}
+    uses: ./.github/workflows/v357-native-case.yml
+    with:
+      lane: ${{ matrix.lane }}
+      video_id: ${{ matrix.id }}
+      title: ${{ matrix.title }}
+      lines: ${{ matrix.lines }}
+    secrets: inherit

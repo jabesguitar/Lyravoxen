@@ -1,0 +1,380 @@
+name: V357 cross-route isolated Windows clone
+on:
+  workflow_call:
+    inputs:
+      lane:
+        required: true
+        type: string
+      video_id:
+        required: true
+        type: string
+      title:
+        required: true
+        type: string
+      lines:
+        required: true
+        type: number
+permissions:
+  contents: read
+  actions: read
+jobs:
+  routes:
+    runs-on: windows-2025
+    timeout-minutes: 16
+    env:
+      V144_LANE: ${{ inputs.lane }}
+      V145_ID: ${{ inputs.video_id }}
+      V145_TITLE: ${{ inputs.title }}
+      V343_LINES: ${{ inputs.lines }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 5c52428407dfabed5cc89b91730c14e76eb674fa
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50827960321
+          name: V354-DIAGNOSTICO-NAO-PRODUCAO
+          path: app
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: edc58e34db54585926556542f9d042391f19f06d
+          path: v357-overlay
+          persist-credentials: false
+      - name: Stage and test cooperative review sidecar inside isolated diagnostic package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $env:OPENBLAS_NUM_THREADS='1';$env:OMP_NUM_THREADS='1';$env:NUMBA_NUM_THREADS='1'
+          $w='app/ai/acoustic-shadow'
+          foreach($f in @('cooperative_association.py','tonal_prefix_rank.py')){Copy-Item "v357-overlay/tools/pbm/v355/$f" "$w/$f"}
+          foreach($f in @('bound_review.py','test_bound_review.py')){Copy-Item "v357-overlay/tools/pbm/v356/$f" "$w/$f"}
+          & "$w/runtime/python.exe" -E -s -B "$w/test_bound_review.py"
+          if($LASTEXITCODE -ne 0){throw 'Sidecar contract failed'}
+          Remove-Item "$w/test_bound_review.py" -Force
+          if((Get-FileHash app/Lyravoxen.dll).Hash -ne 'D4BF170F361B5B06F458B132B0C304233561D41021ABD00A3FFE89C3277EE9B7'){throw 'V354 DLL changed'}
+          Write-Host 'V357_SIDE_CAR review-only fixture passed; native routes exercise unchanged V354, no automatic V356 handoff claimed'
+      - name: Observe cooperative preparation of actual YouTube identities, no playback probe
+        shell: pwsh
+        env:
+          LYRAVOXEN_YOUTUBE_API_KEY: ${{ secrets.LYRAVOXEN_YOUTUBE_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $identity=Get-Content app/candidate-identity.json -Raw | ConvertFrom-Json
+          if($identity.productPublished -ne $false -or $identity.playerChanged -ne $false -or $identity.fieldCandidate -ne $true -or (Get-FileHash app/Lyravoxen.dll).Hash -ne $identity.candidate){throw 'Wrong qualified candidate DLL'}
+          if((Get-FileHash app/ai/acoustic-shadow/v338_bass_rhythm_review.py).Hash -ne 'A9A1A488CB9F2EF6E6DD4F4EE2CFF9EE6783FD8B3BBC45AF1EFAB697288985D5'){throw 'Wrong V338 specialist'}
+          if($env:V145_ID -notmatch '^[A-Za-z0-9_-]{11}$'){throw 'invalid video identity'}
+          $root=Join-Path $env:LOCALAPPDATA 'Lyravoxen'
+          if(Test-Path $root){throw 'Existing profile; refuse to overwrite'}
+          New-Item -ItemType Directory $root,evidence | Out-Null
+          @{HolyricsEnabled=$false;GeminiAutoSyncEnabled=$false;AutoAdvance=$false;MaxLines=[int]$env:V343_LINES} | ConvertTo-Json | Set-Content "$root/preferences.json"
+          @('copiados=0','nuvemauto=0','sincronizacaoletras=0') | Set-Content "$root/pedidos-whatsapp.txt"
+          $proc=$null
+          if($env:V144_LANE -eq 'requests'){
+            Copy-Item candidate-tooling/tests/CloudRequestIntegration.Tests tests/CloudRequestIntegration.Tests -Recurse -Force
+            $worker=Join-Path $PWD 'worker.mjs';$port=Join-Path $PWD 'port.txt'
+            dotnet run --project tests/CloudRequestIntegration.Tests/CloudRequestIntegration.Tests.csproj -c Release -- generate $worker
+            if($LASTEXITCODE -ne 0){throw 'Worker generation failed'}
+            $server=Join-Path $PWD 'tests/CloudRequestIntegration.Tests/server.mjs'
+            $proc=Start-Process node -ArgumentList @($server,$worker,$port) -PassThru
+            for($i=0;$i -lt 40 -and !(Test-Path $port);$i++){Start-Sleep -Milliseconds 250}
+            if(!(Test-Path $port)){throw 'Worker failed'}
+            $url='http://127.0.0.1:'+(Get-Content $port -Raw).Trim()
+            $env:V144_LOCAL_WORKER=$url;$env:LYRAVOXEN_ISOLATED_REQUEST_LAB='1'
+            @('grupo=Laboratório','copiados=0',"nuvem=$url",'senha=v45-local-test-token','nuvemauto=1','sincronizacaoletras=0') | Set-Content "$root/pedidos-whatsapp.txt"
+          }
+          $test='tests/Lyravoxen.DesktopUiSmokeTests'
+          $p="$test/Program.cs";$s=Get-Content $p -Raw
+          $a='    var aiTab = mainWindow.FindFirstDescendant'
+          if(!$s.Contains($a)){throw 'Harness entry missing'}
+          $s=$s.Replace($a,'    if (lab is not null) { V193Operator.Run(mainWindow,app,automation,lab); return 0; }'+[Environment]::NewLine+$a)
+          $a='    WhisperNoAvxPublishedSmoke.Verify(Path.GetDirectoryName(executable)!);'
+          $b='    PublishedProjectionContract.Verify(Path.GetDirectoryName(executable)!);'
+          $start=$s.IndexOf($a);$end=$s.IndexOf($b,$start)+$b.Length
+          if($start -lt 0 -or $end -lt $start){throw 'Harness anchors absent'}
+          $s=$s.Substring(0,$start)+$s.Substring($end)
+          $s=$s.Replace('launch.Environment["LYRAVOXEN_YOUTUBE_LAB_AUTOPLAY"] = "1";','launch.Environment["LYRAVOXEN_YOUTUBE_LAB_AUTOPLAY"] = "0";')
+          Set-Content $p $s -Encoding utf8
+          @'
+          using System.Text.Json;
+          using System.Text;
+          using System.Security.Cryptography;
+          using FlaUI.Core;
+          using FlaUI.Core.AutomationElements;
+          using FlaUI.Core.Definitions;
+          using FlaUI.UIA3;
+          internal static class V193Operator
+          {
+              static AutomationElement ById(Window w,string id)=>w.FindFirstDescendant(c=>c.ByAutomationId(id))??throw new Exception("missing:"+id);
+              static AutomationElement? Button(Window w,string label)=>w.FindAllDescendants(c=>c.ByControlType(ControlType.Button)).FirstOrDefault(x=>x.IsEnabled&&!x.IsOffscreen&&(x.Name??"").Contains(label,StringComparison.OrdinalIgnoreCase));
+              static bool Wait(Func<bool> f,int seconds){var end=DateTime.UtcNow.AddSeconds(seconds);while(DateTime.UtcNow<end){try{if(f())return true;}catch(IOException){}catch(System.Runtime.InteropServices.COMException){}catch(JsonException){}Thread.Sleep(400);}return false;}
+              static string Root=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Lyravoxen");
+              // Parse only allowlisted motor messages tied to the requested recording.
+              // Do not export raw logs, lyrics, credentials, or unrelated recordings.
+              static string[] MotorEvidence(string id)
+              {
+                  var output=new List<string>();
+                  var folder=Path.Combine(Root,"logs");
+                  if(!Directory.Exists(folder))return output.ToArray();
+                  var pattern=@"(?:V344 texto antecipado "+System.Text.RegularExpressions.Regex.Escape(id)+@": (?:requires_discovery|cached_candidate)|V341 preparação antecipada enfileirada "+System.Text.RegularExpressions.Regex.Escape(id)+@"; origem=(?:catalogo|biblioteca|arquivo); tempos=\d+|Descoberta musical "+System.Text.RegularExpressions.Regex.Escape(id)+@": [a-zA-Z0-9_:-]{1,100}; candidatos=\d+; consultas=\d+|Preparação cooperativa "+System.Text.RegularExpressions.Regex.Escape(id)+@": [a-zA-Z0-9_:-]{1,100}; segundos=\d+(?:\.\d+)?|V342 preparação local antecipada "+System.Text.RegularExpressions.Regex.Escape(id)+@": [a-zA-Z0-9_:-]{1,100}; segundos=\d+(?:\.\d+)?)";
+                  try{
+                      foreach(var p in Directory.EnumerateFiles(folder,"lyravoxen-*.log")){
+                          using var stream=new FileStream(p,FileMode.Open,FileAccess.Read,FileShare.ReadWrite);
+                          using var reader=new StreamReader(stream);
+                          string? line;
+                          while((line=reader.ReadLine())!=null){
+                              var m=System.Text.RegularExpressions.Regex.Match(line,pattern);
+                              if(m.Success&&output.Count<80)output.Add(m.Value);
+                          }
+                      }
+                  }catch(IOException){}
+                  return output.Distinct().ToArray();
+              }
+              static bool Queued(string id)
+              {
+                  var p=Path.Combine(Root,"preferences.json");if(!File.Exists(p))return false;
+                  using var j=JsonDocument.Parse(File.ReadAllText(p));var r=j.RootElement;
+                  return (r.TryGetProperty("NextVideoUrl",out var u)&&u.ValueKind==JsonValueKind.String&&(u.GetString()??"").EndsWith(id,StringComparison.Ordinal))
+                    ||(r.TryGetProperty("NextQueue",out var q)&&q.ValueKind==JsonValueKind.Array&&q.EnumerateArray().Any(e=>e.TryGetProperty("VideoId",out var v)&&v.GetString()==id));
+              }
+              static bool Imported(string id)
+              {
+                  var p=Path.Combine(Root,"pedidos.json");if(!File.Exists(p))return false;
+                  using var j=JsonDocument.Parse(File.ReadAllText(p));
+                  return j.RootElement.EnumerateArray().Any(e=>e.TryGetProperty("Url",out var u)&&(u.GetString()??"").EndsWith(id,StringComparison.Ordinal));
+              }
+              static string Hash(string s)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(s)));
+              static List<JsonElement> Read(string output,string id,DateTime started)
+              {
+                  var rows=new List<JsonElement>();var p=Path.Combine(output,"player-samples.jsonl");if(!File.Exists(p))return rows;
+                  try{foreach(var line in File.ReadAllLines(p)){try{using var d=JsonDocument.Parse(line);var r=d.RootElement;if(r.GetProperty("videoId").GetString()==id&&r.GetProperty("utc").GetDateTime()>=started)rows.Add(r.Clone());}catch(JsonException){}}}catch(IOException){}
+                  return rows;
+              }
+              static object Audit(Window w,string output,string id,DateTime started)
+              {
+                  var observed=new HashSet<string>();var playClicked=false;
+                  List<JsonElement> rows=new();List<double> times=new();List<double> leads=new();int? error=null;
+                  var end=DateTime.UtcNow.AddSeconds(45);
+                  while(DateTime.UtcNow<end)
+                  {
+                      Thread.Sleep(500);rows=Read(output,id,started);
+                      var preview=w.FindFirstDescendant(c=>c.ByAutomationId("ProjectionPreviewText"));
+                      if(preview!=null&&!preview.IsOffscreen)observed.Add(Hash(preview.Name??""));
+                      times=rows.Where(r=>r.GetProperty("kind").GetString()=="time"&&r.GetProperty("ready").GetBoolean()&&r.GetProperty("state").GetInt32()==1&&r.GetProperty("duration").GetDouble()>0).Select(r=>r.GetProperty("seconds").GetDouble()).ToList();
+                      leads=rows.Select(r=>YouTubeNativeLab.TryReadProjectionLead(r,out var lead)?(double?)lead:null).Where(v=>v.HasValue).Select(v=>v!.Value).ToList();
+                      error=rows.Where(r=>r.GetProperty("kind").GetString()=="error"&&r.GetProperty("error").ValueKind==JsonValueKind.Number).Select(r=>(int?)r.GetProperty("error").GetInt32()).LastOrDefault();
+                      if(error.HasValue)break;
+                      if(!playClicked&&times.Count==0&&rows.Any(r=>r.GetProperty("kind").GetString()=="ready"))
+                      {
+                          var play=w.FindAllDescendants(c=>c.ByControlType(ControlType.Button)).FirstOrDefault(x=>x.IsEnabled&&!x.IsOffscreen&&new[]{"Play","Reproduzir","Reproduzir (k)","Play (k)"}.Contains(x.Name,StringComparer.OrdinalIgnoreCase));
+                          if(play!=null){play.Click();playClicked=true;}
+                      }
+                      if(times.Count>=3&&times[^1]-times[0]>5&&leads.Count>=2)break;
+                  }
+                  bool clock=error==null&&times.Count>=3&&times[^1]-times[0]>2;
+                  return new{clockVerified=clock,error,manualPlayClicked=playClicked,timeSamples=times.Count,diagnosticStages=rows.Select(r=>r.GetProperty("kind").GetString()).Distinct().ToArray(),uiPreviewHashes=observed.Count,projectionTransitions=leads.Count,leadsWithinRange=leads.Count(x=>x>=.55&&x<=1.30),acousticVerified=false,lyricsVerified=false,terminal=error.HasValue?"player_refused":clock?"clock_observed":"clock_unverified"};
+              }
+              internal static void Run(Window w,Application app,UIA3Automation automation,string output)
+              {
+                  var lane=Environment.GetEnvironmentVariable("V144_LANE")??throw new Exception("lane");
+                  var idArg=Environment.GetEnvironmentVariable("V145_ID")??throw new Exception("id");
+                  var titleArg=Environment.GetEnvironmentVariable("V145_TITLE")??throw new Exception("title");
+                  if(!System.Text.RegularExpressions.Regex.IsMatch(idArg,@"^[A-Za-z0-9_-]{11}$"))throw new Exception("invalid_id");
+                  var list=new[]{(titleArg,idArg)};
+                  var results=new List<object>();bool blocked=false;
+                  foreach(var (title,initialId) in list)
+                  {
+                      string id=initialId;object? browserEvidence=null;
+                      bool entered=false,prepared=false,confirmed=false;string stage="start";
+                      if(blocked){results.Add(new{id,stage="not_attempted_prior_queue",entered,prepared,confirmed});continue;}
+                      try
+                      {
+                          stage="webview_ready";
+                          if(lane=="next") ById(w,"NextMusicTab").AsTabItem().Select();
+                          bool ready=lane=="requests"||Wait(()=>File.Exists(Path.Combine(output,lane=="live"?"player-ready.txt":"webview-ready.txt")),65);
+                          // Requests ingestion does not require a WebView. Online lanes do.
+                          if(!ready&&lane!="requests")throw new Exception("webview_not_ready");
+                          stage="select_workspace";
+                          if(lane!="next") ById(w,"LiveWorkspaceTab").AsTabItem().Select();
+                          var started=DateTime.UtcNow;string url="https://www.youtube.com/watch?v="+id;
+                          if(lane=="requests")
+                          {
+                              stage="receive";using var http=new HttpClient();var endpoint=Environment.GetEnvironmentVariable("V144_LOCAL_WORKER")??"";
+                              if(!Uri.TryCreate(endpoint,UriKind.Absolute,out var uri)||uri.Host!="127.0.0.1"||uri.Scheme!="http")throw new Exception("not_loopback");
+                              var page=http.GetStringAsync(endpoint+"/pedido").GetAwaiter().GetResult();if(!page.Contains("/enviar"))throw new Exception("form_missing");
+                              var payload=new StringContent(JsonSerializer.Serialize(new{text="Conjunto: Laboratório\n"+title+" - "+url}),Encoding.UTF8,"application/json");
+                              var response=http.PostAsync(endpoint+"/enviar",payload).GetAwaiter().GetResult();response.EnsureSuccessStatusCode();
+                              if(!Wait(()=>Imported(id),45))throw new Exception("not_imported");entered=true;
+                              stage="open_requests";
+                              var req=ById(w,"RequestsButton");
+                              if(!Wait(()=>req.IsEnabled&&!req.IsOffscreen,15))throw new Exception("requests_not_visible");
+                              req.AsButton().Invoke();Window? dialog=null;
+                              if(!Wait(()=>{var handleFile=Path.Combine(output,"requests-hwnd.txt");
+                                  if(File.Exists(handleFile)&&long.TryParse(File.ReadAllText(handleFile),out var handle)&&handle!=0)
+                                  {
+                                      NativeMethods.GetWindowThreadProcessId(new IntPtr(handle),out uint pid);
+                                      if(pid==(uint)app.ProcessId)dialog=automation.FromHandle(new IntPtr(handle)).AsWindow();
+                                  }
+                                  if(dialog==null)dialog=app.GetAllTopLevelWindows(automation).FirstOrDefault(x=>x.Title.Contains("Pedidos recebidos",StringComparison.OrdinalIgnoreCase));
+                                  if(dialog==null)dialog=automation.GetDesktop().FindAllChildren(c=>c.ByControlType(ControlType.Window)).Where(x=>x.Properties.ProcessId.ValueOrDefault==app.ProcessId).Select(x=>x.AsWindow()).FirstOrDefault(x=>x.Title.Contains("Pedidos recebidos",StringComparison.OrdinalIgnoreCase));
+                                  return dialog!=null;},20))throw new Exception("dialog_missing");
+                              stage="prepare_request";AutomationElement? prepare=null;
+                              if(!Wait(()=>{
+                                  // This profile has exactly one imported test request. The prepare
+                                  // button is a sibling of the expander, not its descendant.
+                                  var controls=dialog!.FindAllDescendants(c=>c.ByControlType(ControlType.Button))
+                                      .Where(x=>x.IsEnabled&&!x.IsOffscreen&&(x.Name??"").Contains("Preparar próxima",StringComparison.OrdinalIgnoreCase)).ToArray();
+                                  if(controls.Length!=1||!Imported(id))return false;
+                                  prepare=controls[0];return true;
+                              },30))throw new Exception("prepare_button_not_unique_or_missing");
+                              Shot(prepare!,output,"request-prepare");
+                              prepare!.AsButton().Invoke();if(!Wait(()=>Queued(id),35))throw new Exception("queue_identity");prepared=true;
+                              if(dialog!=null)try{dialog.Close();}catch{}
+                          }
+                          else if(lane=="next")
+                          {
+                              stage="native_direct_link";ById(w,"NextMusicTab").AsTabItem().Select();
+                              if(!Wait(()=>!ById(w,"YoutubeSearchBox").IsOffscreen,15))throw new Exception("search_not_visible");
+                              ById(w,"YoutubeSearchBox").AsTextBox().Text=url;
+                              (Button(w,"Pesquisar")??throw new Exception("search_missing")).AsButton().Invoke();entered=true;
+                              stage="verify_browser_id";ClipboardCommand("Set-Clipboard -Value 'V343_PENDING'");
+                              if(!Wait(()=>{
+                                  var copy=Button(w,"Copiar link");if(copy==null)return false;
+                                  copy.AsButton().Invoke();Thread.Sleep(400);
+                                  var clipboard=ClipboardCommand("Get-Clipboard -Raw").Trim();
+                                  if(!Uri.TryCreate(clipboard,UriKind.Absolute,out var u)||u.Scheme!="https"||!(u.Host=="www.youtube.com"||u.Host=="youtube.com"))return false;
+                                  var m=System.Text.RegularExpressions.Regex.Match(u.Query,@"(?:^|[?&])v=([A-Za-z0-9_-]{11})(?:&|$)");
+                                  return u.AbsolutePath=="/watch"&&m.Success&&m.Groups[1].Value==id;
+                              },35))throw new Exception("browser_recording_identity_not_observed");
+                              browserEvidence=new{knownInputId=id,clipboardIdentityVerified=true};
+                              Shot(ById(w,"YoutubeSearchBox"),output,"search-control");
+                              stage="prepare_next";(Button(w,"Preparar próxima")??throw new Exception("prepare_missing")).AsButton().Invoke();
+                              if(!Wait(()=>Queued(id),35))throw new Exception("queue_identity");prepared=true;
+                              stage="confirm";var confirm=Button(w,"Confirmar");
+                              if(confirm!=null){Shot(confirm,output,"confirm-control");confirm.AsButton().Invoke();confirmed=true;}
+                              else throw new Exception("confirm_control_not_available");
+                          }
+                          else
+                          {
+                              stage="load_live";ById(w,"LiveWorkspaceTab").AsTabItem().Select();
+                              if(!Wait(()=>!ById(w,"YoutubeUrlBox").IsOffscreen,15))throw new Exception("live_not_visible");
+                              ById(w,"YoutubeUrlBox").AsTextBox().Text=url;
+                              var load=ById(w,"LoadYoutubeButton");if(!Wait(()=>load.IsEnabled,25))throw new Exception("load_disabled");load.AsButton().Invoke();entered=true;
+                          }
+                          stage="preparation_observation";
+                          var states=new List<object>();var stateKeys=new HashSet<string>();
+                          var until=DateTime.UtcNow.AddSeconds(115);
+                          while(DateTime.UtcNow<until){
+                              var values=new Dictionary<string,string>();
+                              foreach(var control in new[]{"EngineLoadState","EngineStatusPanel","StatusText","ProjectionPreviewText"}){
+                                  var el=w.FindFirstDescendant(c=>c.ByAutomationId(control));
+                                  if(el==null||el.IsOffscreen)continue;
+                                  var value=el.Name??"";
+                                  values[control]=control=="ProjectionPreviewText"?Hash(value):value[..Math.Min(value.Length,200)];
+                              }
+                              var key=JsonSerializer.Serialize(values);
+                              if(stateKeys.Add(key))states.Add(new{elapsedSeconds=(DateTime.UtcNow-started).TotalSeconds,values});
+                              if(MotorEvidence(id).Any(x=>x.StartsWith("Preparação cooperativa ")||x.StartsWith("V342 preparação local antecipada ")))break;
+                              Thread.Sleep(800);
+                          }
+                          var motor=MotorEvidence(id);
+                          var rows=Read(output,id,started);
+                          var kinds=rows.Select(r=>r.GetProperty("kind").GetString()).Distinct().ToArray();
+                          Shot(w.FindFirstDescendant(c=>c.ByAutomationId("EngineLoadState")),output,"engine-load-state");
+                          Shot(w.FindFirstDescendant(c=>c.ByAutomationId("EngineStatusPanel")),output,"engine-panel");
+                          Shot(w.FindFirstDescendant(c=>c.ByAutomationId("ProjectionPreviewText")),output,"projection-preview");
+                          var evidence=new{queueStillPresent=Queued(id),browserEvidence,states,diagnosticStages=kinds,
+                              nativeLoadObserved=kinds.Any(k=>k=="manual_load"||k=="navigate"||k=="load_finished"),
+                              requestedLines=int.Parse(Environment.GetEnvironmentVariable("V343_LINES")??"1"),
+                              motorQueued=motor.Any(x=>x.StartsWith("V341 preparação antecipada enfileirada ")),
+                              motorTerminal=motor.Any(x=>x.StartsWith("Preparação cooperativa ")||x.StartsWith("V342 preparação local antecipada ")),
+                              motorEvidence=motor,
+                              playbackTested=false,acousticVerified=false,projectionVerified=false};
+                          results.Add(new{id,stage,entered,prepared,confirmClicked=confirmed,evidence});
+                      }
+                      catch(Exception ex){Shot(w.FindFirstDescendant(c=>c.ByAutomationId("YoutubeSearchBox")),output,"failure-search-control");Shot(w.FindFirstDescendant(c=>c.ByAutomationId("EngineLoadState")),output,"failure-engine-state");results.Add(new{id,stage,entered,prepared,confirmClicked=confirmed,browserEvidence,errorType=ex.GetType().Name,reason=ex.Message.Length>120?ex.Message[..120]:ex.Message,uiStatus=StatusCategory(w),windowTitles=Windows(app,automation)});if(lane!="live")blocked=true;}
+                      File.WriteAllText(Path.Combine(output,"v193-route-report.json"),JsonSerializer.Serialize(results));
+                  }
+                  File.WriteAllText(Path.Combine(output,"v193-route-report.json"),JsonSerializer.Serialize(results));
+                  Console.WriteLine("V344_ROUTE "+JsonSerializer.Serialize(new{lane,results,productionTouched=false,uiAutomation=true,independentAcousticTruth=false}));
+              }
+              static void Shot(AutomationElement? element,string output,string name)
+              {
+                  try{if(element!=null&&!element.IsOffscreen&&element.BoundingRectangle.Width>1&&element.BoundingRectangle.Height>1)
+                      using(var shot=FlaUI.Core.Capturing.Capture.Element(element))shot.ToFile(Path.Combine(output,name+".png"));}catch{}
+              }
+              static string ClipboardCommand(string command)
+              {
+                  var psi=new System.Diagnostics.ProcessStartInfo("powershell.exe"){UseShellExecute=false,RedirectStandardOutput=true,CreateNoWindow=true};
+                  psi.ArgumentList.Add("-NoProfile");psi.ArgumentList.Add("-STA");psi.ArgumentList.Add("-Command");psi.ArgumentList.Add(command);
+                  using var p=System.Diagnostics.Process.Start(psi)!;string value=p.StandardOutput.ReadToEnd();
+                  if(!p.WaitForExit(5000)){p.Kill();throw new Exception("clipboard_timeout");}
+                  return p.ExitCode==0?value:"";
+              }
+              static object ObserveBrowser(Window w,string output)
+              {
+                  // Read the ordinary browser accessibility controls; no stream capture,
+                  // no change to YouTube restrictions or playback implementation.
+                  var values=new List<double>();bool clicked=false;string? observedControl=null;
+                  var end=DateTime.UtcNow.AddSeconds(20);
+                  while(DateTime.UtcNow<end){
+                      try{
+                          foreach(var slider in w.FindAllDescendants(c=>c.ByControlType(ControlType.Slider))){
+                              string n=slider.Name??"";
+                              if(slider.IsOffscreen||!(n.Contains("seek",StringComparison.OrdinalIgnoreCase)||n.Contains("progresso",StringComparison.OrdinalIgnoreCase)||n.Contains("progress",StringComparison.OrdinalIgnoreCase)||n.Contains("tempo",StringComparison.OrdinalIgnoreCase)))continue;
+                              double value=slider.AsSlider().Value;
+                              if(double.IsFinite(value)){values.Add(value);observedControl=n;Shot(slider,output,"browser-clock");break;}
+                          }
+                          if(!clicked&&values.Count<2){var play=w.FindAllDescendants(c=>c.ByControlType(ControlType.Button)).FirstOrDefault(x=>x.IsEnabled&&!x.IsOffscreen&&new[]{"Play","Reproduzir","Play (k)","Reproduzir (k)"}.Contains(x.Name,StringComparer.OrdinalIgnoreCase));if(play!=null){play.Click();clicked=true;}}
+                          if(values.Count>=3&&values[^1]-values[0]>2)break;
+                      }catch{}
+                      Thread.Sleep(900);
+                  }
+                  return new{clockAdvanced=values.Count>=3&&values[^1]-values[0]>2,samples=values.Count,first=values.Count==0?(double?)null:values[0],last=values.Count==0?(double?)null:values[^1],control=observedControl,playClicked=clicked,acousticVerified=false};
+              }
+              static string StatusCategory(Window w)
+              {
+                  try{var e=w.FindFirstDescendant(c=>c.ByAutomationId("StatusText"));var s=e?.Name??"";
+                  return s.Contains("WebView",StringComparison.OrdinalIgnoreCase)?"webview":s.Contains("player",StringComparison.OrdinalIgnoreCase)?"player":s.Contains("inicial",StringComparison.OrdinalIgnoreCase)?"initializing":s.Contains("pedido",StringComparison.OrdinalIgnoreCase)?"request":s.Length>0?"other":"unavailable";}catch{return "unavailable";}
+              }
+              static string[] Windows(Application app,UIA3Automation automation)
+              {try{return app.GetAllTopLevelWindows(automation).Select(x=>x.Title.Contains("Pedidos recebidos",StringComparison.OrdinalIgnoreCase)?"requests":x.Title.Contains("Estúdio de Letras",StringComparison.OrdinalIgnoreCase)?"main":"other").ToArray();}catch{return Array.Empty<string>();}}
+              static AutomationElement? ButtonForCard(AutomationElement card)=>card.FindAllDescendants(c=>c.ByControlType(ControlType.Button)).FirstOrDefault(x=>x.IsEnabled&&(x.Name??"").Contains("Preparar próxima",StringComparison.OrdinalIgnoreCase));
+          }
+          '@ | Set-Content "$test/V193Operator.cs" -Encoding utf8
+          try{
+            dotnet run --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- app/Lyravoxen.exe --youtube-lab evidence
+            $exitCode=$LASTEXITCODE
+          }finally{
+            if($proc -and !$proc.HasExited){Stop-Process -Id $proc.Id -ErrorAction SilentlyContinue}
+            if(Test-Path evidence/v193-route-report.json){Write-Host ("V344_REPORT "+(Get-Content evidence/v193-route-report.json -Raw))}
+          }
+          if($exitCode -ne 0){exit $exitCode}
+          $report=@(Get-Content evidence/v193-route-report.json -Raw | ConvertFrom-Json)
+          if($report.Count -ne 1 -or !$report[0].entered){throw 'Route entry not verified'}
+          if($env:V144_LANE -ne 'live' -and !$report[0].prepared){throw 'Route preparation not verified'}
+          if($env:V144_LANE -eq 'live' -and !$report[0].evidence.nativeLoadObserved){throw 'Native load not observed'}
+          if($env:V144_LANE -eq 'next' -and !$report[0].confirmClicked){throw 'Native confirmation not observed'}
+          if($report[0].stage -ne 'preparation_observation'){throw 'Incomplete observation'}
+          if(!$report[0].evidence.motorQueued){throw 'Cooperative motor activation not observed'}
+          if(!$report[0].evidence.motorTerminal){throw 'Cooperative motor terminal state not observed within budget'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V357-${{ inputs.lane }}-${{ inputs.video_id }}-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 3
