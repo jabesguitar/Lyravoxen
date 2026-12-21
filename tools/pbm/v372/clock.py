@@ -126,6 +126,47 @@ def evaluate(matcher,x):
     d["stable"]=len(indices)
     d["identified"]=bool(len(indices)>=6 and indices[-1]-indices[0]>=dur*.5 and len(indices)>=.9*len(recovered))
     d["adjusted_covered"]=6*len(indices)
+    if d["identified"]:return d
+    # A changing clock must be supported by separate alignments on both
+    # sides of a continuous intersection. Never bridge cuts with a slope.
+    tail=[(s/float(q),s+delta-s/float(q)) for s,delta in recovered
+          if s>=dur*.5 and abs(delta-offset)>.002]
+    if len(tail)<4 or len(indices)<6:return d
+    tx,ty=np.array(tail).T
+    slope2=float(theilslopes(ty,tx).slope)
+    offset2=float(np.median(ty-slope2*tx))
+    if abs(slope2)>.0005 or abs(slope2-slope)<.00002:return d
+    knot=(offset-offset2)/(slope2-slope)
+    if not .2*dur<knot<.8*dur:return d
+    q2=Fraction(1+slope2).limit_denominator(24000)
+    late=resample_poly(x,q2.numerator,q2.denominator)
+    # Re-align blocks on the original reference clock for diagnostics.
+    # A separate second pass measures fit using leave-one-block-out.
+    pieces=[[],[]]
+    conflicts=0
+    for t in range(0,int(dur)-6,6):
+        if t<knot<t+6:continue
+        side=int(t>=knot)
+        sig,rate,intercept=(late,q2,offset2) if side else (z,q,offset)
+        a=round(t*float(rate)*4410)/4410
+        h=matcher.match(sig,a)
+        if h is None:continue
+        shift=h["playbackStart"]-a
+        if abs(shift-intercept)>.002:
+            conflicts+=1
+            continue
+        pieces[side].append((t,h["playbackStart"]-t))
+    d["piecewise"]=dict(knot=knot,tail_ppm=slope2*1e6,support=[len(p) for p in pieces],conflicts=conflicts)
+    if min(map(len,pieces))<6 or conflicts:return d
+    held=[]
+    for segment in pieces:
+        if segment[-1][0]-segment[0][0]<30:return d
+        for i,(t,delta) in enumerate(segment):
+            xx,yy=np.array(segment[:i]+segment[i+1:]).T
+            drift=float(theilslopes(yy,xx).slope)
+            held.append(abs(delta-(drift*t+np.median(yy-xx*drift))))
+    d["piecewise"].update(loo_max_ms=max(held)*1000,covered=6*len(held))
+    d["identified"]=max(held)<=.002 and pieces[1][-1][0]-pieces[0][0][0]>=dur*.5
     return d
 
 if __name__=="__main__":
