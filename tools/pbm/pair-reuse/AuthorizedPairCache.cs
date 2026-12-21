@@ -60,10 +60,28 @@ internal static class AuthorizedPairCache
         if(Path.GetFileName(dest)!=idHash||Path.GetFileName(parent)!="AcousticInputs")throw new InvalidDataException("destination");
         var m=Load(sourceManifest);Validate(m,source,targetId);
         m["target_revision"]=revision;m["lines_per_slide"]=lines;m["association_kind"]="explicit-local-pair-v306";
+        var rid=Str(m["pairs"]![0]!["reference"],"video_id");
+        string re=RecordingLyricsHoldStore.Shared.ReviewEpoch(rid)??throw new InvalidDataException("reference_held");
+        string te=RecordingLyricsHoldStore.Shared.ReviewEpoch(targetId)??throw new InvalidDataException("target_held");
+        m["reference_review_epoch"]=re;m["target_review_epoch"]=te;
+        bool Current()=>RecordingLyricsHoldStore.Shared.ReviewEpoch(rid)==re&&RecordingLyricsHoldStore.Shared.ReviewEpoch(targetId)==te;
+        if(!Current())throw new InvalidDataException("authorization_changed");
         bool ExistingMatches(){
             if(!Directory.Exists(dest)||(new DirectoryInfo(dest).Attributes&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException("destination");
             var existing=Load(destManifest);Validate(existing,dest,targetId);
-            return JsonNode.DeepEquals(m,existing);
+            if(!Current())throw new InvalidDataException("authorization_changed");
+            if(JsonNode.DeepEquals(m,existing))return true;
+            // Explicit new consent can refresh epochs only for the identical
+            // verified assets/revision. Never replace a conflicting association.
+            var comparable=(JsonObject)existing.DeepClone();
+            comparable["reference_review_epoch"]=re;comparable["target_review_epoch"]=te;
+            if(!JsonNode.DeepEquals(m,comparable))return false;
+            var temp=Path.Combine(dest,".manifest-"+Guid.NewGuid().ToString("N")+".tmp");
+            try{
+                File.WriteAllText(temp,m.ToJsonString());
+                if(!Current())throw new InvalidDataException("authorization_changed");
+                File.Move(temp,destManifest,true);return true;
+            }finally{if(File.Exists(temp))File.Delete(temp);}
         }
         if(Directory.Exists(dest)){if(ExistingMatches())return destManifest;throw new InvalidDataException("association_conflict");}
         Directory.CreateDirectory(parent);
@@ -73,6 +91,7 @@ internal static class AuthorizedPairCache
             foreach(var f in new[]{"reference.wav","target.wav","reference.json"})File.Copy(Path.Combine(source,f),Path.Combine(stage,f),false);
             Validate(m,stage,targetId);
             File.WriteAllText(Path.Combine(stage,"manifest.json"),m.ToJsonString());
+            if(!Current())throw new InvalidDataException("authorization_changed");
             try{Directory.Move(stage,dest);}catch(IOException) when(Directory.Exists(dest)){if(!ExistingMatches())throw new InvalidDataException("association_conflict");}
             return destManifest;
         }finally{if(Directory.Exists(stage))Directory.Delete(stage,true);}
