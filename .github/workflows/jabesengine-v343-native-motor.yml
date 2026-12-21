@@ -1,0 +1,86 @@
+name: V343 measure cooperative preparation in real Windows entry routes
+on:
+  push:
+    branches: [candidate/v343-native-motor-evidence]
+    paths: ['.github/workflows/jabesengine-v343-native-motor.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  continuity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 2e66e49473241665798dc1665c8625447a571812
+          persist-credentials: false
+      - name: Verify preserved historical evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/pbm/retomada_guard.py --self-test --live
+  requests:
+    needs: continuity
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - id: M0phH2a8iFw
+            title: Chuva de Verão
+            lines: 3
+          - id: b2J_R3rIarY
+            title: Mar Bravio
+            lines: 5
+          - id: zv9_FyyrTDs
+            title: Passar pela Moenda
+            lines: 6
+    uses: ./.github/workflows/v343-native-motor-case.yml
+    with:
+      lane: requests
+      video_id: ${{ matrix.id }}
+      title: ${{ matrix.title }}
+      lines: ${{ matrix.lines }}
+    secrets: inherit
+  next:
+    needs: [continuity, requests]
+    if: always() && needs.continuity.result == 'success'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - id: PtJRxq4-0o0
+            title: Faraó ou Deus
+            lines: 4
+          - id: q7aXxZZ-jQQ
+            title: Deixa
+            lines: 10
+    uses: ./.github/workflows/v343-native-motor-case.yml
+    with:
+      lane: next
+      video_id: ${{ matrix.id }}
+      title: ${{ matrix.title }}
+      lines: ${{ matrix.lines }}
+    secrets: inherit
+  live:
+    needs: [continuity, next]
+    if: always() && needs.continuity.result == 'success'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - id: NSeFBGOv_X8
+            title: Harpa 3 - Plena Paz
+            lines: 1
+          - id: 61LfgEmczBg
+            title: Não Há Barreiras
+            lines: 6
+    uses: ./.github/workflows/v343-native-motor-case.yml
+    with:
+      lane: live
+      video_id: ${{ matrix.id }}
+      title: ${{ matrix.title }}
+      lines: ${{ matrix.lines }}
+    secrets: inherit
