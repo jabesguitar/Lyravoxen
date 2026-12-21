@@ -1,0 +1,111 @@
+name: V385 selective Portuguese CTC recovery and paired native ablation
+on:
+  push:
+    branches: [candidate/v385-ctc-selective-recovery]
+    paths: ['.github/workflows/jabesengine-v385-ctc-recovery.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pt:
+    strategy:
+      fail-fast: false
+      matrix:
+        song: [1,2]
+    runs-on: windows-2025
+    timeout-minutes: 70
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      NUMBA_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: f9c8cee6cfa29db4f7aebe7ece0b434d6403b70d
+          path: historical-input
+          persist-credentials: false
+      - uses: actions/setup-python@v6.2.0
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0 faster-whisper==1.2.1 onnxruntime==1.22.1 beautifulsoup4==4.13.4 huggingface-hub==0.34.4
+      - run: python -m pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install transformers==4.51.3 numba==0.61.2
+      - shell: pwsh
+        run: |
+          $h="historical-input/tools/jabesengine/candidates"
+          $d="tools/pbm/v375"
+          $env:PYTHONPATH=(Resolve-Path $h).Path
+          $env:HF_HUB_DISABLE_XET="1"
+          $env:HF_HUB_DOWNLOAD_TIMEOUT="150"
+          Copy-Item tools/pbm/v373/pt_clock.py "$d/"
+          Copy-Item "$h/shared_backing_matcher.py" "$d/pt_original_matcher.py"
+          (Get-Content "$h/v98_verified_backing.py" -Raw).Replace("from shared_backing_matcher import","from pt_original_matcher import") | Set-Content "$d/pt_verified.py" -Encoding utf8NoBOM
+          $ffmpeg=python -c "import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())"
+          Copy-Item $ffmpeg "$env:RUNNER_TEMP/ffmpeg.exe"
+          $env:PATH="$env:RUNNER_TEMP;$env:PATH"
+          python tools/pbm/v375/test_transfer.py
+          if($LASTEXITCODE -ne 0){throw 'Transfer checks failed'}
+          Copy-Item tools/pbm/v385/ctc_recovery.py "$d/"
+          python tools/pbm/v385/ctc_recovery.py
+          if($LASTEXITCODE -ne 0){throw 'CTC unit tests failed'}
+          Copy-Item tools/pbm/v385/paired_full.py tools/pbm/v375/fixtures.py -Force
+          python tools/pbm/v375/fixtures.py ${{ matrix.song }}
+          if($LASTEXITCODE -ne 0){throw 'Source audit failed'}
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50848355309
+          name: V357-DIAGNOSTIC-REPAIRED-NONPRODUCTION
+          path: app
+      - name: Stage adaptive worker at actual application entry point without replacing DLL
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $w='app/ai/acoustic-shadow'
+          $env:NUMBA_CACHE_DIR=Join-Path $env:RUNNER_TEMP 'v360-cache'
+          New-Item -ItemType Directory -Force $env:NUMBA_CACHE_DIR | Out-Null
+          $dll=(Get-FileHash app/Lyravoxen.dll).Hash
+          if($dll -ne 'D4BF170F361B5B06F458B132B0C304233561D41021ABD00A3FFE89C3277EE9B7'){throw 'Wrong base'}
+          $old=(Get-FileHash "$w/v264_cooperative_review.py").Hash
+          Copy-Item "$w/v264_cooperative_review.py" "$w/v264_cooperative_review_v338.py"
+          Copy-Item tools/pbm/v360/adaptive_worker.py "$w/v360_adaptive_worker.py"
+          Copy-Item tools/pbm/v364/phase_selective.py "$w/"
+          Copy-Item tools/pbm/v365/scale_specialist.py "$w/"
+          Copy-Item tools/pbm/v365/consensus_worker.py "$w/"
+          Copy-Item tools/pbm/v379/general_worker_v370.py "$w/"
+          Copy-Item tools/pbm/v375/transfer.py "$w/"
+          Copy-Item tools/pbm/v378/shift_recovery.py "$w/"
+          Copy-Item tools/pbm/v378/worker.py "$w/pt_worker_v378.py"
+          Copy-Item tools/pbm/v373/pt_clock.py "$w/"
+          Copy-Item tools/pbm/v380/router_native.py "$w/v264_cooperative_review.py" -Force
+          Copy-Item tools/pbm/v375/pt_original_matcher.py "$w/"
+          Copy-Item tools/pbm/v375/pt_verified.py "$w/"
+          if((Get-FileHash "$w/v264_cooperative_review_v338.py").Hash -ne $old){throw 'Historical worker changed'}
+          dotnet run --project tools/pbm/v385/Probe.csproj -c Release -- app fixtures-baseline baseline-profile ${{ matrix.song }}
+          if($LASTEXITCODE -ne 0){throw 'Baseline native probe failed'}
+          Move-Item native-report.json baseline-native-report.json -Force
+          dotnet run --project tools/pbm/v385/Probe.csproj -c Release -- app fixtures isolated-profile ${{ matrix.song }}
+          if($LASTEXITCODE -ne 0){throw 'Compiled application motor failed'}
+          python tools/pbm/v385/compare_native.py ${{ matrix.song }}
+          if($LASTEXITCODE -ne 0){throw 'Paired native regression'}
+          if((Get-FileHash app/Lyravoxen.dll).Hash -ne $dll){throw 'DLL changed'}
+          Write-Host ("V360_DLL "+$dll+" legacy_worker="+$old)
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V385-ctc-${{ matrix.song }}
+          path: |
+            native-report.json
+            full-source-report.json
+            ctc-report.json
+            baseline-native-report.json
+            paired-report.json
+          if-no-files-found: warn
+          retention-days: 3
