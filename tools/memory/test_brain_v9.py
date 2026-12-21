@@ -61,5 +61,6 @@ with tempfile.TemporaryDirectory() as td:
     for _ in range(100):
         t=time.perf_counter();z=b.boot(h,"estrofe");times.append((time.perf_counter()-t)*1000)
     ok("warm_boot_consistency",z["obligations"]==x["obligations"])
+    b.db.close()
 print("JABESMEMORY_V9_CORE "+json.dumps(dict(checks=checks,passed=sum(checks.values()),total=len(checks),warm_p95_ms=sorted(times)[94],scope="synthetic contract; no remote collection or authority")))
 assert all(checks.values()),checks
