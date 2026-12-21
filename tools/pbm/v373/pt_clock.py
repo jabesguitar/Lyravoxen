@@ -116,11 +116,13 @@ def evaluate(matcher,x,witnesses=None):
     if abs(slope)>.0005:return d
     q=Fraction(1+slope).limit_denominator(20000)
     z=resample_poly(x,q.numerator,q.denominator)
+    evidence={}
     recovered=[]
     for s in range(0,int(len(z)/4410)-5,6):
         h=matcher.match(z,s)
         if h is None:continue
         recovered.append([s,round(h["playbackStart"]-s,5)])
+        evidence[s]=h
     d["adjusted"]=recovered
     indices=[s for s,delta in recovered if abs(delta-offset)<=.002]
     d["stable"]=len(indices)
@@ -129,7 +131,7 @@ def evaluate(matcher,x,witnesses=None):
     if d["identified"]:
         if witnesses is not None:
             for s,delta in recovered:
-                if s in indices:witnesses.append((s/float(q),(s+6)/float(q),float(q),delta))
+                if s in indices:witnesses.append((s/float(q),(s+6)/float(q),float(q),delta,evidence[s]))
         return d
     # A changing clock must be supported by separate alignments on both
     # sides of a continuous intersection. Never bridge cuts with a slope.
@@ -146,6 +148,7 @@ def evaluate(matcher,x,witnesses=None):
     late=resample_poly(x,q2.numerator,q2.denominator)
     # Re-align blocks on the original reference clock for diagnostics.
     # A separate second pass measures fit using leave-one-block-out.
+    evidence={}
     pieces=[[],[]]
     conflicts=0
     for t in range(0,int(dur)-6,6):
@@ -159,6 +162,7 @@ def evaluate(matcher,x,witnesses=None):
         if abs(shift-intercept)>.002:
             conflicts+=1
             continue
+        evidence[t]=h
         pieces[side].append((t,h["playbackStart"]-t))
     d["piecewise"]=dict(knot=knot,tail_ppm=slope2*1e6,support=[len(p) for p in pieces],conflicts=conflicts)
     if min(map(len,pieces))<6 or conflicts:return d
@@ -174,7 +178,7 @@ def evaluate(matcher,x,witnesses=None):
     if d["identified"] and witnesses is not None:
         for rate,segment in zip((float(q),float(q2)),pieces):
             for t,delta in segment:
-                witnesses.append((t,t+6/rate,rate,t+delta-t*rate))
+                witnesses.append((t,t+6/rate,rate,t+delta-t*rate,evidence[t]))
     return d
 
 if __name__=="__main__":

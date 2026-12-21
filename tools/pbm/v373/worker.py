@@ -18,13 +18,13 @@ def review(root,p):
     last=-1
     for k,(s,e) in spans.items():
         row=dict(line_id=k,status="unresolved")
-        matches=[(q,d) for lo,hi,q,d in proofs if lo<=s<e<=hi]
+        matches=[(q,d,h) for lo,hi,q,d,h in proofs if lo<=s<e<=hi]
         if len(matches)==1 and evidence["identified"]:
-            q,d=matches[0]
+            q,d,h=matches[0]
             u,v=q*s+d,q*e+d
             if 0<=u<v<=len(y)/4410 and u>last:
                 row.update(status="review",start=u,end=v,display_at=max(0,u-1),
-                           method="witnessed_pt_clock_review")
+                           method="witnessed_pt_clock_review",discovery=h["discovery"],heldout=h["heldout"],margin=h["margin"])
                 last=u
         rows.append(row)
     return dict(schema="jabesengine-blind-phrase-draft-v1",pair_id=p["pair_id"],

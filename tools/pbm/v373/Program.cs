@@ -31,15 +31,17 @@ foreach(var mode in new[]{"0","1","2"}){
     checks[mode+"_no_clock"]=!(bool)C(auto,"CanOpen",result,video,1,0d)!;
     if(journal is null){
         bool confirmed=false;
+        int produced=-1;
         if(File.Exists(diagnosticPath)){
             using var receipt=JsonDocument.Parse(File.ReadAllText(diagnosticPath));
             var d=receipt.RootElement;
+            produced=d.GetProperty("proposed").GetInt32();
             confirmed=d.GetProperty("pair").GetString()==doc.RootElement.GetProperty("pairs")[0].GetProperty("pair_id").GetString()
                 &&d.GetProperty("count").GetInt32()==expected.Length&&d.GetProperty("safe").GetBoolean()
                 &&d.GetProperty("proposed").GetInt32()==0&&d.GetProperty("review").GetInt32()==0;
         }
         checks[mode+"_verified_abstention"]=!paired&&confirmed&&!open&&state.StartsWith("timing_unresolved");
-        results.Add(new{mode,state,open,confirmed,seconds=P(result,"Seconds")});
+        results.Add(new{mode,state,open,confirmed,produced,seconds=P(result,"Seconds")});
     }else{
         using var j=JsonDocument.Parse(File.ReadAllText(journal));
         using var raw=JsonDocument.Parse(j.RootElement.GetProperty("Receipt").GetString()!);
