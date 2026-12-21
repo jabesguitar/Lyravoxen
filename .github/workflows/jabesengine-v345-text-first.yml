@@ -1,0 +1,34 @@
+name: V345 diagnose text recovery on four blocked compositions
+on:
+  push:
+    branches: [candidate/v345-text-first-resolution]
+    paths: ['.github/workflows/jabesengine-v345-text-first.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  text-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 05904c61f1aff9054ce5ba4a323db5895f209377
+          path: candidate-tooling
+          persist-credentials: false
+      - name: Test new exact credit route before any Windows rebuild
+        env:
+          PYTHONPATH: candidate-tooling/tools/jabesengine/candidates:tools/pbm/v345
+          LYRAVOXEN_YOUTUBE_API_KEY: ${{ secrets.LYRAVOXEN_YOUTUBE_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python3 tools/pbm/v345/test_text_first.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V345-TEXT-DIAGNOSIS
+          path: evidence/v345.json
+          if-no-files-found: warn
+          retention-days: 7
