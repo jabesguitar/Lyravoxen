@@ -1,0 +1,104 @@
+{
+  "schema": "lyravoxen-source-index-v349",
+  "scope": "composition reference metadata, no media or lyric payload; no recording verification or authorization",
+  "entries": [
+    {
+      "target_id": "b2J_R3rIarY",
+      "title": "Mar Bravio",
+      "artist": "Shirley Carvalhaes",
+      "album": "Porta de Amor",
+      "sources": [
+        {
+          "kind": "lyrics_reference",
+          "url": "https://www.vagalume.com.br/shirley-carvalhaes/mar-bravio.html"
+        },
+        {
+          "kind": "vocal_reference",
+          "url": "https://www.youtube.com/watch?v=ffXgqltUGsA",
+          "video_id": "ffXgqltUGsA"
+        },
+        {
+          "kind": "publisher_playback",
+          "url": "https://www.youtube.com/watch?v=Ak6SeoXh6mk",
+          "video_id": "Ak6SeoXh6mk"
+        },
+        {
+          "kind": "release",
+          "url": "https://music.apple.com/us/song/1101975746"
+        },
+        {
+          "kind": "playback_release",
+          "url": "https://music.apple.com/us/song/1101971758"
+        }
+      ]
+    },
+    {
+      "target_id": "zv9_FyyrTDs",
+      "title": "Passar pela Moenda",
+      "artist": "Shirley Carvalhaes",
+      "composer": "George de Paula",
+      "sources": [
+        {
+          "kind": "lyrics_reference",
+          "url": "https://www.vagalume.com.br/shirley-carvalhaes/passar-pela-moenda.html"
+        },
+        {
+          "kind": "release",
+          "url": "https://comunhao.com.br/passar-pela-moenda-nova-musica-de-shirley-carvalhaes/"
+        },
+        {
+          "kind": "alternate_live_release",
+          "url": "https://music.apple.com/us/album/passar-pela-moenda-ao-vivo-single/1764316830"
+        }
+      ]
+    },
+    {
+      "target_id": "NSeFBGOv_X8",
+      "title": "Plena Paz",
+      "hymnal": "harpa_crista",
+      "number": 3,
+      "sources": [
+        {
+          "kind": "hymn_reference",
+          "url": "https://harpacrista.org/hino/3"
+        },
+        {
+          "kind": "hymn_reference",
+          "url": "https://harpacrista.digital/hinos/3-plena-paz"
+        }
+      ]
+    },
+    {
+      "target_id": "awD0R5YION8",
+      "title": "Campeões da Luz",
+      "hymnal": "harpa_crista",
+      "number": 305,
+      "sources": [
+        {
+          "kind": "hymn_reference",
+          "url": "https://harpacrista.org/hino/305-campeoes-da-luz/"
+        },
+        {
+          "kind": "hymn_reference",
+          "url": "https://hinologia.palavra-e-poder.org/index.php?h=hc&pg=301"
+        }
+      ]
+    },
+    {
+      "target_id": "nSy4aH6PPG8",
+      "title": "A Face Adorada de Jesus",
+      "hymnal": "harpa_crista",
+      "number": 304,
+      "sources": [
+        {
+          "kind": "hymn_reference",
+          "url": "https://www.revistaebd.com.br/harpa-crista/304"
+        },
+        {
+          "kind": "hymn_reference",
+          "url": "https://harpacristaonline.com.br/hino-304-a-face-adorada-de-jesus/"
+        }
+      ]
+    }
+  ]
+}
