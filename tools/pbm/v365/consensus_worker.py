@@ -146,6 +146,22 @@ def review(root,p):
     # Only bare machine conflicts from blind_phrase_draft can be reconsidered.
     # Complete independent map required, no user annotations or extra metadata.
     complete = len(proposals)==len(spans)==len(original) and set(proposals)==set(spans)
+    # A single missing witness may already have a prior review at the
+    # exact sample clock. Never synthesize or move that row. Require
+    # verified neighbours and a complete, single-offset map around it.
+    if not complete and not scaled and len(spans)>=20 and len(original)==len(spans) and len(proposals)==len(spans)-1:
+        missing = [i for i,v in enumerate(original) if v["line_id"] not in proposals]
+        if len(missing)==1 and 0<missing[0]<len(original)-1:
+            i = missing[0]
+            row = original[i]
+            if row["status"]=="review" and len({v["line_id"] for v in original})==len(spans):
+                off = next(iter(proposals.values()))["start"]-spans[next(iter(proposals))][0]
+                def agrees(v):
+                    s,e = spans[v["line_id"]]
+                    return max(abs(v["start"]-s-off),abs(v["end"]-e-off))<=1/SR
+                complete = agrees(row) and all(agrees(v) for v in proposals.values())
+                if complete:
+                    diag["preserved_prior_witness"] = row["line_id"]
     conflicts = [v["line_id"] for v in original if complete and v["status"]=="conflict"
                  and set(v)=={"line_id","status"}]
     merged = [proposals.get(v["line_id"],v) if v["status"] in ("review","unresolved")
