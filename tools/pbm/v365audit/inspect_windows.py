@@ -30,7 +30,7 @@ def trace(frame,event,value):
     if frame.f_code.co_name=='anchor' and frame.f_code.co_filename.endswith('phase_selective.py'):
         stats.append([int(d['a']),round(float(np.linalg.norm(d['q'])),6),round(d['best'],4),
                       round(d['best']-d['rival'],4),int(d['i']-d['a']),value is not None])
-    if frame.f_code.co_name=='match' and frame.f_code.co_filename.endswith('shared_backing_matcher.py'):
+    if frame.f_code.co_name=='_positive_match' and frame.f_code.co_filename.endswith('shared_backing_matcher.py'):
         stats.append([round(d['start_seconds'],3),round(float(np.linalg.norm(d['q'])),5),
                       round(d.get('best',0.),4),round(d.get('best',0.)-d.get('rival',0.),4),
                       round(d.get('verify',0.),4),int(d.get('index',0)-d['a']),value is not None])
