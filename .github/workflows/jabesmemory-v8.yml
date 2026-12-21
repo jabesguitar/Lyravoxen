@@ -1,0 +1,48 @@
+name: JABESMEMORY V8 continuity intelligence
+on:
+  push:
+    branches: [continuity/jabesmemory-v8]
+    paths: ['tools/memory/**','.github/workflows/jabesmemory-v8.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  memory-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 tools/memory/test_memory_engine.py
+      - run: python3 tools/pbm/retomada_guard.py --self-test
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Enumerate all accessible workflow run metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/memory/github_catalog.py ${{ github.repository }} evidence/actions-catalog.json
+      - uses: actions/upload-artifact@v7.0.1
+        if: always()
+        with:
+          name: JABESMEMORY-V8-PUBLIC-RUN-CATALOG
+          path: evidence/actions-catalog.json
+          retention-days: 30
+          if-no-files-found: error
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify original protected milestones from terminal logs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/pbm/retomada_guard.py --live
