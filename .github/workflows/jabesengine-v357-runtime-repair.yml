@@ -1,7 +1,7 @@
-name: V357 targeted Windows hidden DLL recovery
+name: V357 Windows exact DLL recovery and isolated JIT cache
 on:
   push:
-    branches: [candidate/v357-cooperative-matrix]
+    branches: [candidate/v357-windows-cache-isolation]
     paths: ['.github/workflows/jabesengine-v357-runtime-repair.yml','tools/pbm/v357/restore_hidden_dlls.py']
 permissions:
   contents: read
@@ -34,6 +34,9 @@ jobs:
           $dll=(Get-FileHash app/Lyravoxen.dll).Hash
           if($dll -ne 'D4BF170F361B5B06F458B132B0C304233561D41021ABD00A3FFE89C3277EE9B7'){throw 'DLL mismatch'}
           $w='app/ai/acoustic-shadow'
+          $env:NUMBA_CACHE_DIR=Join-Path $env:RUNNER_TEMP 'v357-jit-cache'
+          New-Item -ItemType Directory -Force $env:NUMBA_CACHE_DIR | Out-Null
+          Write-Host 'V357 JIT cache explicitly outside diagnostic package'
           $before=@{}; Get-ChildItem $w -File -Recurse -Force | ForEach-Object { $before[$_.FullName]=(Get-FileHash $_.FullName).Hash }
           python -m pip download --no-deps --only-binary=:all: scikit-learn==1.9.1 -d wheel
           if($LASTEXITCODE -ne 0){throw 'Exact wheel unavailable'}
