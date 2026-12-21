@@ -1,0 +1,70 @@
+name: V357 targeted Windows hidden DLL recovery
+on:
+  push:
+    branches: [candidate/v357-cooperative-matrix]
+    paths: ['.github/workflows/jabesengine-v357-runtime-repair.yml','tools/pbm/v357/restore_hidden_dlls.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows-repair:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      NUMBA_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6.2.0
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50827960321
+          name: V354-DIAGNOSTICO-NAO-PRODUCAO
+          path: app
+      - name: Recover missing hidden files from exact qualified wheel and verify RECORD
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $dll=(Get-FileHash app/Lyravoxen.dll).Hash
+          if($dll -ne 'D4BF170F361B5B06F458B132B0C304233561D41021ABD00A3FFE89C3277EE9B7'){throw 'DLL mismatch'}
+          $w='app/ai/acoustic-shadow'
+          $before=@{}; Get-ChildItem $w -File -Recurse -Force | ForEach-Object { $before[$_.FullName]=(Get-FileHash $_.FullName).Hash }
+          python -m pip download --no-deps --only-binary=:all: scikit-learn==1.9.1 -d wheel
+          if($LASTEXITCODE -ne 0){throw 'Exact wheel unavailable'}
+          $f=@(Get-ChildItem wheel/scikit_learn-1.9.1-cp311-cp311-win_amd64.whl)
+          if($f.Count -ne 1){throw 'Unexpected wheel'}
+          python tools/pbm/v357/restore_hidden_dlls.py "$w/runtime/Lib/site-packages" $f[0].FullName
+          if($LASTEXITCODE -ne 0){throw 'Record verification failed'}
+          foreach($f in @('cooperative_association.py','tonal_prefix_rank.py')){Copy-Item "tools/pbm/v355/$f" "$w/$f"}
+          foreach($f in @('bound_review.py','test_bound_review.py')){Copy-Item "tools/pbm/v356/$f" "$w/$f"}
+          Copy-Item tools/pbm/v357/test_matrix.py "$w/test_matrix.py"
+          & "$w/runtime/python.exe" -E -s -B -c "import sklearn; from synctoolbox.dtw.mrmsdtw import sync_via_mrmsdtw; print('V357_IMPORT_OK',sklearn.__version__)"
+          if($LASTEXITCODE -ne 0){throw 'Runtime import still failed'}
+          & "$w/runtime/python.exe" -E -s -B "$w/test_bound_review.py"
+          if($LASTEXITCODE -ne 0){throw 'V356 packaged review failed'}
+          & "$w/runtime/python.exe" -E -s -B "$w/test_matrix.py" --shard 0 --shards 24 --output windows-report.json
+          if($LASTEXITCODE -ne 0){throw 'V357 Windows matrix failed'}
+          foreach($p in $before.Keys){if(!(Test-Path -LiteralPath $p) -or (Get-FileHash -LiteralPath $p).Hash -ne $before[$p]){throw "Inherited file changed: $p"}}
+          if((Get-FileHash app/Lyravoxen.dll).Hash -ne $dll){throw 'DLL modified'}
+          Remove-Item "$w/test_bound_review.py","$w/test_matrix.py" -Force
+          Write-Host ("V357_PACKAGED "+(@{inherited=$before.Count;changed=0;dll=$dll;reviewWorkerExecuted=$true;nativeUiExecuted=$false}|ConvertTo-Json -Compress))
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V357-Windows-repair-evidence
+          path: windows-report.json
+          if-no-files-found: warn
+          retention-days: 3
+      - uses: actions/upload-artifact@v7.0.2
+        if: success()
+        with:
+          name: V357-DIAGNOSTIC-REPAIRED-NONPRODUCTION
+          path: app/
+          include-hidden-files: true
+          retention-days: 3
