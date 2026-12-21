@@ -1,0 +1,62 @@
+name: V353 cross-polarity occurrence ambiguity and historical preservation
+on:
+  push:
+    branches: [candidate/v353-cross-polarity-ambiguity]
+    paths: ['.github/workflows/jabesengine-v353-ambiguity.yml']
+permissions:
+  contents: read
+jobs:
+  audio-variants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+      NUMBA_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 05904c61f1aff9054ce5ba4a323db5895f209377
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: b3b7ae81a5aead4596c61d2fab21ce5e54b4399e
+          path: historical-input
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'synctoolbox==1.4.2' 'mir_eval==0.8.2' 'numpy==2.4.6' 'scipy==1.17.1' 'numba==0.65.1' 'librosa==0.11.0'
+      - name: Verify and fetch previously used public audio pair
+        run: |
+          python - <<'PY'
+          import sys,json
+          from pathlib import Path
+          root=Path('historical-input/tools/jabesengine/candidates')
+          sys.path.insert(0,str(root.resolve()))
+          from v278_fetch import get
+          for row in json.loads((root/'v278_downloads.json').read_text())['mec']:get(*row)
+          PY
+      - run: python tools/pbm/v348/test_cross_polarity_ambiguity.py
+      - run: python tools/pbm/v348/test_polarity.py
+      - name: Require historical 30 of 30 acoustic proposals
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('evidence/v348/report.json').read_text())
+          assert r['rescued_proposed']==r['positive_expected']==30, r
+          assert not r['violations'],r
+          print('V353_HISTORICAL_PRESERVED 30/30')
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V353-AMBIGUITY-EVIDENCE
+          path: evidence/v348/
+          if-no-files-found: warn
+          retention-days: 3

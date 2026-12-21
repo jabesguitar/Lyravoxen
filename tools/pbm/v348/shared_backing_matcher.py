@@ -32,7 +32,7 @@ class SharedBackingMatcher:
         den=self.norm*np.linalg.norm(q)
         return np.divide(raw,den,out=np.zeros_like(raw),where=den>1e-8)
     def match(self, reference, start_seconds):
-        # Preserve the previously qualified positive-polarity route unchanged.
+        # Prefer positive polarity only when the location is unique across both signs.
         hit=self._positive_match(reference,start_seconds)
         if hit is not None:return hit
         # Rescue only a unique negative correlation, ranked against BOTH signs
@@ -70,8 +70,10 @@ class SharedBackingMatcher:
         index=int(np.argmax(score)); best=float(score[index])
         if index+2*n>len(self.target):return None
         exclusion=self.rate//2
-        rival=max(float(np.max(score[:max(0,index-exclusion)],initial=-1)),
-                  float(np.max(score[index+exclusion:],initial=-1)))
+        # A polarity inversion is a valid acoustic hypothesis, so an equally
+        # strong inverted occurrence elsewhere is an ambiguous location too.
+        rival=max(float(np.max(np.abs(score[:max(0,index-exclusion)]),initial=0)),
+                  float(np.max(np.abs(score[index+exclusion:]),initial=0)))
         segment=self.target[index+n:index+2*n]
         norm=np.linalg.norm(held)*np.linalg.norm(segment)
         verify=float(np.dot(held,segment)/norm) if norm>1e-8 else 0.
