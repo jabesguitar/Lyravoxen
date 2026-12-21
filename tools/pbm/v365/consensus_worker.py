@@ -88,6 +88,32 @@ def consensus(x, y, intervals, ratio):
     return out,diag
 
 
+def crosses_edit(x,y,s,e,offsets):
+    """Two strong displacement modes must not both occur inside a phrase."""
+    from collections import Counter
+    modes = [i for i,n in Counter(offsets).most_common(2) if n>=3]
+    if len(modes)<2 or abs(modes[0]-modes[1])<SR//4:
+        return False
+    width = SR//40
+    support = [0,0]
+    for j in range(round(s*SR),round(e*SR)-width+1,width):
+        q = x[j:j+width]
+        scores = []
+        for offset in modes:
+            i = j+offset
+            if i<0 or i+width>len(y):
+                scores.append(0.)
+                continue
+            v = y[i:i+width]
+            den = np.linalg.norm(q)*np.linalg.norm(v)
+            scores.append(abs(float(q@v/den)) if den>1e-6 else 0.)
+        if max(scores)>.94 and abs(scores[0]-scores[1])>.12:
+            support[int(scores[1]>scores[0])] += 1
+        if min(support)>=2:
+            return True
+    return False
+
+
 def review(root,p):
     ref,tgt = p["reference"],p["target"]
     ratio = tgt["duration_seconds"]/ref["duration_seconds"]
@@ -109,26 +135,36 @@ def review(root,p):
         winners = []
         for q in choices:
             signal = x if q==1 else resample_poly(x,q.numerator,q.denominator)
-            rows,detail = consensus(prepare(signal,22050),target,spans,q)
+            prepared = prepare(signal,22050)
+            rows,detail = consensus(prepared,target,spans,q)
             diag["attempts"].append(detail)
             if rows:
                 winners.append(rows)
         if len(winners)==1:
             proposals = winners[0]
     original = r["rows"]
-    merged = [proposals.get(v["line_id"],v) if v["status"] in ("review","unresolved") else v for v in original]
+    # Only bare machine conflicts from blind_phrase_draft can be reconsidered.
+    # Complete independent map required, no user annotations or extra metadata.
+    complete = len(proposals)==len(spans)==len(original) and set(proposals)==set(spans)
+    conflicts = [v["line_id"] for v in original if complete and v["status"]=="conflict"
+                 and set(v)=={"line_id","status"}]
+    merged = [proposals.get(v["line_id"],v) if v["status"] in ("review","unresolved")
+              or v["line_id"] in conflicts else v for v in original]
     active = [v for v in merged if v["status"]=="review"]
     if proposals and all(0<=v["start"]<v["end"]<=len(y)/22050 for v in active) and all(
         a["start"]<b["start"] and a["end"]<=b["end"] for a,b in zip(active,active[1:])):
         r["rows"] = merged
         diag["applied"] = True
+        diag["resolved_machine_conflicts"] = conflicts
     # An interval joining two different offsets across an edit is unsafe.
     if not proposals and abs(len(y)-len(x))>22050*.5 and not r.get("v363",{}).get("ratio"):
         for i,v in enumerate(r["rows"]):
             if v["status"]!="review":
                 continue
             s,e = spans[v["line_id"]]
-            if abs((v["end"]-v["start"])-(e-s))>.25:
+            jump = not scaled and diag["attempts"] and crosses_edit(
+                prepared,target,s,e,diag["attempts"][0]["offsets"])
+            if jump or abs((v["end"]-v["start"])-(e-s))>.25:
                 diag["veto"].append(v["line_id"])
                 r["rows"][i] = dict(line_id=v["line_id"],status="unresolved",reason="offset_discontinuity")
     r["proposed"] = sum(v["status"]=="review" for v in r["rows"])
