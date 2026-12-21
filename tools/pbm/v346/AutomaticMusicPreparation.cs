@@ -12,6 +12,7 @@ internal static class AutomaticMusicPreparation
     internal sealed record Result(string Recording,string State,LyricsPreview? Text,string? Revision,
         AcousticEditorStage.Request? Request,string? JournalPath,double Seconds)
     {
+        internal IReadOnlyList<LyricsPreview> TextAlternatives { get; init; }=Array.Empty<LyricsPreview>();
         internal string? PartialJournalPath { get; init; }
         internal string? ReferenceEpoch { get; init; }
         internal string? TargetEpoch { get; init; }
@@ -71,17 +72,23 @@ internal static class AutomaticMusicPreparation
         // Still refuse an unbounded inventory; never truncate away conflicts.
         return c.Length<=12?c:Array.Empty<GospelDiscoveryProcess.Candidate>();
     }
-    internal static LyricsPreview? Consensus(IReadOnlyList<LyricsPreview> texts)
+    internal static IReadOnlyList<LyricsPreview> TextVariants(IReadOnlyList<LyricsPreview> texts)
     {
         if(texts.Count is <1 or >12||texts.Any(x=>x.Availability!=LyricsAvailability.PlainOnly||x.CueCount!=0||x.Cues.Count!=0||
-            x.ArtistMatches||!string.IsNullOrEmpty(x.SourceVideoId)||string.IsNullOrWhiteSpace(x.PlainText)))return null;
+            x.ArtistMatches||!string.IsNullOrEmpty(x.SourceVideoId)||string.IsNullOrWhiteSpace(x.PlainText)))return Array.Empty<LyricsPreview>();
         string Key(LyricsPreview x)=>string.Join("\n",x.PlainText.Replace("\r\n","\n").Trim().Normalize(System.Text.NormalizationForm.FormC).Split('\n')
             .Select(line=>System.Text.RegularExpressions.Regex.Replace(line.Trim(),@"[\t ]+"," ").ToUpperInvariant()));
-        // Text equivalence does not certify the recording; preserve accents,
-        // order, line boundaries and punctuation. No majority vote.
-        if(texts.Any(x=>LyricsPreviewService.NameMatch(x.FoundTrack,texts[0].FoundTrack)!=4||
-                        LyricsPreviewService.NameMatch(x.FoundArtist,texts[0].FoundArtist)!=4))return null;
-        return texts.Select(Key).Distinct(StringComparer.Ordinal).Count()==1?texts[0]:null;
+        var groups=new List<LyricsPreview>();
+        foreach(var x in texts){
+            if(!groups.Any(y=>LyricsPreviewService.NameMatch(x.FoundTrack,y.FoundTrack)==4&&
+                              LyricsPreviewService.NameMatch(x.FoundArtist,y.FoundArtist)==4&&Key(x)==Key(y)))groups.Add(x);
+        }
+        return groups.AsReadOnly();
+    }
+    internal static LyricsPreview? Consensus(IReadOnlyList<LyricsPreview> texts)
+    {
+        var groups=TextVariants(texts);
+        return groups.Count==1?groups[0]:null;
     }
     internal static async Task<IReadOnlyList<LyricsPreview>> FetchTextSetAsync(IReadOnlyList<GospelDiscoveryProcess.Candidate> candidates,CancellationToken ct)
     {
@@ -141,20 +148,20 @@ internal static class AutomaticMusicPreparation
         LibraryVideo? snapshot,int size,bool needText,bool localOnly,CancellationToken ct)
     {
         var watch=System.Diagnostics.Stopwatch.StartNew();
-        LyricsPreview? text=null;string? revision=null;string? referenceEpoch=null;string? targetEpoch=null;
+        LyricsPreview? text=null;IReadOnlyList<LyricsPreview> variants=Array.Empty<LyricsPreview>();string? revision=null;string? referenceEpoch=null;string? targetEpoch=null;
         Result Done(string state,AcousticEditorStage.Request? request=null,string? journal=null)=>
-            new(id,state,text,revision,request,journal,watch.Elapsed.TotalSeconds) {ReferenceEpoch=referenceEpoch,TargetEpoch=targetEpoch};
+            new(id,state,text,revision,request,journal,watch.Elapsed.TotalSeconds) {ReferenceEpoch=referenceEpoch,TargetEpoch=targetEpoch,TextAlternatives=variants};
         if(!GospelDiscoveryProcess.ValidId(id)||RecordingLyricsHoldStore.Shared.IsHeld(id)||(!localOnly&&(discovered is null||!discovered.Ready||discovered.VideoId!=id)))return Done("unavailable");
         try{
             if(needText){
                 var candidates=TextCandidates(discovered!);
                 var texts=await FetchTextSetAsync(candidates,ct);
-                text=Consensus(texts);
-                AppLog.Info("V346 comparação textual "+id+": candidatos="+candidates.Count+"; obtidos="+texts.Count+"; consenso="+(text is not null?"sim":"nao"));
+                variants=TextVariants(texts);text=variants.Count==1?variants[0]:null;
+                AppLog.Info("V346 comparação textual "+id+": candidatos="+candidates.Count+"; obtidos="+texts.Count+"; variantes="+variants.Count+"; consenso="+(text is not null?"sim":"nao"));
             }
             ct.ThrowIfCancellationRequested();
             if(snapshot is null||snapshot.VideoId!=id||snapshot.IsOffline||RecordingLyricsHoldStore.Shared.IsHeld(id)||
-                AcousticEditorStage.Canonical(snapshot,size).Count==0)return Done(text is null?"awaiting_verified_text_or_structure":"text_review_ready");
+                AcousticEditorStage.Canonical(snapshot,size).Count==0)return Done(text is not null?"text_review_ready":variants.Count>1?"text_review_conflict":"awaiting_verified_text_or_structure");
             revision=AcousticEditorStage.Revision(snapshot);
             if(snapshot.Cues.Count>0&&snapshot.Cues.All(c=>c.IsManual||!c.NeedsReview)&&snapshot.Cues.Count==AcousticEditorStage.Canonical(snapshot,size).Count)
                 return Done("existing_timeline_preserved");
