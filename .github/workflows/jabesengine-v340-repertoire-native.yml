@@ -1,0 +1,80 @@
+name: V340 repertoire in actual Windows replicas
+on:
+  push:
+    branches: [candidate/v340-repertoire-native-preparation]
+    paths: ['.github/workflows/jabesengine-v340-repertoire-native.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  continuity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 2e66e49473241665798dc1665c8625447a571812
+          persist-credentials: false
+      - name: Verify historical evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/pbm/retomada_guard.py --self-test --live
+  requests:
+    needs: continuity
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - id: M0phH2a8iFw
+            title: Chuva de Verão
+          - id: DnTc_3RiVJw
+            title: Com Muito Louvor
+          - id: b2J_R3rIarY
+            title: Mar Bravio
+          - id: JnbCKGdBm_Y
+            title: Harpa 418 - Sou um Soldado
+    uses: ./.github/workflows/v340-native-preparation-case.yml
+    with:
+      lane: requests
+      video_id: ${{ matrix.id }}
+      title: ${{ matrix.title }}
+    secrets: inherit
+  next:
+    needs: [continuity, requests]
+    if: always() && needs.continuity.result == 'success'
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - id: jOOwj-Ki4-Q
+            title: Para Sempre
+          - id: j0dCk_abyCA
+            title: De Coração Pra Coração
+          - id: EVdvQ2Jzy0Q
+            title: Harpa Cristã - Shirley Carvalhaes (2001)
+    uses: ./.github/workflows/v340-native-preparation-case.yml
+    with:
+      lane: next
+      video_id: ${{ matrix.id }}
+      title: ${{ matrix.title }}
+    secrets: inherit
+  live:
+    needs: [continuity, next]
+    if: always() && needs.continuity.result == 'success'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - id: 61LfgEmczBg
+            title: Não Há Barreiras
+          - id: NSeFBGOv_X8
+            title: Harpa 3 - Plena Paz
+    uses: ./.github/workflows/v340-native-preparation-case.yml
+    with:
+      lane: live
+      video_id: ${{ matrix.id }}
+      title: ${{ matrix.title }}
+    secrets: inherit
