@@ -105,16 +105,18 @@ public partial class MainWindow
             if(result.Reason=="local_association_prepared"){job=QueueGospelDiscovery(id);if(job is null)return;result=await job;}if(!Current()||!result.Ready)return;
             var candidates=AutomaticMusicPreparation.TextCandidates(result);
             // Do not silently choose a conflicting composition or omit untested candidates.
-            bool hasCached=_automaticMusic.TryGetValue(id,out var pre)&&DateTime.UtcNow-pre.Created<TimeSpan.FromSeconds(90)&&pre.Result.State=="text_review_ready"&&pre.Result.Text is not null;
+            bool hasCached=_automaticMusic.TryGetValue(id,out var pre)&&DateTime.UtcNow-pre.Created<TimeSpan.FromSeconds(90)&&(pre.Result.Text is not null||pre.Result.TextAlternatives.Count>1);
             if(candidates.Count==0&&!hasCached){StatusText.Text="Fontes de letra insuficientes ou ambíguas; confira o catálogo.";return;}
             using var stop=new CancellationTokenSource(TimeSpan.FromSeconds(40));
             IReadOnlyList<LyricsPreview> texts;
             if(_automaticMusic.TryGetValue(id,out var cached)&&DateTime.UtcNow-cached.Created<TimeSpan.FromSeconds(90)&&cached.Result.Text is {} ready)texts=new[]{ready};
+            else if(hasCached&&pre.Result.TextAlternatives.Count>1)texts=pre.Result.TextAlternatives;
             else texts=await AutomaticMusicPreparation.FetchTextSetAsync(candidates,stop.Token);
             if(!Current())return;
-            var selected=AutomaticMusicPreparation.Consensus(texts);
-            if(selected is null){
-                StatusText.Text="Fontes encontradas discordam; escolha a letra correta no catálogo.";return;
+            var variants=AutomaticMusicPreparation.TextVariants(texts);
+            var selected=variants.Count==1?variants[0]:variants.Count>1?ChooseTextVariant(variants):null;
+            if(selected is null||!Current()){
+                StatusText.Text="Texto não confirmado; cadastro e projeção preservados.";return;
             }
             if(Wpf.MessageBox.Show(this,"Fonte candidata: "+selected.FoundTrack+" — "+selected.FoundArtist+
                 "\n\nPreparar somente o texto para revisão? Nenhum tempo será aplicado.","Motor LYRAVOXEN",Wpf.MessageBoxButton.YesNo)!=Wpf.MessageBoxResult.Yes||!Current())return;
@@ -123,6 +125,28 @@ public partial class MainWindow
             StatusText.Text="Texto candidato disponível para revisão; sincronismo ainda pendente.";
         }catch(Exception ex){AppLog.Error("Falha ao preparar texto candidato.",ex);}
         finally{_discoveredTextRunning=false;}
+    }
+    // Optional operator review of conflicts; not automatic identity or timing.
+    private LyricsPreview? ChooseTextVariant(IReadOnlyList<LyricsPreview> variants)
+    {
+        var dialog=new Wpf.Window{Title="Motor LYRAVOXEN — versões da letra",Owner=this,Width=620,Height=500,
+            WindowStartupLocation=Wpf.WindowStartupLocation.CenterOwner};
+        var panel=new System.Windows.Controls.DockPanel{Margin=new Wpf.Thickness(12)};
+        var caption=new System.Windows.Controls.TextBlock{Text="As fontes discordam. Confira a versão da gravação; nenhum tempo será aplicado.",TextWrapping=Wpf.TextWrapping.Wrap,Margin=new Wpf.Thickness(0,0,0,8)};
+        System.Windows.Controls.DockPanel.SetDock(caption,System.Windows.Controls.Dock.Top);panel.Children.Add(caption);
+        var combo=new System.Windows.Controls.ComboBox{Margin=new Wpf.Thickness(0,0,0,8)};
+        for(int i=0;i<variants.Count;i++)combo.Items.Add("Versão "+(i+1)+" — "+variants[i].FoundTrack+" / "+variants[i].FoundArtist+" — "+variants[i].PlainText.Split('\n').Length+" linhas");
+        System.Windows.Controls.DockPanel.SetDock(combo,System.Windows.Controls.Dock.Top);panel.Children.Add(combo);
+        var buttons=new System.Windows.Controls.StackPanel{Orientation=System.Windows.Controls.Orientation.Horizontal,HorizontalAlignment=Wpf.HorizontalAlignment.Right,Margin=new Wpf.Thickness(0,8,0,0)};
+        var ok=new System.Windows.Controls.Button{Content="Revisar esta versão",IsDefault=true,Padding=new Wpf.Thickness(12,5,12,5)};
+        var cancel=new System.Windows.Controls.Button{Content="Cancelar",IsCancel=true,Margin=new Wpf.Thickness(8,0,0,0)};
+        buttons.Children.Add(ok);buttons.Children.Add(cancel);
+        System.Windows.Controls.DockPanel.SetDock(buttons,System.Windows.Controls.Dock.Bottom);panel.Children.Add(buttons);
+        var text=new System.Windows.Controls.TextBox{IsReadOnly=true,AcceptsReturn=true,TextWrapping=Wpf.TextWrapping.Wrap,VerticalScrollBarVisibility=System.Windows.Controls.ScrollBarVisibility.Auto};
+        panel.Children.Add(text);dialog.Content=panel;
+        combo.SelectionChanged+=(_,_)=>{if(combo.SelectedIndex>=0)text.Text=variants[combo.SelectedIndex].PlainText;};
+        combo.SelectedIndex=0;ok.Click+=(_,_)=>{if(combo.SelectedIndex>=0)dialog.DialogResult=true;};
+        return dialog.ShowDialog()==true&&combo.SelectedIndex>=0?variants[combo.SelectedIndex]:null;
     }
     private async void GospelDiscovery_Click(object sender,Wpf.RoutedEventArgs e)
     {
