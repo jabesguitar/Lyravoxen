@@ -1,4 +1,4 @@
-name: V386 operational recovery: wrong composition lookup without releasing projection hold
+name: V386 operational recovery - wrong composition lookup without releasing projection hold
 on:
   push:
     branches: [candidate/v386-operational-recovery]
