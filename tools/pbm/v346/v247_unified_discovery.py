@@ -30,7 +30,7 @@ class Cache:
             c.execute("create table if not exists discovery_v346(id text, mode text, expires integer,payload text,digest text, primary key(id,mode))")
     def get(self,v,mode):
         with sqlite3.connect(self.path,timeout=5) as c:
-            row=c.execute("select expires,payload,digest from discovery_v247 where id=? and mode=?",(v,mode)).fetchone()
+            row=c.execute("select expires,payload,digest from discovery_v346 where id=? and mode=?",(v,mode)).fetchone()
         if not row or row[0]<time.time() or len(row[1])>500000 or hashlib.sha256(row[1].encode()).hexdigest()!=row[2]:return None
         try:return validate(json.loads(row[1]),v)
         except (ValueError,TypeError):return None
@@ -40,7 +40,7 @@ class Cache:
         # Keep partial/failed searches short-lived, especially when API unavailable.
         ttl=600 if a["discography_candidates"] or a["lyrics_candidates"] or a["vocal_ref_candidates"] else 120
         with sqlite3.connect(self.path,timeout=5) as c:
-            c.execute("insert or replace into discovery_v247 values(?,?,?,?,?)",(v,mode,int(time.time()+ttl),s,hashlib.sha256(s.encode()).hexdigest()))
+            c.execute("insert or replace into discovery_v346 values(?,?,?,?,?)",(v,mode,int(time.time()+ttl),s,hashlib.sha256(s.encode()).hexdigest()))
 def run(value,net,cache,key=None):
     v=video_id(value);mode="api" if key else "public"
     a=cache.get(v,mode)
