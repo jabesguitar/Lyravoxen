@@ -1,4 +1,4 @@
-name: V322 qualify exact reference authorization overlay
+name: V324 verify partial review authorization context
 on:
   push:
     branches: [candidate/v321-reference-epoch]
@@ -2732,6 +2732,7 @@ jobs:
       - name: Validate partial evidence against compiled application DLL
         shell: pwsh
         run: |
+          Copy-Item pbm-overlay/tools/pbm/pair-reuse/PartialProbe.cs candidate-tooling/tools/operational-v288/Program.cs -Force
           dotnet run --project candidate-tooling/tools/operational-v288/Probe.csproj -c Release -- artifacts/candidate-app
           if($LASTEXITCODE -ne 0){throw 'Partial evidence regression'}
       - name: Print qualified diagnostic identity (no artifact upload)
@@ -2754,11 +2755,11 @@ jobs:
           FFmpeg, ffprobe, Tesseract com idioma por sao pre-requisitos externos da supervisao visual.
           O pacote nao autoriza projeção de tempos candidatos nao verificados.
           '@ | Set-Content artifacts/field-distribution/LEIA-ANTES-DE-TESTAR.txt -Encoding utf8
-          Write-Host ("V322_CLEAN_DLL "+$h)
+          Write-Host ("V324_CLEAN_DLL "+$h)
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V322-SUPERVISAO-E-RESULTADOS
+          name: V324-SUPERVISAO-E-RESULTADOS
           path: |
             evidence/V180-panel.png
             evidence/V180-actions.png
@@ -2770,7 +2771,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V322-DIAGNOSTICO-NAO-PRODUCAO
+          name: V324-DIAGNOSTICO-NAO-PRODUCAO
           path: artifacts/field-distribution/
           retention-days: 1
           if-no-files-found: error
