@@ -1,0 +1,46 @@
+using System.IO;
+using System.Reflection;
+using System.Runtime.Loader;
+using System.Text.Json;
+var app=Path.GetFullPath(args[0]);var fixtures=Path.GetFullPath(args[1]);var root=Path.GetFullPath(args[2]);Directory.CreateDirectory(root);
+AssemblyLoadContext.Default.Resolving+=(c,n)=>{var p=Path.Combine(app,n.Name+".dll");return File.Exists(p)?c.LoadFromAssemblyPath(p):null;};
+var asm=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(app,"Lyravoxen.dll"));
+var flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static;
+Type T(string n)=>asm.GetType("Lyravoxen.Services."+n,true)!;
+object? C(Type t,string n,params object?[] a)=>t.GetMethod(n,flags)!.Invoke(null,a);
+object? P(object o,string n)=>o.GetType().GetProperty(n,BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic)!.GetValue(o);
+var stage=T("AcousticEditorStage");var auto=T("AutomaticMusicPreparation");var cache=T("AuthorizedPairCache");var vt=asm.GetType("Lyravoxen.Models.LibraryVideo",true)!;
+var checks=new Dictionary<string,bool>();var results=new List<object>();
+foreach(var mode in new[]{"clean","phase","cut","scale"}){
+    string manifest=Path.Combine(fixtures,mode,"manifest.json");
+    using var doc=JsonDocument.Parse(File.ReadAllText(manifest));var target=doc.RootElement.GetProperty("pairs")[0].GetProperty("target");
+    string id=target.GetProperty("video_id").GetString()!;double duration=target.GetProperty("duration_seconds").GetDouble();
+    string[] lines={"Primeira frase","Segunda frase","Terceira frase","Quarta frase","Quinta frase"};
+    var video=JsonSerializer.Deserialize(JsonSerializer.Serialize(new{VideoId=id,TrackName="Fixture",Artist="Fixture",LyricsRevision="v360",FullLyrics=string.Join("\n",lines),Sections=new[]{new{SectionId="v",Label="Verse",Lines=lines}},ExecutionOrder=new[]{new{SectionId="v",OccurrenceIndex=1}}}),vt)!;
+    string before=JsonSerializer.Serialize(video,vt),rev=(string)C(stage,"Revision",video)!;
+    string dest=(string)C(auto,"ManifestPath",root,id)!;
+    checks[mode+"_published"]=(string)C(cache,"Publish",manifest,dest,id,rev,1,true)! ==dest;
+    var task=(Task)C(auto,"RunLocalAsync",app,root,id,video,1,CancellationToken.None)!;task.GetAwaiter().GetResult();var result=P(task,"Result")!;
+    var state=(string)P(result,"State")!;var journal=(string?)P(result,"JournalPath")??(string?)P(result,"PartialJournalPath");
+    checks[mode+"_state"]=state==(mode=="cut"?"timing_partial_review_available":"timing_review_ready");
+    checks[mode+"_unchanged"]=before==JsonSerializer.Serialize(video,vt);
+    checks[mode+"_gate"]=(bool)C(auto,"CanOpen",result,video,1,duration)! ==(mode!="cut");
+    checks[mode+"_no_clock"]=!(bool)C(auto,"CanOpen",result,video,1,0d)!;
+    if(journal is null){checks[mode+"_journal"]=false;results.Add(new{mode,state});continue;}
+    using var j=JsonDocument.Parse(File.ReadAllText(journal));
+    using var raw=JsonDocument.Parse(j.RootElement.GetProperty("Receipt").GetString()!);
+    var r=raw.RootElement;var v=r.GetProperty("v360");
+    var delta=r.GetProperty("v365");
+    checks[mode+"_route"]=delta.GetProperty("route").GetString()==(mode=="scale"||mode=="cut"?"scale":"phase");
+    if(mode=="scale"||mode=="phase")checks[mode+"_verified"]=delta.GetProperty("applied").GetBoolean();
+    checks[mode+"_native_v360"]=v.GetProperty("version").GetString()=="V360"&&!v.GetProperty("projectionAuthority").GetBoolean();
+    checks[mode+"_no_authority"]=!r.GetProperty("automatic_projection").GetBoolean()&&!r.GetProperty("target_truth_used").GetBoolean();
+    var rows=r.GetProperty("rows").EnumerateArray().ToArray();double?[] expected=mode=="cut"?new double?[]{3.2,12.2,19.2,null,31.2}:mode=="scale"?new double?[]{3.5,13.4,21.1,34.3,40.9}:new double?[]{3.2,12.2,19.2,31.2,37.2};
+    checks[mode+"_times"]=rows.Length==5&&rows.Select((z,i)=>expected[i] is double t?z.GetProperty("status").GetString()=="review"&&Math.Abs(z.GetProperty("start").GetDouble()-t)<.125&&Math.Abs(z.GetProperty("display_at").GetDouble()-Math.Max(0,z.GetProperty("start").GetDouble()-1))<.125:z.GetProperty("status").GetString()!="review").All(x=>x);
+    if(mode=="phase")checks["phase_bass_recovery"]=v.GetProperty("baseline").GetInt32()==4&&v.GetProperty("stages").EnumerateArray().Any(z=>z.GetProperty("stage").GetString()=="bass_rhythm"&&z.GetProperty("recovered").GetInt32()==1);
+    if(mode=="clean")checks["clean_skip_heavy"]=v.GetProperty("stages").GetArrayLength()==0;
+    results.Add(new{mode,state,delta=delta.Clone(),receipt=v.Clone(),seconds=P(result,"Seconds")});
+}
+var report=new{checks,passed=checks.Count(x=>x.Value),total=checks.Count,results,realCompiledService=true,syntheticAudio=true,physicalPlayback=false,projectionAuthority=false};
+Console.WriteLine("V360_NATIVE "+JsonSerializer.Serialize(report));File.WriteAllText("native-report.json",JsonSerializer.Serialize(report));
+if(checks.Values.Any(x=>!x))throw new Exception("native review gate");
