@@ -1,0 +1,31 @@
+name: V346 exact catalogue record agreement audit
+on:
+  push:
+    branches: [candidate/v345-text-first-resolution]
+    paths: ['.github/workflows/jabesengine-v346-records.yml']
+permissions:
+  contents: read
+jobs:
+  records:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 05904c61f1aff9054ce5ba4a323db5895f209377
+          path: candidate-tooling
+          persist-credentials: false
+      - name: Compare all exact candidate records
+        env:
+          PYTHONPATH: candidate-tooling/tools/jabesengine/candidates
+        run: python3 tools/pbm/v345/test_catalogue_records.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V346-CATALOGUE-RECORDS
+          path: evidence/v346-records.json
+          if-no-files-found: error
+          retention-days: 7
