@@ -1,0 +1,42 @@
+name: conta-astra V377 development pair acoustic clock
+on:
+  push:
+    branches: [candidate/conta-astra-v377-witness]
+    paths: ['tools/pbm/v377/**','.github/workflows/conta-astra-v377.yml']
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: f9c8cee6cfa29db4f7aebe7ece0b434d6403b70d
+          path: history
+          persist-credentials: false
+      - uses: actions/setup-python@v6.2.0
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.4.6 scipy==1.17.1 imageio-ffmpeg==0.6.0
+          mkdir -p bin
+          ln -s "$(python -c 'import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())')" bin/ffmpeg
+          export PATH="$PWD/bin:$PATH"
+          export PYTHONPATH="$PWD/history/tools/jabesengine/candidates"
+          cp history/tools/jabesengine/candidates/shared_backing_matcher.py tools/pbm/v377/pt_original_matcher.py
+          sed 's/from shared_backing_matcher import/from pt_original_matcher import/' history/tools/jabesengine/candidates/v98_verified_backing.py > tools/pbm/v377/pt_verified.py
+          export PYTHONPATH="$PWD/tools/pbm/v373:$PWD/tools/pbm/v375:$PYTHONPATH"
+          python tools/pbm/v377/shift.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: conta-astra-V377-clock
+          path: report.json
+          retention-days: 3
