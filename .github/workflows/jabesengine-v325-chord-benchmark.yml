@@ -1,4 +1,4 @@
-name: V325 qualify independent local chord analyzers
+name: V326 isolate chordotomy runtime and qualify local chord analyzers
 on:
   push:
     branches: [candidate/v325-chord-engine-benchmark]
@@ -37,8 +37,11 @@ jobs:
               files=list(Path('pinned').glob(name+'-*.whl'))
               assert len(files)==1 and hashlib.sha256(files[0].read_bytes()).hexdigest()==sha, name
           PY
-          python -m pip install pinned/*.whl
+          python -m pip install pinned/libsonare-*.whl
           python -m pip check
+          python -m venv .chordotomy-venv
+          .chordotomy-venv/bin/python -m pip install pinned/chordotomy-*.whl 'librosa==1.0.1'
+          .chordotomy-venv/bin/python -m pip check
       - name: Reuse exact historic MEC pair
         run: |
           python - <<'PY'
@@ -55,7 +58,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V325-chord-benchmark-evidence
+          name: V326-chord-benchmark-evidence
           path: evidence/v325/
           if-no-files-found: warn
           retention-days: 3
