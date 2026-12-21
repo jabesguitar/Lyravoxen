@@ -1,3 +1,6 @@
+# Entrada de retomada — atualização do auditor executável
+Antes de nova intervenção, consultar master privado, comentários e checkpoint vigente; último recibo auditado https://app.box.com/file/2667904791637 (verificar atualizações posteriores). Executar tools/pbm/retomada_guard.py --live e validar plano com --plan, preservando guard.py existente. Run 50717116936 comprovou leitura de logs e 13 controles do contrato. Recibos privados precisam ser efetivamente consultados, não só preenchidos. O guardião não se inicia sozinho por nova conversa e não é proteção global de branches. Incorporar como etapa anterior às intervenções candidatas e manter inventário atualizado por evidência. Não repetir E150 remoto nem tratar como regressão de campo; proteger player. Não misturar benchmarks OCR, cobertura de propostas, estruturas e certificação. Nenhuma agenda ou custo novo.
+
 # PBM — inicialização obrigatória
 Regra permanente para qualquer nova conversa LYRAVOXEN, Motor LYRAVOXEN ou Fast Sync, sem o operador precisar mencionar PBM.
 1. Consultar contexto interno e acervo privado autorizado; índice mestre, comentários, mapa vigente e checkpoints mais recentes. Não pressupor cobertura integral.
