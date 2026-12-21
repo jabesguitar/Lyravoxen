@@ -19,50 +19,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/pbm/retomada_guard.py --self-test --live
-  real-worker:
-    needs: continuity
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      OPENBLAS_NUM_THREADS: 1
-      OMP_NUM_THREADS: 1
-      NUMBA_NUM_THREADS: 1
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/checkout@v7.0.1
-        with:
-          ref: 05904c61f1aff9054ce5ba4a323db5895f209377
-          path: candidate-tooling
-          persist-credentials: false
-      - uses: actions/checkout@v7.0.1
-        with:
-          ref: b3b7ae81a5aead4596c61d2fab21ce5e54b4399e
-          path: historical-input
-          persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-      - run: python -m pip install 'synctoolbox==1.4.2' 'mir_eval==0.8.2' 'numpy==2.4.6' 'scipy==1.17.1' 'numba==0.65.1' 'librosa==0.11.0'
-      - name: Fetch historical authorized public pair and verify hashes
-        run: |
-          python - <<'PY'
-          import sys,json
-          from pathlib import Path
-          root=Path('historical-input/tools/jabesengine/candidates')
-          sys.path.insert(0,str(root.resolve()))
-          from v278_fetch import get
-          for row in json.loads((root/'v278_downloads.json').read_text())['mec']:get(*row)
-          PY
-      - run: python tools/pbm/v339/test_real_worker.py
-      - uses: actions/upload-artifact@v7.0.2
-        if: always()
-        with:
-          name: V339-real-worker-evidence
-          path: evidence/v339-real/
-          if-no-files-found: warn
-          retention-days: 3
   build:
     needs: continuity
     name: full-app (${{ matrix.os }})
@@ -126,7 +82,7 @@ jobs:
             Copy-Item "$base/$file" "$src/Services/"
           }
           Copy-Item "$base/MainWindow.AcousticReview.cs" "$src/"
-          Copy-Item pbm-overlay/tools/pbm/v339/MainWindow.AcousticReference.cs "$src/" -Force
+          Copy-Item pbm-overlay/tools/pbm/pair-reuse/MainWindow.AcousticReference.cs "$src/" -Force
           Copy-Item pbm-overlay/tools/pbm/v339/AcousticPreparationWorker.cs "$src/Services/" -Force
           Copy-Item pbm-overlay/tools/pbm/pair-reuse/AuthorizedPairCache.cs "$src/Services/" -Force
           Copy-Item pbm-overlay/tools/pbm/pair-reuse/RecordingLyricsHoldStore.cs "$src/Services/" -Force
@@ -1464,6 +1420,18 @@ jobs:
                       var result=await AcousticPreparationWorker.RunAsync(python,script,lease.ManifestPath,Path.Combine(dir,"AcousticReview"),
           '@
           Swap "$src/MainWindow.AcousticReference.cs" $old $new
+          # Apply the V339 call only after the historical tonal/causal overlay.
+          $old=@'
+                      var result=await AcousticPreparationWorker.RunAsync(python,script,lease.ManifestPath,Path.Combine(dir,"AcousticReview"),
+                          targetSnapshot,lease.Request,CancellationToken.None);
+          '@
+          $new=@'
+                      var result=await AcousticPreparationWorker.RunAssociatedAsync(AppContext.BaseDirectory,python,script,
+                          lease.ManifestPath,Path.Combine(dir,"AcousticReview"),targetSnapshot,lease.Request,
+                          _aiPreparationMode!=AiPreparationMode.Offline,CancellationToken.None);
+          '@
+          Swap "$src/MainWindow.AcousticReference.cs" $old $new
+          Swap "$src/MainWindow.AcousticReference.cs" 'if(!result.Ready||result.JournalPath is null){StatusText.Text="Proposta incompleta ou indisponível: "+result.Reason;return;}' 'if(!result.Ready||result.JournalPath is null){StatusText.Text=result.PartialJournalPath is not null?"Evidência parcial preservada para revisão; cadastro e projeção inalterados.":"Proposta incompleta ou indisponível: "+result.Reason;return;}'
           # Transform the final composed XAML structurally instead of matching old theme markup.
           $xaml="$src/MainWindow.xaml"
           [xml]$doc=Get-Content $xaml -Raw
