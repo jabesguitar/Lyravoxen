@@ -1,0 +1,46 @@
+name: V359 specialist ordering and ablation
+on:
+  push:
+    branches: [candidate/v359-specialist-ablation]
+    paths: ['tools/pbm/v359/test_specialist_policies.py','.github/workflows/jabesengine-v359-specialists.yml']
+permissions:
+  contents: read
+jobs:
+  ablation:
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [0,1,2,3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      NUMBA_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 05904c61f1aff9054ce5ba4a323db5895f209377
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-python@v6.2.0
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --disable-pip-version-check --only-binary=:all: synctoolbox==1.4.2 mir_eval==0.8.2 numpy==2.4.6 scipy==1.17.1 numba==0.65.1 librosa==0.11.0
+      - name: Compare actual specialist subsets and orderings
+        run: |
+          export PYTHONPATH="$PWD/tools/pbm/v348:$PWD/tools/pbm/v338:$PWD/tools/pbm/v355:$PWD/tools/pbm/v356:$PWD/tools/pbm/v357:$PWD/candidate-tooling/tools/jabesengine/candidates"
+          python tools/pbm/v359/test_specialist_policies.py --shard ${{ matrix.shard }} --output report.json
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V359-specialist-${{ matrix.shard }}
+          path: report.json
+          if-no-files-found: warn
+          retention-days: 3
