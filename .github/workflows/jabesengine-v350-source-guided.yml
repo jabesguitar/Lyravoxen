@@ -1,0 +1,33 @@
+name: V350 source-guided musical recovery
+on:
+  push:
+    branches: [candidate/v345-text-first-resolution]
+    paths: ['.github/workflows/jabesengine-v350-source-guided.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 05904c61f1aff9054ce5ba4a323db5895f209377
+          path: candidate-tooling
+          persist-credentials: false
+      - name: Compare source-guided recovery against V348 discovery
+        env:
+          PYTHONPATH: tools/pbm/v350:tools/pbm/v346:tools/pbm/v345:candidate-tooling/tools/jabesengine/candidates
+          LYRAVOXEN_YOUTUBE_API_KEY: ${{ secrets.LYRAVOXEN_YOUTUBE_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python3 tools/pbm/v350/test_source_guided_text.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V350-SOURCE-GUIDED-EVIDENCE
+          path: evidence/v350.json
+          if-no-files-found: warn
+          retention-days: 7
