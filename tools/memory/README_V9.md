@@ -1,0 +1,8 @@
+# JABESMEMORY V9 — leitor paralelo e fila local
+V8 permanece intacta. Arquivos privados nunca devem ser adicionados ao Git. Manifesto V9 contém knowledge V8 integral e inventário, com digest externo independente e política versionada. O recibo devolve todos fatos críticos, famílias, hashes de documentos e contexto; busca lexical + PPR + RRF só ordena candidatos. Avaliações novas são eventos propostos, não substituem certificação. Reserva atômica evita replay/repetição literal por fingerprint tipado, não concede autoridade. Não é trava global GitHub, nem verificação de frescor remoto. Proteção de execução requer executor independente e assinatura/ACL reais. Fila local transacional idempotente recebe envelopes JSON (source, object_id, version, payload); payload nunca é executado. --watch é serviço local opcional, precisa host ligado e instalação própria; não coleta Box/GitHub por si só. Credenciais e adaptadores remotos, DLQ/retries, política de retenção, backup, restauração, integração SessionStart e embeddings reais ainda precisam qualificação. Encoder opcional carrega pesos locais revisados, cache por hash/modelo, não habilitado por padrão. 
+Comandos (Python 3.12, a partir da raiz):
+- python tools/memory/test_brain_v9.py
+- python tools/memory/brain_v9.py --db /private/v9.sqlite import /private/manifest.json --anchor DIGEST
+- python tools/memory/brain_v9.py --db /private/v9.sqlite boot --anchor DIGEST "retomar LYRAVOXEN"
+- python tools/memory/brain_v9.py --db /private/v9.sqlite collect /private/inbox --watch
+O digest deve vir de fonte confiável separada do banco, não ser recalculado de dado potencialmente adulterado para obter aprovação. Nenhuma alteração do LYRAVOXEN musical.

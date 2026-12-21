@@ -1,0 +1,23 @@
+name: JABESMEMORY V9 independent continuity contract
+on:
+  push:
+    branches: [continuity/jabesmemory-v9]
+    paths: ['tools/memory/**','.github/workflows/jabesmemory-v9.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6.2.0
+        with:
+          python-version: '3.12'
+      - run: python tools/memory/test_brain_v9.py
