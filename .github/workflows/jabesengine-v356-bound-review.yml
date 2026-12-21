@@ -1,0 +1,35 @@
+name: V356 bind local association to existing cooperative timing review
+on:
+  push:
+    branches: [candidate/v356-bound-cooperative-review]
+    paths: ['tools/pbm/v356/**','.github/workflows/jabesengine-v356-bound-review.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: '05904c61f1aff9054ce5ba4a323db5895f209377'
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-python@v6.2.0
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --disable-pip-version-check --only-binary=:all: synctoolbox==1.4.2 mir_eval==0.8.2 numpy==2.4.6 scipy==1.17.1 numba==0.65.1 librosa==0.11.0
+      - name: Reuse the exact historical worker and newer matcher
+        run: |
+          export PYTHONPATH="$PWD/tools/pbm/v348:$PWD/tools/pbm/v338:$PWD/tools/pbm/v355:$PWD/tools/pbm/v356:$PWD/candidate-tooling/tools/jabesengine/candidates"
+          python tools/pbm/v355/test_cooperative_association.py
+          python tools/pbm/v338/test_v338.py
+          python tools/pbm/v356/test_bound_review.py
