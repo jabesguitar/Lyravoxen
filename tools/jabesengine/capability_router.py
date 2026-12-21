@@ -479,6 +479,66 @@ def local_plan(text):
     return result
 
 
+# Creative project routes: activate a task plan automatically, not a third-party
+# installer or paid inference. Keep music synthesis outside the live sync engine.
+CREATIVE_MODULES = {
+    "explainer-video": {
+        "source": "https://github.com/doorlessai/explainer-video",
+        "alternatives": ["https://motioncanvas.io/", "https://www.manim.community/"],
+        "workflow": ["storyboard", "original visual design", "local render", "check duration and captions"],
+        "runtime": "reviewed Node/Three.js/Canvas and FFmpeg",
+    },
+    "game-anything": {
+        "source": "https://github.com/HKUDS/Game-Anything",
+        "alternatives": ["https://phaser.io/", "https://godotengine.org/"],
+        "workflow": ["rules and controls", "playable prototype", "playtest", "verify restart and input"],
+        "runtime": "reviewed Node workspace or existing lightweight HTML/Canvas",
+    },
+    "ace-music": {
+        "source": "https://github.com/ACE-Music/ACE-Music-V1-Flash",
+        "alternatives": ["https://github.com/ACE-Music/ACE-Step-1.5"],
+        "workflow": ["original music brief", "score or plan", "local synthesis if qualified", "verify audio"],
+        "runtime": "qualified local ACE runtime; check RAM/VRAM and existing models",
+    },
+    "freefall": {
+        "source": "https://github.com/walidboulanouar/freefall",
+        "alternatives": ["existing FlaUI/Playwright", "https://github.com/pywinauto/pywinauto"],
+        "workflow": ["select authorized app", "prefer existing deterministic controls", "inspect result"],
+        "runtime": "Windows/Linux preview; no screen or voice sharing without explicit consent",
+    },
+}
+def creative_plan(text, project=""):
+    text=normalize(text); project=normalize(project)
+    action=r"\b(?:cri\w*|faz\w*|fac\w*|desenvolv\w*|ger\w*|mont\w*|produz\w*|produzir|anim\w*|constru\w*|automatiz\w*|control\w*|test\w*|use|usar)\b"
+    creating=bool(re.search(action,text))
+    sync_project="lyravoxen" in project
+    patterns={
+        "explainer-video": r"\b(?:video explicativo|videos explicativos|video animado|animacao explicativa|motion graphics|motion design|video educativo)\b",
+        "game-anything": r"\b(?:jogos?|games?|joguinho|gameplay|chutar bola)\b",
+        "ace-music": r"\b(?:musica original|compor musica|criar musica|gerar musica|trilha sonora|jingle|compor uma musica|crie uma musica|gere uma musica|criar uma musica)\b",
+        "freefall": r"\b(?:controlar (?:o |meu )?(?:computador|desktop|pc)|clicar na tela|controle por voz|automacao de desktop|automacao da interface)\b",
+    }
+    aliases={"explainer-video":r"\bexplainer[ -]video\b","game-anything":r"\bgame[ -]anything\b",
+             "ace-music":r"\bace[ -]music\b","freefall":r"\bfree[ -]?fall\b"}
+    plans=[]
+    for name,config in CREATIVE_MODULES.items():
+        if re.search(r"\b(?:nao (?:use|usar|ativar)|sem (?:usar|ativar))\s+(?:o |a )?"+aliases[name],text):
+            continue
+        explicit=bool(re.search(aliases[name],text))
+        inferred=creating and bool(re.search(patterns[name],text))
+        if not (explicit or inferred):
+            continue
+        # Project isolation: even an explicit creative request is a separate lab
+        # output, never an active LYRAVOXEN timeline or player modification.
+        if sync_project and not explicit and name!="freefall":
+            continue
+        plans.append(dict(id=name, **config, selected_automatically=True,
+                          state="requires_qualified_runtime", scope="isolated_project",
+                          execution_authorized=False, installed=False,
+                          automatic_install=False, paid_fallback=False,
+                          live_music_engine_modified=False))
+    return plans
+
 def route(request,project="",functional_accepted=False):
     s=normalize(request);p=normalize(project)
     # Explicit exclusions override lexical matches.
@@ -502,7 +562,7 @@ def route(request,project="",functional_accepted=False):
     selected=research_candidates(s,sync)
     if is_design and not blocked:
         selected += [x for x in research_candidates("ui-ux-pro-max") if x["id"] not in {y["id"] for y in selected}]
-    return {"catalog116":shortlist116(s,excluded or ("lyravoxen" in p and not functional_accepted)),"local_plan":local_plan(s),"research_candidates":selected,"capabilities":list(dict.fromkeys(capabilities)),"execution_policy":"local_or_verified_free_only","paid_fallback":False,"automatic_registration":False,"auto_schedule":False,"design_deferred":blocked,"execution_requires_runtime":True,"paid_services":False}
+    return {"creative_plan":creative_plan(s,p),"catalog116":shortlist116(s,excluded or ("lyravoxen" in p and not functional_accepted)),"local_plan":local_plan(s),"research_candidates":selected,"capabilities":list(dict.fromkeys(capabilities)),"execution_policy":"local_or_verified_free_only","paid_fallback":False,"automatic_registration":False,"auto_schedule":False,"design_deferred":blocked,"execution_requires_runtime":True,"paid_services":False}
 if __name__=="__main__":
     cases=[
       ("Crie um site para minha igreja","novo",False,True),
@@ -572,4 +632,29 @@ if __name__=="__main__":
     assert "ui-ux-pro-max" not in {x["id"] for x in route("redesenhe o layout","Lyravoxen")["research_candidates"]}
     assert all(not x["execution_authorized"] for x in route("Ui UX pro Max archify Diagram Design understard anything","Lyravoxen")["research_candidates"])
     print("JABESENGINE_INTENT_ROUTER 45/45 PASS; research only, no execution")
+    def creative_ids(prompt, project="novo"):
+        return {x["id"] for x in route(prompt,project)["creative_plan"]}
+    creative_cases=[
+        ("Crie um jogo de futebol para meu filho","novo",{"game-anything"}),
+        ("Faça um joguinho de matemática","novo",{"game-anything"}),
+        ("Crie um vídeo explicativo","novo",{"explainer-video"}),
+        ("Produza uma animação explicativa","novo",{"explainer-video"}),
+        ("Gere uma música original","novo",{"ace-music"}),
+        ("Crie um jogo com trilha sonora","novo",{"game-anything","ace-music"}),
+        ("Automatize o controle por voz","novo",{"freefall"}),
+        ("Use Freefall","novo",{"freefall"}),
+        ("Sincronizar letras de playback","Lyravoxen",set()),
+        ("Gerar música","Lyravoxen",set()),
+        ("Use ACE Music","Lyravoxen",{"ace-music"}),
+        ("Não usar Freefall","novo",set()),
+        ("Explainer Video Game-Anything ACE Music Freefall","novo",set(CREATIVE_MODULES)),
+        ("Olá","novo",set()),
+    ]
+    for prompt,project,expected in creative_cases:
+        assert creative_ids(prompt,project)==expected,(prompt,creative_ids(prompt,project))
+        assert all(not row["execution_authorized"] and not row["automatic_install"] and
+                   not row["paid_fallback"] and not row["live_music_engine_modified"]
+                   for row in route(prompt,project)["creative_plan"])
+    print("JABESENGINE_CREATIVE_ROUTER 14/14 PASS; automatic selection only")
+
 
