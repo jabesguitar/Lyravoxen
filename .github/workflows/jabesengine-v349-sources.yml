@@ -1,0 +1,31 @@
+name: V349 corroborate researched sources against target metadata
+on:
+  push:
+    branches: [candidate/v345-text-first-resolution]
+    paths: ['.github/workflows/jabesengine-v349-sources.yml']
+permissions:
+  contents: read
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 05904c61f1aff9054ce5ba4a323db5895f209377
+          path: candidate-tooling
+          persist-credentials: false
+      - name: Check source identity against current target metadata
+        env:
+          PYTHONPATH: tools/pbm/v349:candidate-tooling/tools/jabesengine/candidates
+        run: python3 tools/pbm/v349/test_source_references.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V349-SOURCE-RECEIPTS
+          path: evidence/v349.json
+          if-no-files-found: warn
+          retention-days: 7
