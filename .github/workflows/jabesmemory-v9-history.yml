@@ -1,0 +1,19 @@
+name: JABESMEMORY V9 historical index contract
+on:
+  push:
+    branches: [continuity/jabesmemory-v9-ingest]
+    paths: ['tools/memory/history_v9.py','tools/memory/test_history_v9.py','.github/workflows/jabesmemory-v9-history.yml']
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6.2.0
+        with:
+          python-version: '3.12'
+      - run: python tools/memory/test_history_v9.py
