@@ -1,0 +1,23 @@
+name: PBM executable continuity audit
+on:
+  push:
+    branches: [continuity/pbm-startup]
+    paths: ['tools/pbm/retomada_guard.py', '.github/workflows/pbm-continuity-preflight.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  continuity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate guard rejection paths
+        run: python3 tools/pbm/retomada_guard.py --self-test
+      - name: Recover historical results directly from successful CI logs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/pbm/retomada_guard.py --live
