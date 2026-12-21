@@ -4,6 +4,8 @@ from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 import numpy as np
 from scipy.stats import theilslopes
+from scipy.signal import resample_poly
+from fractions import Fraction
 from scipy.io import wavfile
 from shared_backing_matcher import prepare
 from v98_verified_backing import VerifiedBackingMatcher
@@ -81,7 +83,8 @@ def evaluate(matcher,x):
     good=[h for h in raw if residual(h,(slope,offset))<=.002]
     d["base"]=len(good)
     if len(good)<max(6,.9*len(raw)) or sum(h["referenceStart"]+3<=36 for h in good)<3:return d
-    if good[-1]["referenceStart"]-good[0]["referenceStart"]<dur*.5:return d
+    d["raw_points"]=[[round(h["referenceStart"],4),round(h["playbackStart"]-h["referenceStart"],5)] for h in raw]
+    d["target_dur"]=len(matcher.target)/4410
     # Predict disjoint held-out windows from the other anchors. Neither
     # discovery nor verification samples of the held-out hit enter the fit.
     errors=[]
@@ -91,7 +94,7 @@ def evaluate(matcher,x):
         if len(train)<4:continue
         model=fit(train)
         errors.extend(residual(h,model) for h in test)
-    d.update(identified=True,drift_ppm=slope*1e6,held_out=len(errors),
+    d.update(identified=False,drift_ppm=slope*1e6,held_out=len(errors),
         held_within_2ms=sum(e<=.002 for e in errors),
         p95_ms=float(np.percentile(errors,95)*1000) if errors else None)
     # Measure union of verified time, never count overlapping windows twice.
@@ -108,6 +111,21 @@ def evaluate(matcher,x):
         h=matcher.match(x,s)
         if h and residual(h,(slope,offset))<=.002:extra.append(h)
     d.update(base_covered=coverage(good),augmented_covered=coverage(good+extra),extra=len(extra))
+    # Correct measured clock skew, then re-run the same global verifier on
+    # non-overlapping six-second windows. Do not extrapolate any cue.
+    if abs(slope)>.0005:return d
+    q=Fraction(1+slope).limit_denominator(20000)
+    z=resample_poly(x,q.numerator,q.denominator)
+    recovered=[]
+    for s in range(0,int(len(z)/4410)-5,6):
+        h=matcher.match(z,s)
+        if h is None:continue
+        recovered.append([s,round(h["playbackStart"]-s,5)])
+    d["adjusted"]=recovered
+    indices=[s for s,delta in recovered if abs(delta-offset)<=.002]
+    d["stable"]=len(indices)
+    d["identified"]=bool(len(indices)>=6 and indices[-1]-indices[0]>=dur*.5 and len(indices)>=.9*len(recovered))
+    d["adjusted_covered"]=6*len(indices)
     return d
 
 if __name__=="__main__":
