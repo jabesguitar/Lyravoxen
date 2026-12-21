@@ -1,4 +1,4 @@
-name: V321 invalidate old reference authorization after release
+name: V322 qualify exact reference authorization overlay
 on:
   push:
     branches: [candidate/v321-reference-epoch]
@@ -86,7 +86,9 @@ jobs:
           $c=$c.Replace($anchor,$anchor+'<MenuItem Header="Preparar / revisar tempos acústicos" Click="PrepareAcousticReview_Click"/><MenuItem Header="Preparar por referência vocal" Click="PrepareAcousticReference_Click"/>')
           [IO.File]::WriteAllText((Join-Path $PWD $xaml),$c)
           $changed=@(git diff --name-only)
-          if($changed.Count -ne 3 -or $changed -notcontains $xaml -or $changed -notcontains $main -or $changed -notcontains "$src/ProjectionWindow.xaml.cs"){throw 'Unexpected tracked product change'}
+          $expected=@($xaml,$main,"$src/ProjectionWindow.xaml.cs","$src/Services/RecordingLyricsHoldStore.cs")
+          if(@(Compare-Object ($expected | Sort-Object) ($changed | Sort-Object) -CaseSensitive).Count -ne 0){throw "Unexpected tracked product change: $($changed -join ',')"}
+          if((Get-FileHash "$src/Services/RecordingLyricsHoldStore.cs").Hash -ne (Get-FileHash "pbm-overlay/tools/pbm/pair-reuse/RecordingLyricsHoldStore.cs").Hash){throw 'V322 reference store overlay digest mismatch'}
 
           # Only the diagnostic candidate accepts an explicit loopback Worker.
           $settings="$src/Services/WhatsAppSettings.cs"
@@ -2752,11 +2754,11 @@ jobs:
           FFmpeg, ffprobe, Tesseract com idioma por sao pre-requisitos externos da supervisao visual.
           O pacote nao autoriza projeção de tempos candidatos nao verificados.
           '@ | Set-Content artifacts/field-distribution/LEIA-ANTES-DE-TESTAR.txt -Encoding utf8
-          Write-Host ("V321_CLEAN_DLL "+$h)
+          Write-Host ("V322_CLEAN_DLL "+$h)
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V321-SUPERVISAO-E-RESULTADOS
+          name: V322-SUPERVISAO-E-RESULTADOS
           path: |
             evidence/V180-panel.png
             evidence/V180-actions.png
@@ -2768,7 +2770,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V321-DIAGNOSTICO-NAO-PRODUCAO
+          name: V322-DIAGNOSTICO-NAO-PRODUCAO
           path: artifacts/field-distribution/
           retention-days: 1
           if-no-files-found: error
