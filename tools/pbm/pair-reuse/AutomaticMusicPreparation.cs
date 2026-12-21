@@ -11,12 +11,20 @@ internal static class AutomaticMusicPreparation
 {
     internal sealed record Result(string Recording,string State,LyricsPreview? Text,string? Revision,
         AcousticEditorStage.Request? Request,string? JournalPath,double Seconds)
-    { internal string? PartialJournalPath { get; init; } }
+    {
+        internal string? PartialJournalPath { get; init; }
+        internal string? ReferenceEpoch { get; init; }
+        internal string? TargetEpoch { get; init; }
+    }
+    private static bool CurrentEpochs(Result r,AcousticEditorStage.Request req)=>
+        r.ReferenceEpoch is {} re&&r.TargetEpoch is {} te&&
+        RecordingLyricsHoldStore.Shared.ReviewEpoch(req.Binding.ReferenceId)==re&&
+        RecordingLyricsHoldStore.Shared.ReviewEpoch(req.Binding.TargetId)==te;
     internal static bool CanOpen(Result? result,LibraryVideo? video,int size,double duration)
     {
         return result is not null&&video is not null&&!video.IsOffline&&result.Recording==video.VideoId&&
             !RecordingLyricsHoldStore.Shared.IsHeld(video.VideoId)&&result.State=="timing_review_ready"&&
-            result.Request is {} req&&!RecordingLyricsHoldStore.Shared.IsHeld(req.Binding.ReferenceId)&&req.LinesPerSlide==size&&req.Binding.TargetId==video.VideoId&&
+            result.Request is {} req&&CurrentEpochs(result,req)&&req.LinesPerSlide==size&&req.Binding.TargetId==video.VideoId&&
             result.Revision==req.Revision&&AcousticEditorStage.Revision(video)==req.Revision&&
             double.IsFinite(duration)&&duration>0&&Math.Abs(duration-req.Binding.Duration)<=.5&&
             result.JournalPath is {} path&&Path.IsPathFullyQualified(path)&&File.Exists(path);
@@ -26,7 +34,7 @@ internal static class AutomaticMusicPreparation
     {
         return result is not null&&video is not null&&!video.IsOffline&&result.Recording==video.VideoId&&
             !RecordingLyricsHoldStore.Shared.IsHeld(video.VideoId)&&result.State=="timing_partial_review_available"&&
-            result.JournalPath is null&&result.Request is {} req&&!RecordingLyricsHoldStore.Shared.IsHeld(req.Binding.ReferenceId)&&req.LinesPerSlide==size&&req.Binding.TargetId==video.VideoId&&
+            result.JournalPath is null&&result.Request is {} req&&CurrentEpochs(result,req)&&req.LinesPerSlide==size&&req.Binding.TargetId==video.VideoId&&
             result.Revision==req.Revision&&AcousticEditorStage.Revision(video)==req.Revision&&
             double.IsFinite(duration)&&duration>0&&Math.Abs(duration-req.Binding.Duration)<=.5&&
             result.PartialJournalPath is {} path&&Path.IsPathFullyQualified(path)&&File.Exists(path);
@@ -35,7 +43,7 @@ internal static class AutomaticMusicPreparation
     {
         if(!CanInspectPartial(result,video,size,duration))return null;
         var evidence=AcousticReviewJournal.OpenPartial(result!.PartialJournalPath!,video!,result.Request!);
-        return evidence.Accepted&&!RecordingLyricsHoldStore.Shared.IsHeld(result.Request!.Binding.ReferenceId)&&!RecordingLyricsHoldStore.Shared.IsHeld(video!.VideoId)?evidence:null;
+        return evidence.Accepted&&CurrentEpochs(result,result.Request!)?evidence:null;
     }
     internal static string ManifestPath(string root,string id)=>Path.Combine(root,"AcousticInputs",
         Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(id))).ToLowerInvariant(),"manifest.json");
@@ -56,9 +64,9 @@ internal static class AutomaticMusicPreparation
         LibraryVideo? snapshot,int size,bool needText,CancellationToken ct)
     {
         var watch=System.Diagnostics.Stopwatch.StartNew();
-        LyricsPreview? text=null;string? revision=null;
+        LyricsPreview? text=null;string? revision=null;string? referenceEpoch=null;string? targetEpoch=null;
         Result Done(string state,AcousticEditorStage.Request? request=null,string? journal=null)=>
-            new(id,state,text,revision,request,journal,watch.Elapsed.TotalSeconds);
+            new(id,state,text,revision,request,journal,watch.Elapsed.TotalSeconds) {ReferenceEpoch=referenceEpoch,TargetEpoch=targetEpoch};
         if(!discovered.Ready||discovered.VideoId!=id||!GospelDiscoveryProcess.ValidId(id)||RecordingLyricsHoldStore.Shared.IsHeld(id))return Done("unavailable");
         try{
             if(needText){
@@ -93,17 +101,27 @@ internal static class AutomaticMusicPreparation
                 !double.IsFinite(duration)||duration<8||duration>330||!discovered.TargetDuration.HasValue||Math.Abs(duration-discovered.TargetDuration.Value)>1)
                 return Done("recording_or_duration_mismatch");
             if(RecordingLyricsHoldStore.Shared.IsHeld(S(a,"video_id")))return Done("reference_held");
+            referenceEpoch=RecordingLyricsHoldStore.Shared.ReviewEpoch(S(a,"video_id"));
+            targetEpoch=RecordingLyricsHoldStore.Shared.ReviewEpoch(id);
+            string? Epoch(string key)=>m.TryGetProperty(key,out var e)?e.GetString():"never-held";
+            if(referenceEpoch is null||targetEpoch is null||
+                Epoch("reference_review_epoch")!=referenceEpoch||Epoch("target_review_epoch")!=targetEpoch)
+                return Done("association_reauthorization_required");
             var request=new AcousticEditorStage.Request(revision,size,new(S(p,"pair_id"),S(a,"video_id"),id,S(b,"sha256"),S(a,"annotations_sha256"),duration));
             var worker=Path.Combine(app,"ai","acoustic-shadow");
             var result=await AcousticPreparationWorker.RunAsync(Path.Combine(worker,"runtime","python.exe"),
                 Path.Combine(worker,"v264_cooperative_review.py"),manifest,Path.Combine(root,"AcousticReview"),snapshot,request,ct);
             if(RecordingLyricsHoldStore.Shared.IsHeld(id)||ct.IsCancellationRequested)return Done("cancelled");
             if(RecordingLyricsHoldStore.Shared.IsHeld(request.Binding.ReferenceId))return Done("reference_held");
+            if(RecordingLyricsHoldStore.Shared.ReviewEpoch(request.Binding.ReferenceId)!=referenceEpoch||
+                RecordingLyricsHoldStore.Shared.ReviewEpoch(id)!=targetEpoch)return Done("association_reauthorization_required");
             if(result.Ready&&result.JournalPath is not null)return Done("timing_review_ready",request,result.JournalPath);
             if(!result.Ready&&result.Reason=="partial_review_preserved"&&result.JournalPath is null&&result.PartialJournalPath is {} partial){
                 var evidence=AcousticReviewJournal.OpenPartial(partial,snapshot,request);
                 if(RecordingLyricsHoldStore.Shared.IsHeld(id)||ct.IsCancellationRequested)return Done("cancelled");
             if(RecordingLyricsHoldStore.Shared.IsHeld(request.Binding.ReferenceId))return Done("reference_held");
+            if(RecordingLyricsHoldStore.Shared.ReviewEpoch(request.Binding.ReferenceId)!=referenceEpoch||
+                RecordingLyricsHoldStore.Shared.ReviewEpoch(id)!=targetEpoch)return Done("association_reauthorization_required");
                 if(evidence.Accepted)return Done("timing_partial_review_available",request) with {PartialJournalPath=partial};
                 return Done("timing_unresolved:partial_evidence_invalid");
             }
