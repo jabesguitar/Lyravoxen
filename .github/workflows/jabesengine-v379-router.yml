@@ -1,0 +1,22 @@
+name: V379 review router contract
+on:
+  push:
+    branches: [candidate/v379-review-router]
+    paths: ['tools/pbm/v379/**','.github/workflows/jabesengine-v379-router.yml']
+permissions:
+  contents: read
+jobs:
+  contract:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6.2.0
+        with:
+          python-version: '3.12'
+      - run: python tools/pbm/v379/test_router.py
