@@ -73,7 +73,7 @@ def native(y,path):
     return dict(segments=out,key=k.name,beats=np.asarray(beats).tolist(),downbeats=np.asarray(down).tolist(),unknown_qualities=sorted(unknown),seconds=time.perf_counter()-t)
 def dsp(y,path):
     t=time.perf_counter();out=W/(path.stem+".chords.json")
-    p=subprocess.run(["chordotomy","analyze",str(path),"-o",str(out),"--engine","dsp"],capture_output=True,text=True,timeout=90)
+    p=subprocess.run([str(Path(".chordotomy-venv/bin/chordotomy").resolve()),"analyze",str(path),"-o",str(out),"--engine","dsp"],capture_output=True,text=True,timeout=90)
     if p.returncode!=0:raise RuntimeError(p.stderr[-1200:])
     d=json.loads(out.read_text())
     seg=[(float(c["start_time"]),float(c["end_time"]),c["chord"]) for c in d["segments"]]
