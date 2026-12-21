@@ -1,0 +1,91 @@
+name: V357 full-chain factorial qualification and packaged Windows review
+on:
+  push:
+    branches: [candidate/v357-cooperative-matrix]
+    paths: ['tools/pbm/v357/**','.github/workflows/jabesengine-v357-matrix.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  matrix:
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [0,1,2,3,4,5,6,7]
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      NUMBA_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 05904c61f1aff9054ce5ba4a323db5895f209377
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-python@v6.2.0
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --disable-pip-version-check --only-binary=:all: synctoolbox==1.4.2 mir_eval==0.8.2 numpy==2.4.6 scipy==1.17.1 numba==0.65.1 librosa==0.11.0
+      - name: Execute V356 actual chain with independent generated expected timings
+        run: |
+          export PYTHONPATH="$PWD/tools/pbm/v348:$PWD/tools/pbm/v338:$PWD/tools/pbm/v355:$PWD/tools/pbm/v356:$PWD/candidate-tooling/tools/jabesengine/candidates"
+          python tools/pbm/v357/test_matrix.py --shard ${{ matrix.shard }} --shards 8 --output report.json
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V357-shard-${{ matrix.shard }}
+          path: report.json
+          if-no-files-found: warn
+          retention-days: 3
+  packaged-windows:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      NUMBA_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50827960321
+          name: V354-DIAGNOSTICO-NAO-PRODUCAO
+          path: app
+      - name: Verify approved package then stage the new review-only worker
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $dll=(Get-FileHash app/Lyravoxen.dll).Hash
+          if($dll -ne 'D4BF170F361B5B06F458B132B0C304233561D41021ABD00A3FFE89C3277EE9B7'){throw 'V354 DLL mismatch'}
+          $w='app/ai/acoustic-shadow'
+          $before=@{}; Get-ChildItem $w -File -Recurse | ForEach-Object { $before[$_.FullName]=(Get-FileHash $_.FullName).Hash }
+          foreach($f in @('cooperative_association.py','tonal_prefix_rank.py','test_cooperative_association.py')){Copy-Item "tools/pbm/v355/$f" "$w/$f"}
+          foreach($f in @('bound_review.py','test_bound_review.py')){Copy-Item "tools/pbm/v356/$f" "$w/$f"}
+          Copy-Item tools/pbm/v357/test_matrix.py "$w/test_matrix.py"
+          & "$w/runtime/python.exe" -E -s -B "$w/test_cooperative_association.py"
+          if($LASTEXITCODE -ne 0){throw 'V355 packaged worker failure'}
+          & "$w/runtime/python.exe" -E -s -B "$w/test_bound_review.py"
+          if($LASTEXITCODE -ne 0){throw 'V356 packaged worker failure'}
+          & "$w/runtime/python.exe" -E -s -B "$w/test_matrix.py" --shard 0 --shards 24 --output windows-report.json
+          if($LASTEXITCODE -ne 0){throw 'V357 packaged worker failure'}
+          foreach($p in $before.Keys){if(!(Test-Path -LiteralPath $p) -or (Get-FileHash -LiteralPath $p).Hash -ne $before[$p]){throw "Inherited file changed: $p"}}
+          if((Get-FileHash app/Lyravoxen.dll).Hash -ne $dll){throw 'DLL modified'}
+          Write-Host ("V357_PACKAGED "+(@{inherited=$before.Count;changed=0;dll=$dll;nativeUiExecuted=$false;reviewWorkerExecuted=$true}|ConvertTo-Json -Compress))
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V357-Windows-review
+          path: windows-report.json
+          if-no-files-found: warn
+          retention-days: 3
