@@ -1,0 +1,43 @@
+name: Astra III licensed link replay and selective acoustic comparison
+on:
+  push:
+    branches: [candidate/v388-field-volume]
+    paths: ['.github/workflows/lyravoxen-select.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: tools/pbm/v348:tools/pbm/v390
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51044787612
+          name: blind-lines
+          path: sealed
+      - name: Reuse same English front end on the weak signal only
+        run: |
+          python -m pip install -q numpy==2.3.5 scipy==1.17.0 soundfile==0.13.1
+          python tools/pbm/v393/test_asym393.py
+          python -m pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python tools/pbm/v393/link_lab393.py sealed https://www.jamendo.com/track/1481500/feel-stripped https://www.jamendo.com/track/1559614/is-it-right https://www.jamendo.com/track/1556580/bad-side
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: review-only
+          path: sealed/*.proposal.json
+          retention-days: 3
+      - name: Score sealed measurements with human reference
+        run: |
+          python tools/pbm/v393/link_lab393.py sealed score
+          python tools/pbm/v393/evaluate393.py sealed
