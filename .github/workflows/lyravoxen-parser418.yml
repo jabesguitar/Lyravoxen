@@ -1,0 +1,58 @@
+name: V418 instrument discovery parser without logging any text
+on:
+  push:
+    branches: [candidate/v388-field-volume]
+    paths: ['.github/workflows/lyravoxen-parser418.yml']
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 05904c61f1aff9054ce5ba4a323db5895f209377
+          path: old
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 9326feefdf879a6d8e7fce41ebb1d1ed3b4efaa9
+          path: visual
+          persist-credentials: false
+      - run: |
+          set -e
+          dotnet new console -o reader
+          sed 's/return Fail(id,"invalid_response");}/Console.WriteLine("PARSE418 "+ex.GetType().Name+" "+ex.StackTrace);return Fail(id,"invalid_response");}/' tools/pbm/v346/GospelDiscoveryProcess.cs >reader/Discovery.cs
+          cat >reader/Program.cs <<'CS'
+          using Lyravoxen.Services;
+          var r=GospelDiscoveryProcess.Read(File.ReadAllText(args[0]),args[1]);
+          Console.WriteLine($"RESULT418 {args[1]} {r.Reason} texts={r.Candidates.Count(x=>x.HasPlain)}");
+          if(!r.Ready)Environment.Exit(1);
+          namespace Lyravoxen.Services {
+            // Neither test ID has a preassigned hint.
+            static class KnownReferenceRecovery {
+              public static object? For(string id)=>null;
+              public static bool Matches(object hint,string title,string artist)=>throw new Exception();
+            }
+            static class LyricsPreviewService {public static string Normalize(string t)=>t.ToLowerInvariant();}
+          }
+          CS
+          dotnet build reader
+          for id in Ef401t63KpU 9v38mP5qBoQ; do
+            python3 tools/pbm/v351/v247_unified_discovery.py --db test.sqlite --video "$id" >reply.json
+            python3 - <<'PYTHON'
+          import json
+          d=json.load(open('reply.json'))
+          for k in ('lyrics_candidates','discography_candidates','discography_pairs','vocal_ref_candidates'):
+              print('SCHEMA418',k,len(d[k]),{field:sorted(set(type(r.get(field)).__name__ for r in d[k])) for field in set().union(*(r.keys() for r in d[k]))})
+              for row in d[k]:
+                  print('ID418',{key:v for key,v in row.items() if type(v)==int and abs(v)>2147483647})
+          PYTHON
+            dotnet run --no-build --project reader -- reply.json "$id"
+          done
+        env:
+          PYTHONPATH: tools/pbm/v351:tools/pbm/v346:tools/pbm/v345:old/tools/jabesengine/candidates:visual/tools/jabesengine/candidates
