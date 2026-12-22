@@ -1,0 +1,29 @@
+name: V434 isolated acoustic inference without evaluation times
+on:
+  push:
+    branches: [candidate/v388-field-volume]
+    paths: ['.github/workflows/pbm434-focal.yml']
+permissions:
+  contents: read
+jobs:
+  focal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install -q torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q numpy==1.26.4 transformers==4.57.6 imageio-ffmpeg==0.6.0
+          python -u tools/pbm/v434/blind.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: posterior434
+          path: sealed/
+          if-no-files-found: error
+          retention-days: 2

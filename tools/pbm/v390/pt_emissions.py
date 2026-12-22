@@ -9,13 +9,16 @@ WEIGHTS='c244caf8395a0c333bdc877e7b62ce5efea12ad8cfec0851c0fe6efb844b834e'
 def emissions(wav,folder,output,*,cache=None,int8=False):
     with open(folder/'pytorch_model.bin','rb') as f:
         if hashlib.file_digest(f,'sha256').hexdigest()!=WEIGHTS:raise ValueError('model SHA')
+    return infer434(wav,folder,output,WEIGHTS,cache=cache,int8=int8)
+
+def infer434(wav,folder,output,weights,*,cache=None,int8=False,model=None):
     # The cache belongs to the current process and is replaced after each successful pass.
     # Include all model inputs and the two context shoulders, never just the centre.
     cfg=(folder/'config.json').read_bytes()
     vocab=(folder/'vocab.json').read_bytes()
-    tag=(WEIGHTS,hashlib.sha256(cfg).digest(),hashlib.sha256(vocab).digest(),int8)
+    tag=(weights,hashlib.sha256(cfg).digest(),hashlib.sha256(vocab).digest(),int8)
     blank=json.loads(cfg).get('pad_token_id',0)
-    model=None
+    import torch
     fresh={}
     misses=0
     with wave.open(str(wav)) as f:
@@ -52,7 +55,7 @@ def emissions(wav,folder,output,*,cache=None,int8=False):
     assert len(p)==1+(len(samples)-400)//stride and np.isfinite(p).all()
     vocab=json.loads(vocab)
     np.savez_compressed(output,logp=p,vocab=json.dumps(vocab),blank=blank,
-         wav=hashlib.sha256(wav.read_bytes()).hexdigest(),model=WEIGHTS,seconds=len(samples)/16000)
+         wav=hashlib.sha256(wav.read_bytes()).hexdigest(),model=weights,seconds=len(samples)/16000)
     if cache is not None:
         cache.clear()
         cache.update(fresh)
