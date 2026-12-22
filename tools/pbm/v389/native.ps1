@@ -138,7 +138,16 @@ if($openMp.system32){
         $openMp.sha256=(Get-FileHash -LiteralPath $openMpPath -Algorithm SHA256).Hash
     } catch { $openMp.metadataError=$true }
 }
+# On Windows PowerShell 5 the intrinsics API may be absent. Null is not "unsupported".
+$cpu=[ordered]@{avx=$null;avx2=$null;fma=$null;probe='not-available'}
+try {
+    $cpu.avx=[System.Runtime.Intrinsics.X86.Avx]::IsSupported
+    $cpu.avx2=[System.Runtime.Intrinsics.X86.Avx2]::IsSupported
+    $cpu.fma=[System.Runtime.Intrinsics.X86.Fma]::IsSupported
+    $cpu.probe='dotnet-host'
+} catch { }
 $receipt=[ordered]@{
+    cpu=$cpu
     openMp=$openMp
     logicalProcessors=[Environment]::ProcessorCount
     os=[Environment]::OSVersion.Version.ToString()

@@ -1,4 +1,4 @@
-name: V393 candidate exact word evidence and independent review
+name: V393B fingerprint-bound local analysis and CPU evidence
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -138,19 +138,32 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - name: Generate blind acoustic emissions on CPU using the existing Portuguese specialist
+      - name: Reuse exact immutable V391 emissions when available
+        uses: actions/download-artifact@v8.0.2
+        continue-on-error: true
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51034547243
+          name: blind-ctc390
+          path: prior
+      - name: Check acoustic cache and rerun line alignment
         run: |
           set -euo pipefail
-          mkdir pt
-          for file in config.json vocab.json pytorch_model.bin; do
-            curl -fsSL --retry 1 --max-time 180 "https://huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-portuguese/resolve/main/$file" -o "pt/$file"
-          done
-          echo "c244caf8395a0c333bdc877e7b62ce5efea12ad8cfec0851c0fe6efb844b834e  pt/pytorch_model.bin" | sha256sum -c -
-          python -m pip install -q torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install -q numpy==1.26.4 transformers==4.57.6
+          if test -f prior/emissions.npz && echo "f0fd16f9ef53cd85fbb733c65a68762fc06bd4e5e9a33c6ce1f54dd64f967884  prior/emissions.npz" | sha256sum -c - && echo "be52cf87bb71883e9c24312ad43cd197c8ba7aafe43cf65b6f276d9115d2c07b  fixture/choir.wav" | sha256sum -c -; then
+            cp prior/emissions.npz emissions.npz
+            python -m pip install -q numpy==1.26.4
+          else
+            mkdir pt
+            for file in config.json vocab.json pytorch_model.bin; do
+              curl -fsSL --retry 1 --max-time 180 "https://huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-portuguese/resolve/main/$file" -o "pt/$file"
+            done
+            echo "c244caf8395a0c333bdc877e7b62ce5efea12ad8cfec0851c0fe6efb844b834e  pt/pytorch_model.bin" | sha256sum -c -
+            python -m pip install -q torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+            python -m pip install -q numpy==1.26.4 transformers==4.57.6
+            python tools/pbm/v390/pt_emissions.py fixture/choir.wav pt emissions.npz
+          fi
           python tools/pbm/v390/test_consensus.py
           python tools/pbm/v390/test_ctc.py
-          python tools/pbm/v390/pt_emissions.py fixture/choir.wav pt emissions.npz
           python tools/pbm/v390/ctc390.py --score
       - uses: actions/upload-artifact@v7.0.2
         if: always()
@@ -3195,14 +3208,14 @@ jobs:
                           var rev393=(string)FieldCall(assembly.GetType("Lyravoxen.Services.SyncProfileStore",true)!,"ComputeLyricsRevision",string.Join("\n",linkText393))!;
                           var id393="TGT00000001";
                           var file393=Path.Combine(linkRoot393,"source.sync.json");
-                          string Profile393(string video,double duration,string revision,bool acoustic=true,string layer="lead")=>
+                          string Profile393(string video,double duration,string revision,bool acoustic=true,string layer="lead",string hash="",string engine="ctc")=>
                               JsonSerializer.Serialize(new{ProfileId=Guid.NewGuid().ToString("N"),SourceVideoId=video,
                                   CompositionKey="artista teste",SourceDurationSeconds=duration,LyricsRevision=revision,
-                                  Status=1,AlignmentModel=acoustic?"fixture-ctc":"",Words=token390.Select((text,i)=>new{
+                                  Status=1,ArrangementFingerprint=hash,EngineVersion=engine,AlignmentModel=acoustic?"fixture-ctc":"",Words=token390.Select((text,i)=>new{
                                       StartSeconds=3d+i*.5,EndSeconds=3.4+i*.5,Text=text,Layer=layer,AlignmentScore=.6}).ToArray()});
-                          object? Link393(){
+                          object? Link393(string hash=""){
                               var task=(Task)FieldCall(window235,"BuildLink393",linkRoot393,Path.GetFullPath("artifacts/field-distribution"),
-                                  id393,20d,"artista teste","rev393",linkText393,CancellationToken.None)!;
+                                  id393,20d,"artista teste","rev393",linkText393,hash,rev393,CancellationToken.None)!;
                               task.GetAwaiter().GetResult();
                               return task.GetType().GetProperty("Result")!.GetValue(task);
                           }
@@ -3228,6 +3241,15 @@ jobs:
                           Check("link393_word_times",(double)FieldProp(phrases393.GetValue(0)!,"start")==3 &&
                               (double)FieldProp(phrases393.GetValue(1)!,"start")==4.5);
                           Check("link393_no_media",!Directory.GetFiles(linkRoot393).Any(f=>!f.EndsWith(".json")));
+                          var fp393="sha256:v2:"+new string('a',64);
+                          var alt393="sha256:v2:"+new string('b',64);
+                          Check("link393_no_downgrade",Link393(fp393)==null);
+                          File.WriteAllText(file393,Profile393(id393,20,rev393,true,"lead",fp393,"whisperx-pt-forced-alignment-v1"));
+                          Check("link393_bound_fingerprint",Link393(fp393)!=null);
+                          Check("link393_foreign_hash",Link393(alt393)==null);
+                          Check("link393_missing_hash",Link393()==null);
+                          File.WriteAllText(file393,Profile393(id393,20,rev393,true,"lead","","whisper.net-1.8.1-token-timestamps"));
+                          Check("link393_mix_rejected",Link393()==null);
                           Console.WriteLine("LINK393 synthetic profile, unvalidated acoustic words -> 2 lines -> reopen, no PCM, model or authority");
                           var lead342=(double)window235.GetField("ProjectionLeadSeconds",BindingFlags.Static|BindingFlags.NonPublic)!.GetRawConstantValue()!;
                           Check("v342_lead_constant",lead342==1d);

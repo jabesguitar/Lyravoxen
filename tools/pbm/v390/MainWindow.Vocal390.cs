@@ -58,6 +58,7 @@ public partial class MainWindow
         if(!Convert.ToHexString(await SHA256.HashDataAsync(check,stop)).Equals(
             WhisperModelManager.ExpectedSha256,StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Hash do modelo Whisper divergente.");
+        AppLog.Info($"Whisper CPU avx={System.Runtime.Intrinsics.X86.Avx.IsSupported} avx2={System.Runtime.Intrinsics.X86.Avx2.IsSupported} fma={System.Runtime.Intrinsics.X86.Fma.IsSupported} logical={Environment.ProcessorCount} vcompSystem={File.Exists(Path.Combine(Environment.SystemDirectory,"vcomp140.dll"))}");
         using var factory=WhisperDiagnostics.CreateFactory(model);
         using var processor=factory.CreateBuilder().WithLanguage("pt").WithTokenTimestamps().Build();
         using var audio=File.OpenRead(path);
@@ -146,15 +147,23 @@ public partial class MainWindow
 
     // Reuse a single exact, pre-existing acoustic word analysis, never a UI timestamp.
     // No PCM, model or approved line timeline is required on this route.
-    private static Word390[]? LinkWords393(SyncProfile[] all,string id,double duration,string composition,string revision)
+    private static Word390[]? LinkWords393(SyncProfile[] all,string id,double duration,string composition,string revision,string? expectedFingerprint)
     {
         if(!GospelDiscoveryProcess.ValidId(id) || !(duration>0 && duration<=600) ||
            string.IsNullOrWhiteSpace(composition) || string.IsNullOrWhiteSpace(revision))return null;
         var matches=all.Where(p=>p.SourceVideoId==id && p.CompositionKey==composition &&
-            p.LyricsRevision==revision && Math.Abs(p.SourceDurationSeconds-duration)<=.5 &&
-            string.IsNullOrWhiteSpace(p.ArrangementFingerprint)).Take(2).ToArray();
+            p.LyricsRevision==revision && Math.Abs(p.SourceDurationSeconds-duration)<=.5).Take(2).ToArray();
         if(matches.Length!=1)return null;
         var profile=matches[0];
+        // The original producer emits WhisperX local profiles with a SHA-256 v2 audio key.
+        // Never strip that key or silently downgrade to a video-only match.
+        if(!string.IsNullOrWhiteSpace(profile.ArrangementFingerprint)){
+            if(profile.EngineVersion!="whisperx-pt-forced-alignment-v1" ||
+                !System.Text.RegularExpressions.Regex.IsMatch(profile.ArrangementFingerprint,
+                    @"\Asha256:v2:[a-f0-9]{64}\z") ||
+                !string.Equals(profile.ArrangementFingerprint,expectedFingerprint,StringComparison.Ordinal))return null;
+        }else if(!string.IsNullOrWhiteSpace(expectedFingerprint))return null;
+        if((profile.EngineVersion??"").StartsWith("whisper.net-",StringComparison.OrdinalIgnoreCase))return null;
         if(profile.Status is not (SyncProfileStatus.Prepared or SyncProfileStatus.NeedsReview) ||
             profile.Words is not { Count: >= 6 and <= 5000 } || string.IsNullOrWhiteSpace(profile.AlignmentModel) ||
             profile.AppliedCorrections is not {Count:0})return null;
@@ -172,12 +181,12 @@ public partial class MainWindow
     }
 
     private static async Task<Proposal390?> BuildLink393(string directory,string app,string id,double duration,
-        string composition,string revision,string[] plain,CancellationToken stop)
+        string composition,string revision,string[] plain,string? expectedFingerprint,string lyricKey,CancellationToken stop)
     {
         if(plain.Length<2 || plain.Length>400)return null;
-        var lyricKey=SyncProfileStore.ComputeLyricsRevision(string.Join("\n",plain));
+        if(string.IsNullOrWhiteSpace(lyricKey))return null;
         var profiles=await SyncProfileStore.FindCandidatesAsync(directory,composition,stop);
-        var words=LinkWords393(profiles.ToArray(),id,duration,composition,lyricKey);
+        var words=LinkWords393(profiles.ToArray(),id,duration,composition,lyricKey,expectedFingerprint);
         if(words==null)return null;
         var request=new{video=id,reference=id,duration,targetDuration=duration,revision,plain,
             cards=Array.Empty<VisibleCard>(),words};
@@ -223,10 +232,14 @@ public partial class MainWindow
         var epoch=held.ReviewEpoch(id);
         string Composition()=>SyncProfileStore.BuildCompositionKey(MusicTrackBox.Text,MusicArtistBox.Text,v.Composer);
         var composition=Composition();
+        var fingerprint=v.AudioContentHash;
+        string Revision()=>SyncProfileStore.ComputeLyricsRevision(string.IsNullOrWhiteSpace(v.FullLyrics)
+            ?string.Join("\n",plain):v.FullLyrics);
+        var lyricKey=Revision();
         bool Current()=>!stop.IsCancellationRequested && session==_playerSessionId && SurfaceAvailable389(v) &&
             Binding389(v)==key && Math.Abs(duration-_playerDurationSeconds)<.1 &&
             !CurrentRecordingLyricsHeld && held.ReviewEpoch(id)==epoch && Composition()==composition &&
-            Untimed390(v).SequenceEqual(plain);
+            v.AudioContentHash==fingerprint && Revision()==lyricKey && Untimed390(v).SequenceEqual(plain);
         if(!Current() || plain.Length<2 || string.IsNullOrWhiteSpace(MusicTrackBox.Text) ||
            string.IsNullOrWhiteSpace(MusicArtistBox.Text)){
             if(review)StatusText.Text="Aguardando identificação e letra independente para a análise por link.";
@@ -236,7 +249,7 @@ public partial class MainWindow
         _working390=true;
         try{
             var result=await Task.Run(()=>BuildLink393(SyncProfileStore.DefaultDirectory,AppContext.BaseDirectory,
-                id,duration,composition,revision,plain,stop),stop);
+                id,duration,composition,revision,plain,fingerprint,lyricKey,stop),stop);
             if(!Current())return;
             if(result==null){
                 if(review)StatusText.Text="Sem análise vocal compatível com esta gravação e letra. A legenda não define entradas vocais.";
