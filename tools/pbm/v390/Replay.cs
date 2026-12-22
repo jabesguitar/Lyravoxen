@@ -15,8 +15,9 @@ class Replay
 {
     static void Check(bool ok,string label){if(!ok)throw new InvalidDataException(label);}
     [STAThread] static void Main(string[] args){
+        bool fresh=args.Length==2 && args[1]=="fresh";
         bool crowd=args.Length==2 && args[1]=="crowd";
-        bool extra=crowd || args.Length==2 && args[1]=="independent";
+        bool extra=fresh || crowd || args.Length==2 && args[1]=="independent";
         var wav=crowd?"fixture/song396.mp3":extra?"fixture/song393.mp3":"fixture/choir.wav";
         var plain=crowd?"fixture/plain396.json":extra?"fixture/plain393.json":"fixture/plain.json";
         var lines=JsonSerializer.Deserialize<string[]>(File.ReadAllText(plain));
@@ -37,7 +38,7 @@ class Replay
             input.GetProperty("lastVocalEnd").GetDouble();
         var cues=starts.Select((s,i)=>new LyricCue{
             Seconds=s,Text=lines[i],IsManual=!acoustic,NeedsReview=acoustic,SourceLineIndex=i}).ToList();
-        Check(cues.Count==(crowd?82:extra?42:52) && cues.Count==lines.Length,"structure");
+        Check(cues.Count==(fresh?lines.Length:crowd?82:extra?42:52) && cues.Count==lines.Length,"structure");
         Directory.CreateDirectory("evidence");
         var file=crowd?"fixture/crowd396-cues.json":extra?"fixture/independent-cues.json":acoustic?"evidence/ctc-review.json":"evidence/aural-manual.json";
         File.WriteAllText(file,JsonSerializer.Serialize(cues));
