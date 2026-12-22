@@ -146,7 +146,23 @@ try {
     $cpu.fma=[System.Runtime.Intrinsics.X86.Fma]::IsSupported
     $cpu.probe='dotnet-host'
 } catch { }
+$ompUsers=@(foreach($file in $files){
+    if(@($file.imports | Where-Object { $_.name -ieq 'vcomp140.dll' }).Count){$file.name}
+})
+$failed=@($results | Where-Object { -not $_.ready })
+$reason='probe-passed-no-inference'
+if($failed.Count){
+    $reason='unresolved-loader-or-host'
+    if(@($failed | Where-Object { $_.timeout }).Count){$reason='probe-timeout'}
+    elseif(@($failed | Where-Object { $_.exitHex -eq '0xC000001D' }).Count){$reason='illegal-instruction-investigate-cpu'}
+    elseif(@($failed | Where-Object { $_.trace -match 'Win32=193\b' }).Count){$reason='bad-image-check-architecture'}
+    elseif($ompUsers.Count -and !$openMp.system32 -and !$openMp.besideNoAvx -and
+        @($failed | Where-Object { $_.trace -match 'Win32=126\b' }).Count){$reason='missing-vcomp140-candidate'}
+}
+Write-Host "NATIVE394 $reason OpenMP=$ompUsers"
 $receipt=[ordered]@{
+    diagnostic=$reason
+    openMpImporters=$ompUsers
     cpu=$cpu
     openMp=$openMp
     logicalProcessors=[Environment]::ProcessorCount

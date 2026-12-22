@@ -93,9 +93,11 @@ edit('Services/WhisperDiagnostics.cs','throw new InvalidOperationException(Expla
                 !File.Exists(Path.Combine(AppContext.BaseDirectory,"runtimes","noavx","win-x64","vcomp140.dll"));
             throw new InvalidOperationException(Explain()+(missingOpenMp?
                 " VCOMP140.dll ausente nos diretórios de carga. Verifique o Microsoft Visual C++ v14 x64 em https://aka.ms/vc14/vc_redist.x64.exe e execute o diagnóstico após o reparo.":""), ex);''')
+edit('MainWindow.LiveVisual.cs','var key=Binding389(v);','var key=Binding389(v);\n            _ = PrepareReserve394(v,key);')
+edit('MainWindow.LiveVisual.cs','_frames389.Clear(); return;','CancelWarm394(); _frames389.Clear(); return;')
 entry='if(seconds==_position389 || _cards389.Count>=300 || _errors389>=3)return;'
-edit('MainWindow.LiveVisual.cs',entry,'''if(_cards389.Count==0 && !_working390 && (_attemptKey390!=key || _count390==0) && Untimed390(v).Length>=2)
-                _ = PrepareVocal390(v,Array.Empty<VisibleCard>(),false);
+edit('MainWindow.LiveVisual.cs',entry,'''if(!_working390 && Probe394(key) && Untimed390(v).Length>=2)
+                _ = PrepareVocal390(v,_cards389.ToArray(),false);
             '''+entry)
 
 # Bound initialization as well as the JS reads. A failed attempt must leave the local player running.

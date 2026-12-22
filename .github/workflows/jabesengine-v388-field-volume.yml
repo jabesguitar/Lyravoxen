@@ -1,4 +1,4 @@
-name: V393B fingerprint-bound local analysis and CPU evidence
+name: V394 event-driven profile recovery and bounded offline cache
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -3219,6 +3219,15 @@ jobs:
                               task.GetAwaiter().GetResult();
                               return task.GetType().GetProperty("Result")!.GetValue(task);
                           }
+                          Check("link394_events",((Task<bool>)FieldCall(window235,"CheckEvidence394",linkRoot393)!).GetAwaiter().GetResult());
+                          var cache394=Path.Combine(linkRoot393,"cache.bin");
+                          File.WriteAllBytes(cache394,new byte[524288]);
+                          int WarmProbe394(CancellationToken ct)=>((Task<int>)FieldCall(window235,"Warm394",cache394,ct)!).GetAwaiter().GetResult();
+                          Check("reserve394_budget",WarmProbe394(CancellationToken.None)==262144);
+                          bool stopped394=false;
+                          try{WarmProbe394(new CancellationToken(true));}catch(OperationCanceledException){stopped394=true;}
+                          Check("reserve394_cancel",stopped394);
+                          File.Delete(cache394);
                           Check("link393_absent",Link393()==null);
                           foreach(var pair393 in new[]{
                               ("id",Profile393("REF00000001",20,rev393)),

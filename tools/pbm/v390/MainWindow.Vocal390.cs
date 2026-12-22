@@ -13,6 +13,115 @@ public partial class MainWindow
     private sealed record Proposal390(string video,string reference,double duration,string revision,
         VisibleCard[] phrases,int lines,string kind,bool projection_authority,bool segmented=false);
     private sealed record Receipt390(string identity,Proposal390 proposal,string? textKey=null);
+    // One directory observer per live window. Callbacks only mark a generation.
+    private sealed class Evidence394 : IDisposable
+    {
+        private FileSystemWatcher? watcher;
+        private long generation, seen, changed, next;
+        private string identity="";
+        internal void Signal(long now) {
+            Interlocked.Exchange(ref changed,now);
+            Interlocked.Increment(ref generation);
+        }
+        internal void Watch(string directory) {
+            if(watcher!=null)return;
+            try {
+                Directory.CreateDirectory(directory);
+                watcher=new FileSystemWatcher(directory,"*.sync.json"){
+                    NotifyFilter=NotifyFilters.FileName|NotifyFilters.LastWrite|NotifyFilters.Size
+                };
+                void Mark(object sender,FileSystemEventArgs args)=>Signal(Environment.TickCount64);
+                watcher.Changed+=Mark; watcher.Created+=Mark; watcher.Deleted+=Mark;
+                watcher.Renamed+=Mark;
+                watcher.Error+=(_,_)=>Signal(Environment.TickCount64);
+                watcher.EnableRaisingEvents=true;
+            } catch(Exception ex) {
+                Dispose();
+                AppLog.Error("Observação de perfis indisponível",ex);
+            }
+        }
+        internal bool Dirty=>Interlocked.Read(ref generation)!=seen;
+        internal bool Take(string key,long now,bool manual) {
+            var current=Interlocked.Read(ref generation);
+            if(!manual && identity==key && (current==seen || now<next ||
+                now-Interlocked.Read(ref changed)<650))return false;
+            identity=key; seen=current; next=now+4000;
+            return true;
+        }
+        public void Dispose(){watcher?.Dispose();watcher=null;}
+    }
+    private readonly Evidence394 _profiles394=new();
+    private string _probeKey394="";
+    private long _probeAfter394;
+    private bool Probe394(string key) {
+        var now=Environment.TickCount64;
+        if(key==_probeKey394 && now<_probeAfter394)return false;
+        _probeKey394=key;
+        _probeAfter394=now+(_profiles394.Dirty?800:5000);
+        return true;
+    }
+    private static async Task<bool> CheckEvidence394(string dir) {
+        using var gate=new Evidence394();
+        gate.Watch(dir);
+        if(!gate.Take("a",0,false) || gate.Take("a",5000,false))return false;
+        var path=Path.Combine(dir,"arrival.sync.json");
+        File.WriteAllText(path+".tmp","{}");
+        File.Move(path+".tmp",path);
+        for(int i=0;i<100 && !gate.Dirty;i++)await Task.Delay(20).ConfigureAwait(false);
+        if(!gate.Dirty)return false;
+        File.Delete(path);
+        using var test=new Evidence394();
+        if(!test.Take("a",0,false))return false;
+        for(int i=0;i<1000;i++)test.Signal(3200+i);
+        return !test.Take("a",4500,false) && test.Take("a",5000,false) &&
+            !test.Take("a",10000,false) && test.Take("b",10001,false) && test.Take("b",10002,true);
+    }
+
+    // Read only the header and tail of a unique, unexpired same-ID local file.
+    // No decoder, playback, network request, open handle or projection survives this task.
+    private string _warmKey394="";
+    private CancellationTokenSource? _warmStop394;
+    private static async Task<int> Warm394(string path,CancellationToken stop) {
+        stop.ThrowIfCancellationRequested();
+        if(!Path.IsPathFullyQualified(path) || path.StartsWith(@"\\") ||
+            new DriveInfo(Path.GetPathRoot(path)!).DriveType!=DriveType.Fixed)return 0;
+        await using var file=new FileStream(path,FileMode.Open,FileAccess.Read,
+            FileShare.ReadWrite|FileShare.Delete,4096,FileOptions.Asynchronous|FileOptions.RandomAccess);
+        var buffer=new byte[131072];
+        int total=0;
+        foreach(long offset in new[]{0L,Math.Max(buffer.Length,file.Length-buffer.Length)}) {
+            if(offset>=file.Length)break;
+            total+=await RandomAccess.ReadAsync(file.SafeFileHandle,buffer,offset,stop).ConfigureAwait(false);
+        }
+        return total;
+    }
+    private void CancelWarm394(){
+        _warmStop394?.Cancel();
+        _warmKey394="";
+    }
+    private async Task PrepareReserve394(LibraryVideo video,string key) {
+        if(_warmKey394==key)return;
+        CancelWarm394();
+        _warmKey394=key;
+        using var cts=CancellationTokenSource.CreateLinkedTokenSource(_gospelStop.Token);
+        _warmStop394=cts;
+        try {
+            cts.CancelAfter(3500);
+            await Task.Delay(750,cts.Token);
+            if(!SurfaceAvailable389(video)||Binding389(video)!=key || _lastPlayerState!=1)return;
+            var copy=Offline390(video.VideoId);
+            if(copy==null || string.IsNullOrWhiteSpace(copy.LocalPath) ||
+               (!string.IsNullOrWhiteSpace(video.AudioContentHash) && video.AudioContentHash!=copy.AudioContentHash))return;
+            var path=copy.LocalPath;
+            var timer=Stopwatch.StartNew();
+            int bytes=await Task.Run(()=>Warm394(path,cts.Token),cts.Token);
+            if(!cts.IsCancellationRequested && SurfaceAvailable389(video) && Binding389(video)==key &&
+               ReferenceEquals(copy,Offline390(video.VideoId)) && path==copy.LocalPath)
+                AppLog.Info($"CACHE394 bytes={bytes} ms={timer.ElapsedMilliseconds} decoder=false");
+        } catch(OperationCanceledException){} catch(Exception ex){AppLog.Error("Pré-leitura local",ex);}
+        finally{if(ReferenceEquals(_warmStop394,cts))_warmStop394=null;}
+    }
+    private bool _watchBound394;
     private bool _working390;
     private string _speechKey390="";
     private Word390[] _words390=Array.Empty<Word390>();
@@ -226,7 +335,7 @@ public partial class MainWindow
     private async Task TryLink393(LibraryVideo v,string[] plain,string key,string session,
         double duration,string revision,bool review,CancellationToken stop)
     {
-        if(!review && _attemptKey390==key && _count390>0)return;
+
         var id=v.VideoId;
         var held=RecordingLyricsHoldStore.Shared;
         var epoch=held.ReviewEpoch(id);
@@ -245,12 +354,18 @@ public partial class MainWindow
             if(review)StatusText.Text="Aguardando identificação e letra independente para a análise por link.";
             return;
         }
-        _attemptKey390=key;_count390=1;
+        if(!_watchBound394) {
+            _watchBound394=true;
+            Closed+=(_,_)=>{_profiles394.Dispose();CancelWarm394();};
+        }
+        var identity394=JsonSerializer.Serialize(new{key,composition,fingerprint,lyricKey,epoch,seconds=Math.Round(duration,1)});
+        if(!_profiles394.Take(identity394,Environment.TickCount64,review))return;
+        _profiles394.Watch(SyncProfileStore.DefaultDirectory);
         _working390=true;
         try{
             var result=await Task.Run(()=>BuildLink393(SyncProfileStore.DefaultDirectory,AppContext.BaseDirectory,
                 id,duration,composition,revision,plain,fingerprint,lyricKey,stop),stop);
-            if(!Current())return;
+            if(!Current() || _profiles394.Dirty)return;
             if(result==null){
                 if(review)StatusText.Text="Sem análise vocal compatível com esta gravação e letra. A legenda não define entradas vocais.";
                 return;
