@@ -4,7 +4,7 @@ from pathlib import Path
 import unicodedata
 import numpy as np
 
-def align(logp,blank,vocab,lines,*,bounded=True):
+def align(logp,blank,vocab,lines,*,bounded=True,frame_cost=.08,edge_credit=1):
     if not 2<=len(lines)<=400 or not np.isfinite(logp).all():raise ValueError('input')
     seq=[]; offsets=[]
     for line in lines:
@@ -31,7 +31,7 @@ def align(logp,blank,vocab,lines,*,bounded=True):
     best=np.full(n,-np.inf,dtype=np.float32);best[0]=0
     # Free leading/trailing non-lyric frames and inter-line blanks.
     # Discourage stretching a syllable over an instrumental break.
-    penalty=np.full(n,.08 if bounded else 0,dtype=np.float32)
+    penalty=np.full(n,frame_cost if bounded else 0,dtype=np.float32)
     penalty[np.array(offsets)*2]=0
     penalty[-1]=0
     for t,x in enumerate(logp):
@@ -44,7 +44,7 @@ def align(logp,blank,vocab,lines,*,bounded=True):
         route[t,2:][jump]=2
         best=nxt+x[ids]-penalty
         if bounded:
-            bonus=x.max()-x[blank]
+            bonus=edge_credit*(x.max()-x[blank])
             best[0]+=bonus
             best[-1]+=bonus
     j=n-1 if best[-1]>=best[-2] else n-2
