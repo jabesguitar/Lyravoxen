@@ -1,0 +1,46 @@
+name: V422 blind PT-BR recognition, counterexamples and CTC review
+on:
+  push:
+    branches: [candidate/v388-field-volume]
+    paths: ['.github/workflows/lyravoxen-pt422.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  blind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51141469935
+          name: choir390
+          path: fixture
+      - run: |
+          python -m pip install -q imageio-ffmpeg
+          python tools/pbm/v390/blind422.py get
+      - run: |
+          python -m pip install -q numpy==1.26.4 scipy==1.13.1
+          python tools/pbm/v390/blind422.py identify
+      - run: |
+          mkdir pt
+          for file in config.json vocab.json pytorch_model.bin; do
+            curl -fsSL --retry 1 --max-time 180 "https://huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-portuguese/resolve/main/$file" -o "pt/$file"
+          done
+          echo "c244caf8395a0c333bdc877e7b62ce5efea12ad8cfec0851c0fe6efb844b834e  pt/pytorch_model.bin" | sha256sum -c -
+          python -m pip install -q torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q numpy==1.26.4 transformers==4.57.6
+          python tools/pbm/v390/pt_emissions.py anonymous.wav pt p.npz
+          python tools/pbm/v390/blind422.py score
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: review422
+          path: review422.json
+          retention-days: 3
