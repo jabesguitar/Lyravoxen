@@ -87,4 +87,4 @@ public partial class MainWindow
             WindowStartupLocation=System.Windows.WindowStartupLocation.CenterOwner,Title="Selecionar e copiar • Ctrl+C"}.ShowDialog();
     }
 }
-'''.replace('namespace Lyravoxen;', 'using Lyravoxen.Services;using Lyravoxen.Models;using Lyravoxen.Integration;\\nnamespace Lyravoxen;'),encoding='utf8')
+'''.replace('namespace Lyravoxen;', 'using Lyravoxen.Services;using Lyravoxen.Models;using Lyravoxen.Integration;\nnamespace Lyravoxen;'),encoding='utf8')

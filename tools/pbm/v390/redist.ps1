@@ -15,5 +15,6 @@ try {
         & "$PSScriptRoot/native.ps1"
         $check=Get-Content "$PSScriptRoot/native.json" -Raw | ConvertFrom-Json
         if(@($check.probes|Where-Object ready).Count -ne 2){throw 'NoAVX not ready'}
+        & "$PSScriptRoot/verify.ps1"
     }
 } finally { Remove-Item $folder.FullName -Force -Recurse }

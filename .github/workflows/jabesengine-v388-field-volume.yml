@@ -1,4 +1,4 @@
-name: V411 profile reuse, review gap repair and silent standby retry
+name: V412 field text recovery, screen drafts, NoAVX proof and compact controls
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -2186,6 +2186,8 @@ jobs:
           if($LASTEXITCODE -ne 0){throw 'V390 failed'}
           python pbm-overlay/tools/pbm/v390/clock390.py "$src"
           if($LASTEXITCODE -ne 0){throw 'V390 adaptive continuity overlay failed'}
+          python pbm-overlay/tools/pbm/v412/layout.py "$src"
+          if($LASTEXITCODE -ne 0){throw 'Compact layout overlay failed'}
           # The generated C# must compile; do not mistake a Python patch success for product validation.
           if(-not (Select-String -Path "$src/MainWindow.MediaFailover.cs" -Pattern "Failover decoder seek:" -Quiet)){throw "Decoder seek receipt missing"}
           python pbm-overlay/tools/pbm/v389/youtube389.py "$src" --test
@@ -2206,6 +2208,10 @@ jobs:
         with:
           name: blind-ctc390
           path: blind
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: media390
+          path: verification412
       - name: Reopen acoustic estimates in the isolated WPF review window
         shell: pwsh
         run: |
@@ -3046,13 +3052,13 @@ jobs:
 
                           Check("v346_selective_worker_packaged",File.Exists(Path.Combine(fieldApp,"ai","acoustic-shadow","v346_selective_text.py")));
                           Console.WriteLine("V346_VARIANTS "+JsonSerializer.Serialize(new{duplicates=Groups346(TextSet346(6)),conflict=Groups346(TextSet346(8,true)),projectionAuthority=false,synthetic=true}));
-                          foreach(var case346 in new[]{(Id:"PtJRxq4-0o0",Name:"Faraó ou Deus"),(Id:"q7aXxZZ-jQQ",Name:"Deixa"),(Id:"b2J_R3rIarY",Name:"Mar Bravio"),(Id:"NSeFBGOv_X8",Name:"Plena Paz"),(Id:"awD0R5YION8",Name:"Campeões da Luz"),(Id:"nSy4aH6PPG8",Name:"A Face Adorada de Jesus")}){
+                          foreach(var case346 in new[]{(Id:"M0phH2a8iFw",Name:"Chuva de Verão"),(Id:"4zIwbXuygkY",Name:"Face a Face"),(Id:"yJ_KVNusxzQ",Name:"Guarda o Que Tens"),(Id:"PtJRxq4-0o0",Name:"Faraó ou Deus"),(Id:"q7aXxZZ-jQQ",Name:"Deixa"),(Id:"b2J_R3rIarY",Name:"Mar Bravio"),(Id:"NSeFBGOv_X8",Name:"Plena Paz"),(Id:"awD0R5YION8",Name:"Campeões da Luz"),(Id:"nSy4aH6PPG8",Name:"A Face Adorada de Jesus")}){
                               var discovery346=Run240(case346.Id);
                               var work346=(Task)FieldCall(auto265,"RunAsync",fieldApp,db240,case346.Id,discovery346,null,1,true,CancellationToken.None)!;
                               work346.GetAwaiter().GetResult();
                               var rr346=FieldProp(work346,"Result");
                               var alternatives346=((System.Collections.IEnumerable)FieldProp(rr346,"TextAlternatives")).Cast<object>().Count();
-                              Console.WriteLine("V351_REAL_TEXT "+JsonSerializer.Serialize(new{id=case346.Id,title=case346.Name,discoveryReady=FieldProp(discovery346,"Ready"),requests=FieldProp(discovery346,"Requests"),state=FieldProp(rr346,"State"),alternatives=alternatives346,projectionAuthority=false}));
+                              Console.WriteLine("V351_REAL_TEXT "+JsonSerializer.Serialize(new{id=case346.Id,title=case346.Name,discoveryReady=FieldProp(discovery346,"Ready"),requests=FieldProp(discovery346,"Requests"),cache=FieldProp(discovery346,"CacheHit"),reason=FieldProp(discovery346,"Reason"),issues=FieldProp(discovery346,"Issues"),state=FieldProp(rr346,"State"),alternatives=alternatives346,projectionAuthority=false}));
                           }
                           // Use the already exercised V190 PCM fixture, not invented external audio.
                           var cache306=assembly.GetType("Lyravoxen.Services.AuthorizedPairCache",true)!;
@@ -3365,6 +3371,15 @@ jobs:
                       var sync=window.FindFirstDescendant(cf=>cf.ByAutomationId("EngineSyncTab"))??throw new Exception("Sync missing");
                       sync.AsTabItem().Select();Thread.Sleep(500);
                       using(var shot=FlaUI.Core.Capturing.Capture.Element(window))shot.ToFile("evidence/V180-panel.png");
+                      var lines412=window.FindFirstDescendant(cf=>cf.ByAutomationId("LineCountBox"));
+                      Check("v412_lines_visible",lines412!=null&&lines412.IsEnabled&&lines412.BoundingRectangle.Width>40);
+                      if(lines412!=null){
+                          var combo412=lines412.AsComboBox();
+                          var before412=combo412.SelectedItem?.Text;
+                          combo412.Select(before412=="3"?"4":"3");Thread.Sleep(250);
+                          Check("v412_lines_changed",combo412.SelectedItem?.Text!=before412);
+                          if(before412!=null)combo412.Select(before412);
+                      }
                       var action=window.FindFirstDescendant(cf=>cf.ByAutomationId("EngineActionsButton"));
                       var title=window.FindFirstDescendant(cf=>cf.ByAutomationId("EngineStatusPanel"));
                       var preview=window.FindFirstDescendant(cf=>cf.ByAutomationId("EngineProjectionPreview"));
@@ -3430,11 +3445,16 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
+          $field='artifacts/field-distribution'
+          dotnet publish pbm-overlay/tools/pbm/v390/speech.csproj -c Release -r win-x64 --self-contained true -o "$field/probe412"
+          if($LASTEXITCODE -ne 0){throw 'Probe publish failed'}
+          Copy-Item verification412/pt.wav "$field/probe412/"
+          Copy-Item pbm-overlay/tools/pbm/v412/verify.ps1 "$field/"
           Copy-Item candidate-identity.json artifacts/field-distribution/candidate-identity.json -Force
           $h=(Get-FileHash artifacts/field-distribution/Lyravoxen.dll).Hash
           if($h -ne (Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash){throw 'Distribution DLL mismatch'}
           @'
-          V411 - DIAGNOSTICO, NAO PARA PRODUCAO
+          V412 - DIAGNOSTICO, NAO PARA PRODUCAO
           Usar somente em VM Windows isolada ou conta Windows de teste separada.
           Nao substituir a instalacao atual nem usar perfil/cadastro de producao.
           Nao conectar o site real de Pedidos. Usar apenas fila local de teste.
@@ -3442,6 +3462,8 @@ jobs:
           Revise os cartoes em %LOCALAPPDATA%\Lyravoxen\VisualReview. Sao tempos de tela, sem prova vocal.
           O iniciador gera native.json para diagnostico de carregamento das DLLs NoAVX.
           Se VCOMP140 estiver ausente, redist.ps1 oferece reparo interativo oficial Microsoft x64.
+          Com modelo instalado, verify.ps1 testa inferencia real em fala sintetica e grava inference412.json.
+          Apos reparo, reinicie caso solicitado e execute verify.ps1 novamente. Nao use DLL avulsa.
           Propostas *.vocal390.json usam palavras do Whisper e exigem revisao no menu do motor.
           Menu do motor > Revisar proposta vocal da gravacao. Conferir antes de salvar.
           Testar Chuva de Verao (M0phH2a8iFw), Guarda o Que Tens (yJ_KVNusxzQ), Face a Face (4zIwbXuygkY).
@@ -3454,7 +3476,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V411-SUPERVISAO-E-RESULTADOS
+          name: V412-SUPERVISAO-E-RESULTADOS
           path: |
             evidence/replay390.json
             evidence/replay392.json
@@ -3475,7 +3497,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V411-DIAGNOSTICO-NAO-PRODUCAO
+          name: V412-DIAGNOSTICO-NAO-PRODUCAO
           path: artifacts/field-distribution/
           retention-days: 3
           if-no-files-found: error
