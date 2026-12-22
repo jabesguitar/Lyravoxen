@@ -1,0 +1,44 @@
+name: V401 initial evidence from linked Commons recording, PT-BR
+on:
+  push:
+    branches: [candidate/v388-field-volume]
+    paths: ['.github/workflows/lyravoxen-link401.yml']
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    env:
+      PYTHONPATH: tools/pbm/v390:tools/pbm/v393:tools/pbm/v394
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Check public source, identity and text before spending inference
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y --no-install-recommends ffmpeg
+          python tools/pbm/v401/link401.py get 'https://www.youtube.com/watch?v=EM_uuPvWSQU'
+      - name: Acoustic evidence without caption times
+        run: |
+          mkdir pt
+          for file in config.json vocab.json pytorch_model.bin; do
+            curl -fsSL --retry 1 --max-time 180 "https://huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-portuguese/resolve/main/$file" -o "pt/$file"
+          done
+          echo "c244caf8395a0c333bdc877e7b62ce5efea12ad8cfec0851c0fe6efb844b834e  pt/pytorch_model.bin" | sha256sum -c -
+          python -m pip install -q torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q numpy==1.26.4 transformers==4.57.6
+          python tools/pbm/v390/pt_emissions.py source.wav pt emissions.npz
+          python tools/pbm/v401/link401.py predict
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: study401
+          path: |
+            draft.json
+            emissions.npz
+          retention-days: 3
