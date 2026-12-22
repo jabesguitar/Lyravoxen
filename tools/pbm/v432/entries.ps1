@@ -42,6 +42,12 @@ function Wait-MediaControl($type,$regex) {
         }
         Start-Sleep -Milliseconds 600
     } while($clock.Elapsed.TotalSeconds -lt $end)
+    $texts=$main.FindAll([TreeScope]::Descendants,[PropertyCondition]::new([AutomationElement]::ControlTypeProperty,[ControlType]::Text))
+    foreach($t in $texts){
+        if($t.Current.Name -match "sign in|bot|robot|unavailable|indisponível|sem conexão|consent|faça login|error|erro|captcha"){
+            Record-Stage ("estado navegador "+$Matches[0])
+        }
+    }
     throw "sem controle acessivel $regex"
 }
 try {
@@ -51,7 +57,19 @@ try {
         if($process.MainWindowHandle -ne [IntPtr]::Zero -and (Test-Path "$dir/player-ready.txt")){break}
         Start-Sleep -Milliseconds 300
     }
-    $main=[AutomationElement]::FromHandle($process.MainWindowHandle)
+    $main=$null
+    for($i=0;$i -lt 35;$i++){
+        try {
+            $process.Refresh()
+            $candidate=[AutomationElement]::FromHandle($process.MainWindowHandle)
+            if($candidate.Current.ProcessId -eq $process.Id -and $candidate.FindFirst([TreeScope]::Descendants,[PropertyCondition]::new([AutomationElement]::AutomationIdProperty,'RequestsButton'))){
+                $main=$candidate
+                break
+            }
+        }catch{}
+        Start-Sleep -Milliseconds 400
+    }
+    if(!$main){throw 'janela principal ainda indisponivel'}
     Record-Stage "janela playerReady=$(Test-Path "$dir/player-ready.txt")"
     if($env:ENTRY_ROUTE -eq 'pedidos'){
         $button=Find-Control 'RequestsButton'
@@ -66,9 +84,12 @@ try {
         $dialog.GetCurrentPattern([WindowPattern]::Pattern).Close()
     } elseif($env:ENTRY_ROUTE -eq 'proxima'){
         Select-Workspace 'NextMusicTab'
-        (Find-Control 'YoutubeSearchBox').GetCurrentPattern([ValuePattern]::Pattern).SetValue("Chuva de Verão Cícero Nogueira playback $env:ENTRY_ID")
+        for($i=0;$i -lt 30 -and !(Test-Path "$dir/webview-ready.txt");$i++){Start-Sleep -Milliseconds 350}
+        $query=if($env:ENTRY_ID -eq 'M0phH2a8iFw'){'Chuva de Verão Cícero Nogueira playback'}else{'Samuel Mariano Deus Escrevendo'}
+        $title=if($env:ENTRY_ID -eq 'M0phH2a8iFw'){'chuva de ver.o'}else{'Deus Escrevendo'}
+        (Find-Control 'YoutubeSearchBox').GetCurrentPattern([ValuePattern]::Pattern).SetValue($query)
         Invoke-Named '⌕ Pesquisar'
-        $hit=Wait-MediaControl ([ControlType]::Hyperlink) 'chuva de ver.o'
+        $hit=Wait-MediaControl ([ControlType]::Hyperlink) $title
         Invoke-Control $hit 'abrir resultado'
         Start-Sleep -Seconds 3
         try {$null=Wait-MediaControl ([ControlType]::Button) '^(Pause|Pausar)( |$)'}
@@ -87,7 +108,9 @@ try {
     if($env:ENTRY_ROUTE -eq 'aovivo'){
         (Find-Control 'YoutubeUrlBox').GetCurrentPattern([ValuePattern]::Pattern).SetValue("https://www.youtube.com/watch?v=$env:ENTRY_ID")
         Invoke-Control (Find-Control 'LoadYoutubeButton') 'Carregar YouTube'
-        Invoke-Control (Wait-MediaControl ([ControlType]::Button) '^(Play|Reproduzir)( |$)') 'Reproduzir'
+        Start-Sleep -Seconds 3
+        if((Test-Path "$dir/player-samples.jsonl") -and (Select-String -Quiet -Path "$dir/player-samples.jsonl" -SimpleMatch '"kind":"error"')){throw 'erro player antes do comando de reprodução'}
+        Invoke-Control (Wait-MediaControl ([ControlType]::Button) '^(Play|Reproduzir|Assistir)( |$)') 'Reproduzir'
     }else{
         Invoke-Control (Find-Control 'PlayNextButton') 'Tocar próxima'
     }
@@ -98,6 +121,18 @@ try {
     Record-Stage 'fim observação'
     exit 0
 }catch{
+    if($main){
+        try {
+            Add-Type -AssemblyName System.Drawing
+            $bounds=$main.Current.BoundingRectangle
+            $image=New-Object System.Drawing.Bitmap ([int]$bounds.Width),([int]$bounds.Height)
+            $graphics=[System.Drawing.Graphics]::FromImage($image)
+            $graphics.CopyFromScreen([int]$bounds.Left,[int]$bounds.Top,0,0,$image.Size)
+            $image.Save("$dir/window.png",[System.Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose()
+            $image.Dispose()
+        }catch{}
+    }
     Record-Stage ("interrompido "+$_.Exception.Message+" linha "+$_.InvocationInfo.ScriptLineNumber)
     exit 2
 }

@@ -10,7 +10,7 @@ app=Path("artifacts/candidate-app/Lyravoxen.exe").resolve(strict=True)
 root=Path(os.environ["LOCALAPPDATA"])/"Lyravoxen"
 out=Path("evidence/entries432").resolve()
 out.mkdir(parents=True)
-ids=["M0phH2a8iFw","4zIwbXuygkY","VtyFk53KwKU","ltIhqUlaqH0","kghvf9z8Wxs"]
+ids=["VtyFk53KwKU","ltIhqUlaqH0","ZBTpjJ2X62g","YMyZUcDafn0","zGBjNHw9cCw","VBA_4bHKZTA"]
 ps=Path(__file__).with_name("entries.ps1").resolve()
 token=secrets.token_hex(16)
 class Replica(BaseHTTPRequestHandler):
@@ -42,13 +42,13 @@ def trial(route,song):
             try:
                 env["ENTRY_PROCESS"]=str(proc.pid)
                 code=subprocess.run(["powershell.exe","-NoProfile","-STA","-Command",
-                    "& ([scriptblock]::Create([IO.File]::ReadAllText($env:ENTRY_SCRIPT)))"],env=env,timeout=140).returncode
+                    "& ([scriptblock]::Create([IO.File]::ReadAllText($env:ENTRY_SCRIPT)))"],env=env,timeout=170).returncode
             finally:
                 if proc.poll() is None:subprocess.run(["taskkill","/T","/F","/PID",str(proc.pid)],capture_output=True)
                 server.shutdown()
     for log in (root/"logs").glob("*.log"):
         for line in log.read_text(encoding="utf-8-sig",errors="replace").splitlines():
-            if song in line and any(k in line for k in ("Descoberta musical","Preparação cooperativa","V344 texto","V412 ")):
+            if song in line and any(k in line for k in ("Descoberta musical","Preparação cooperativa","V344 texto","V412 ","V433 ","V389 ")):
                 print("ENGINE432",line[:380],flush=True)
     samples=case/"player-samples.jsonl"
     rows=[]
@@ -73,5 +73,7 @@ def trial(route,song):
 
 if root.exists():raise SystemExit("profile already present, refusing to reuse")
 reached=[trial("pedidos",song) for song in ids]
-if any(reached) and trial("proxima",ids[0]):
-    for song in ids:trial("aovivo",song)
+if not any(reached):raise SystemExit("Pedidos UI unavailable")
+# Each route reports its own failures. Never count a later route as proof of an earlier one.
+for song in ["M0phH2a8iFw","zGBjNHw9cCw"]:trial("proxima",song)
+for song in ["M0phH2a8iFw","ltIhqUlaqH0","ZBTpjJ2X62g","YMyZUcDafn0","zGBjNHw9cCw"]:trial("aovivo",song)

@@ -1,4 +1,4 @@
-name: V432 reuse verified oEmbed responses and exercise isolated Windows Pedidos
+name: V433 cached request lyrics and visual conflict review in Windows entries
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -269,7 +269,7 @@ jobs:
           $d=Get-Content $diag -Raw
           $a='id is "M0phH2a8iFw" or "FQMVePi6vjw" or "4VhaVaBa__s" or "M7lc1UVf-VE";'
           if(!$d.Contains($a)){throw 'Diagnostic allowlist anchor absent'}
-          $d=$d.Replace($a,'id is "M0phH2a8iFw" or "4zIwbXuygkY" or "VtyFk53KwKU" or "ltIhqUlaqH0" or "kghvf9z8Wxs" or "DnTc_3RiVJw" or "E-mQNmvhGA0" or "yUmjpSnmMJA" or "PtJRxq4-0o0" or "NSeFBGOv_X8" or "awD0R5YION8" or "nSy4aH6PPG8" or "Yd1QaMhz6ac" or "EVdvQ2Jzy0Q" or "j0dCk_abyCA" or "jOOwj-Ki4-Q" or "gbekbIG-f5A" or "JnbCKGdBm_Y" or "dzpfSm0Xr2E" or "zv9_FyyrTDs" or "q7aXxZZ-jQQ" or "61LfgEmczBg" or "b2J_R3rIarY";')
+          $d=$d.Replace($a,'id is "M0phH2a8iFw" or "4zIwbXuygkY" or "VtyFk53KwKU" or "ltIhqUlaqH0" or "kghvf9z8Wxs" or "ZBTpjJ2X62g" or "YMyZUcDafn0" or "zGBjNHw9cCw" or "VBA_4bHKZTA" or "DnTc_3RiVJw" or "E-mQNmvhGA0" or "yUmjpSnmMJA" or "PtJRxq4-0o0" or "NSeFBGOv_X8" or "awD0R5YION8" or "nSy4aH6PPG8" or "Yd1QaMhz6ac" or "EVdvQ2Jzy0Q" or "j0dCk_abyCA" or "jOOwj-Ki4-Q" or "gbekbIG-f5A" or "JnbCKGdBm_Y" or "dzpfSm0Xr2E" or "zv9_FyyrTDs" or "q7aXxZZ-jQQ" or "61LfgEmczBg" or "b2J_R3rIarY";')
           [IO.File]::WriteAllText((Join-Path $PWD $diag),$d)
           $main="$src/MainWindow.xaml.cs"
           $m=Get-Content $main -Raw
@@ -2472,7 +2472,7 @@ jobs:
           if($LASTEXITCODE -ne 0){throw 'visual fixture'}
       - name: Exercise desktop entries starting with isolated Pedidos
         shell: pwsh
-        timeout-minutes: 18
+        timeout-minutes: 28
         run: python -u pbm-overlay/tools/pbm/v432/pedidos.py
       - name: Targeted catalogue identity tests on delivered DLL
         shell: pwsh
@@ -3560,7 +3560,7 @@ jobs:
           $h=(Get-FileHash artifacts/field-distribution/Lyravoxen.dll).Hash
           if($h -ne (Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash){throw 'Distribution DLL mismatch'}
           @'
-          V432 - DIAGNOSTICO, NAO PARA PRODUCAO
+          V433 - DIAGNOSTICO, NAO PARA PRODUCAO
           Usar somente em VM Windows isolada ou conta Windows de teste separada.
           Nao substituir a instalacao atual nem usar perfil/cadastro de producao.
           Nao conectar o site real de Pedidos. Usar apenas fila local de teste.
@@ -3584,7 +3584,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V432-SUPERVISAO-E-RESULTADOS
+          name: V433-SUPERVISAO-E-RESULTADOS
           path: |
             evidence/replay390.json
             evidence/replay392.json
@@ -3608,7 +3608,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V432-DIAGNOSTICO-NAO-PRODUCAO
+          name: V433-DIAGNOSTICO-NAO-PRODUCAO
           path: artifacts/field-distribution/
           retention-days: 3
           if-no-files-found: error
