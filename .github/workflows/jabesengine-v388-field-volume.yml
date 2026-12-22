@@ -2071,6 +2071,8 @@ jobs:
           }
           python pbm-overlay/tools/pbm/v389/recover_failover.py "$src"
           if($LASTEXITCODE -ne 0){throw "Decoder seek recovery integration failed"}
+          # The generated C# must compile; do not mistake a Python patch success for product validation.
+          if(-not (Select-String -Path "$src/MainWindow.MediaFailover.cs" -Pattern "Failover decoder seek:" -Quiet)){throw "Decoder seek receipt missing"}
           python pbm-overlay/tools/pbm/v389/youtube389.py "$src" --test
           if($LASTEXITCODE -ne 0){throw "HTTP 429 test failed"}
           dotnet build "$src/Lyravoxen.Desktop.csproj" -c Release -r win-x64 -o artifacts/candidate-assembly
