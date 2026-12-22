@@ -1,4 +1,4 @@
-name: V389 field use - same executable on three real music entry paths
+name: V389B live visible surface and playback clock
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -40,10 +40,10 @@ jobs:
       - uses: actions/download-artifact@v8.0.2
         with:
           github-token: ${{ github.token }}
-          run-id: 50952497158
-          artifact-ids: 17502787309
+          run-id: 50953416285
+          artifact-ids: 17503647373
           path: app
-      - name: Observe actual music entry and preparation on existing V389 executable
+      - name: Observe actual music entry and preparation on existing V389B executable
         shell: pwsh
         env:
           LYRAVOXEN_YOUTUBE_API_KEY: ${{ secrets.LYRAVOXEN_YOUTUBE_API_KEY }}
@@ -51,7 +51,7 @@ jobs:
         run: |
           $ErrorActionPreference='Stop'
           $identity=Get-Content app/candidate-identity.json -Raw | ConvertFrom-Json
-          if((Get-FileHash app/Lyravoxen.dll).Hash -ne 'E8619EAB2F2419DA60C9B1A008588FA67F4FCD94CD02431CF3C0F7F499F760EE'){throw 'V389 DLL hash mismatch'}
+          if((Get-FileHash app/Lyravoxen.dll).Hash -ne 'CFA862F1C1808C4ECA49946AF1F340DC592C48FD1AC7216AE424B68480A74533'){throw 'V389 DLL hash mismatch'}
           if($identity.productPublished -ne $false -or $identity.playerChanged -ne $true -or $identity.fieldCandidate -ne $true -or (Get-FileHash app/Lyravoxen.dll).Hash -ne $identity.candidate){throw 'Wrong qualified candidate DLL'}
           if((Get-FileHash app/ai/acoustic-shadow/v338_bass_rhythm_review.py).Hash -ne 'A9A1A488CB9F2EF6E6DD4F4EE2CFF9EE6783FD8B3BBC45AF1EFAB697288985D5'){throw 'Wrong V338 specialist'}
           if($env:V145_ID -notmatch '^[A-Za-z0-9_-]{11}$'){throw 'invalid video identity'}
@@ -159,7 +159,7 @@ jobs:
               {
                   var observed=new HashSet<string>();var playClicked=false;
                   List<JsonElement> rows=new();List<double> times=new();List<double> leads=new();int? error=null;
-                  var end=DateTime.UtcNow.AddSeconds(75);
+                  var end=DateTime.UtcNow.AddSeconds(95);
                   while(DateTime.UtcNow<end)
                   {
                       Thread.Sleep(500);rows=Read(output,id,started);
@@ -173,11 +173,33 @@ jobs:
                       {
                           var play=w.FindAllDescendants(c=>c.ByControlType(ControlType.Button)).FirstOrDefault(x=>x.IsEnabled&&!x.IsOffscreen&&new[]{"Play","Reproduzir","Reproduzir (k)","Play (k)"}.Contains(x.Name,StringComparer.OrdinalIgnoreCase));
                           if(play!=null){play.Click();playClicked=true;}
+                          else if(rows.Any(r=>r.GetProperty("ready").GetBoolean()) && (DateTime.UtcNow-started).TotalSeconds>5){
+                              var view=w.FindFirstDescendant(c=>c.ByAutomationId("YoutubePlayer"));
+                              var heading=w.FindFirstDescendant(c=>c.ByName("REPRODUÇÃO — YOUTUBE"));
+                              if(view==null && heading!=null){
+                                  var box=heading.BoundingRectangle;
+                                  view=w.FindAllDescendants(c=>c.ByControlType(ControlType.Document))
+                                      .Where(d=>!d.IsOffscreen&&d.BoundingRectangle.Height>=175 &&
+                                         Math.Abs(d.BoundingRectangle.Top-box.Bottom)<70 &&
+                                         d.BoundingRectangle.Left<=box.Left+45 && d.BoundingRectangle.Right>=box.Left+100)
+                                      .OrderByDescending(d=>d.BoundingRectangle.Width).FirstOrDefault();
+                              }
+                              if(view!=null&&!view.IsOffscreen&&view.BoundingRectangle.Height>=175){
+                                  view.Click();playClicked=true;Console.WriteLine("V389B visible WebView Play gesture");
+                              } else if(heading!=null && heading.BoundingRectangle.Width>=260){
+                                  var box=heading.BoundingRectangle;
+                                  var pt=new System.Drawing.Point((int)(box.Left+box.Width*.5),(int)(box.Bottom+125));
+                                  if(w.BoundingRectangle.Contains(pt)){
+                                      FlaUI.Core.Input.Mouse.Click(pt);playClicked=true;
+                                      Console.WriteLine("V389B native video area click under playback heading");
+                                  }
+                              }
+                          }
                       }
                       if(times.Count>=3&&times[^1]-times[0]>5&&leads.Count>=2)break;
                   }
                   bool clock=error==null&&times.Count>=3&&times[^1]-times[0]>2;
-                  return new{clockVerified=clock,error,manualPlayClicked=playClicked,timeSamples=times.Count,diagnosticStages=rows.Select(r=>r.GetProperty("kind").GetString()).Distinct().ToArray(),uiPreviewHashes=observed.Count,projectionTransitions=leads.Count,leadsWithinRange=leads.Count(x=>x>=0&&x<=1.30),acousticVerified=false,lyricsVerified=false,terminal=error.HasValue?"player_refused":clock?"clock_observed":"clock_unverified"};
+                  return new{clockVerified=clock,playerStates=rows.Select(r=>r.GetProperty("state").GetInt32()).Distinct().ToArray(),error,manualPlayClicked=playClicked,timeSamples=times.Count,diagnosticStages=rows.Select(r=>r.GetProperty("kind").GetString()).Distinct().ToArray(),uiPreviewHashes=observed.Count,projectionTransitions=leads.Count,leadsWithinRange=leads.Count(x=>x>=0&&x<=1.30),acousticVerified=false,lyricsVerified=false,terminal=error.HasValue?"player_refused":clock?"clock_observed":"clock_unverified"};
               }
               internal static void Run(Window w,Application app,UIA3Automation automation,string output)
               {
@@ -375,7 +397,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V389-field-${{ matrix.lane }}-${{ matrix.video_id }}-evidence
+          name: V389B-field-${{ matrix.lane }}-${{ matrix.video_id }}-evidence
           path: evidence/v193-route-report.json
           if-no-files-found: warn
           retention-days: 3
