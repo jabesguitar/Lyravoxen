@@ -67,6 +67,23 @@ internal sealed class Handoff390
         throw new InvalidOperationException("Decodificador não confirmou avanço após duas tentativas.");
     }
 
+    // Only bypass the JS acknowledgement after WebView confirms its own audio gate.
+    // No continuation is allowed to operate on a subsequent playback session.
+    internal static Task Quiet396(Func<bool> silence,Func<Task> command,Action<Exception> report)
+    {
+        bool gated=false;
+        try { gated=silence(); } catch(Exception ex){report(ex);}
+        Task pending;
+        try{pending=command();}catch(Exception ex){return gated?Logged(ex):Task.FromException(ex);}
+        if(!gated)return PauseBridge(pending);
+        _=Observe(pending);
+        return Task.CompletedTask;
+        Task Logged(Exception error){report(error);return Task.CompletedTask;}
+        async Task Observe(Task task){
+            try{await task.ConfigureAwait(false);}catch(Exception ex){report(ex);}
+        }
+    }
+
     internal static async Task PauseBridge(Task command,int limitMs=300)
     {
         await command.WaitAsync(TimeSpan.FromMilliseconds(limitMs));

@@ -332,6 +332,51 @@ public partial class MainWindow
         }finally{File.Delete(temp);}
     }
 
+    private static Word390[]? Donor396(SyncProfile[] profiles,string video,string reference,
+        double duration,string composition,string text,string hash)
+    {
+        if(Reference390(video)!=reference || video==reference || string.IsNullOrWhiteSpace(hash))return null;
+        return LinkWords393(profiles,reference,duration,composition,text,hash);
+    }
+
+    private static async Task<Proposal390?> Transfer396(string directory,string video,string reference,
+        string target,string source,double duration,string composition,string revision,string[] plain,
+        string text,string? targetKey,CancellationToken stop) {
+        var profiles=(await SyncProfileStore.FindCandidatesAsync(directory,composition,stop)).ToArray();
+        if(!profiles.Any(p=>p.SourceVideoId==reference && p.LyricsRevision==text &&
+            p.EngineVersion=="whisperx-pt-forced-alignment-v1" && !string.IsNullOrWhiteSpace(p.ArrangementFingerprint)))return null;
+        using var lockA=File.OpenRead(source);
+        using var lockB=File.OpenRead(target);
+        var hash=(await LocalAudioFingerprintService.CreateAsync(source,cancellationToken:stop)).AudioContentHash;
+        if(!string.IsNullOrWhiteSpace(targetKey) && targetKey!=
+            (await LocalAudioFingerprintService.CreateAsync(target,cancellationToken:stop)).AudioContentHash)return null;
+        var scratch=Path.Combine(VocalFolder390(),Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(scratch);
+        try{
+            var a=Path.Combine(scratch,"source.wav");
+            var b=Path.Combine(scratch,"target.wav");
+            var words=Donor396(profiles,video,reference,Decode390(source,a),composition,text,hash);
+            if(words==null)return null;
+            stop.ThrowIfCancellationRequested();
+            var targetDuration=Decode390(target,b);
+            if(Math.Abs(duration-targetDuration)>=.75)return null;
+            var result=await Align390(new{video,reference,duration,targetDuration,revision,plain,
+                cards=Array.Empty<VisibleCard>(),words,allowSegments=true},a,b,stop,AppContext.BaseDirectory);
+            if(result.video!=video || result.reference!=reference || result.duration!=duration ||
+                result.revision!=revision || result.projection_authority || result.lines!=plain.Length ||
+                result.phrases.Length<2 || result.phrases.Length>plain.Length)return null;
+            double end=0;
+            int cursor=0;
+            foreach(var p in result.phrases){
+                if(!(end<=p.start && p.start<p.end && p.end<=duration))return null;
+                while(cursor<plain.Length && plain[cursor]!=p.text)cursor++;
+                if(cursor++>=plain.Length)return null;
+                end=p.end;
+            }
+            return result with {kind="donor396_review"};
+        }finally{Directory.Delete(scratch,true);}
+    }
+
     private async Task TryLink393(LibraryVideo v,string[] plain,string key,string session,
         double duration,string revision,bool review,CancellationToken stop)
     {
@@ -358,7 +403,13 @@ public partial class MainWindow
             _watchBound394=true;
             Closed+=(_,_)=>{_profiles394.Dispose();CancelWarm394();};
         }
-        var identity394=JsonSerializer.Serialize(new{key,composition,fingerprint,lyricKey,epoch,seconds=Math.Round(duration,1)});
+        var donorId=Reference390(id);
+        var donor=donorId==id?null:Offline390(donorId);
+        var local=donor==null?null:Offline390(id);
+        var sourcePath=donor?.LocalPath;
+        var targetPath=local?.LocalPath;
+        var donorEpoch=held.ReviewEpoch(donorId);
+        var identity394=JsonSerializer.Serialize(new{key,composition,fingerprint,lyricKey,epoch,donorEpoch,sourcePath,targetPath,seconds=Math.Round(duration,1)});
         if(!_profiles394.Take(identity394,Environment.TickCount64,review))return;
         _profiles394.Watch(SyncProfileStore.DefaultDirectory);
         _working390=true;
@@ -366,6 +417,32 @@ public partial class MainWindow
             var result=await Task.Run(()=>BuildLink393(SyncProfileStore.DefaultDirectory,AppContext.BaseDirectory,
                 id,duration,composition,revision,plain,fingerprint,lyricKey,stop),stop);
             if(!Current() || _profiles394.Dirty)return;
+            if(result==null && donor!=null && local!=null && sourcePath!=null && targetPath!=null &&
+                !held.IsHeld(donorId) && plain.Length<=400){
+                result=await Task.Run(()=>Transfer396(SyncProfileStore.DefaultDirectory,id,donorId,targetPath,
+                    sourcePath,duration,composition,revision,plain,lyricKey,fingerprint,stop),stop);
+                if(!Current() || _profiles394.Dirty || held.ReviewEpoch(donorId)!=donorEpoch || held.IsHeld(donorId) ||
+                    !ReferenceEquals(local,Offline390(id)) || !ReferenceEquals(donor,Offline390(donorId)) ||
+                    sourcePath!=donor.LocalPath || targetPath!=local.LocalPath)return;
+                if(result!=null){
+                    var dir=VocalFolder390();
+                    Directory.CreateDirectory(dir);
+                    var path=Path.Combine(dir,id+".donor396.json");
+                    var bytes=JsonSerializer.SerializeToUtf8Bytes(result);
+                    var tmp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+                    try{
+                        File.WriteAllBytes(tmp,bytes);
+                        if(!File.ReadAllBytes(tmp).SequenceEqual(bytes))throw new InvalidDataException();
+                        File.Move(tmp,path,true);
+                        if(!File.ReadAllBytes(path).SequenceEqual(bytes))throw new InvalidDataException();
+                    }finally{File.Delete(tmp);}
+                    var note=$"Referência {donorId} → {id} | {result.phrases.Length}/{result.lines} em consulta";
+                    LinkLyricsStatusText.Text=note;
+                    if(review)System.Windows.MessageBox.Show(this,note+"\n"+string.Join("\n",
+                        result.phrases.Take(10).Select(p=>$"{p.start:F2}  {p.text}")));
+                    return;
+                }
+            }
             if(result==null){
                 if(review)StatusText.Text="Sem análise vocal compatível com esta gravação e letra. A legenda não define entradas vocais.";
                 return;
@@ -454,7 +531,8 @@ public partial class MainWindow
             ReferenceEquals(target,Offline390(id)) && ReferenceEquals(source,Offline390(reference)) &&
             source.LocalPath==sourcePath && target.LocalPath==targetPath && (id==reference||!held.IsHeld(reference));
         if(!Current())return;
-        if(_attemptKey390!=key){_attemptKey390=key;_count390=0;_fail390=0;}
+        var localKey396=JsonSerializer.Serialize(new{key,reference,sourcePath,targetPath,epoch,referenceEpoch});
+        if(_attemptKey390!=localKey396){_attemptKey390=localKey396;_count390=0;_fail390=0;}
         if(!review && (_fail390>=3 || (_count390!=0 && cards.Length<_count390+4)))return;
         _count390=Math.Max(1,cards.Length);
         _working390=true;

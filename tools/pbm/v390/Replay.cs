@@ -15,9 +15,10 @@ class Replay
 {
     static void Check(bool ok,string label){if(!ok)throw new InvalidDataException(label);}
     [STAThread] static void Main(string[] args){
-        bool extra=args.Length==2 && args[1]=="independent";
-        var wav=extra?"fixture/song393.mp3":"fixture/choir.wav";
-        var plain=extra?"fixture/plain393.json":"fixture/plain.json";
+        bool crowd=args.Length==2 && args[1]=="crowd";
+        bool extra=crowd || args.Length==2 && args[1]=="independent";
+        var wav=crowd?"fixture/song396.mp3":extra?"fixture/song393.mp3":"fixture/choir.wav";
+        var plain=crowd?"fixture/plain396.json":extra?"fixture/plain393.json":"fixture/plain.json";
         var lines=JsonSerializer.Deserialize<string[]>(File.ReadAllText(plain));
         var input=JsonDocument.Parse(File.ReadAllText(args[0])).RootElement;
         var sha=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(wav))).ToLowerInvariant();
@@ -36,13 +37,40 @@ class Replay
             input.GetProperty("lastVocalEnd").GetDouble();
         var cues=starts.Select((s,i)=>new LyricCue{
             Seconds=s,Text=lines[i],IsManual=!acoustic,NeedsReview=acoustic,SourceLineIndex=i}).ToList();
-        Check(cues.Count==(extra?42:52) && cues.Count==lines.Length,"structure");
+        Check(cues.Count==(crowd?82:extra?42:52) && cues.Count==lines.Length,"structure");
         Directory.CreateDirectory("evidence");
-        var file=extra?"fixture/independent-cues.json":acoustic?"evidence/ctc-review.json":"evidence/aural-manual.json";
+        var file=crowd?"fixture/crowd396-cues.json":extra?"fixture/independent-cues.json":acoustic?"evidence/ctc-review.json":"evidence/aural-manual.json";
         File.WriteAllText(file,JsonSerializer.Serialize(cues));
         cues=CueTimeline.Normalize(JsonSerializer.Deserialize<List<LyricCue>>(File.ReadAllText(file)));
         Check(cues.Count==lines.Length && cues.Select((c,i)=>c.Text==lines[i] && c.Seconds==starts[i] &&
             (!acoustic || (c.NeedsReview && !c.IsManual && !CueTimeline.IsAutomaticProjectionEligible(c)))).All(x=>x),"reopen");
+        if(crowd){
+            var flags=System.Reflection.BindingFlags.NonPublic;
+            var main=typeof(ProjectionWindow).Assembly.GetType("Lyravoxen.MainWindow",true);
+            var type=main.GetNestedType("VisibleCard",flags);
+            var plan=Array.CreateInstance(type,lines.Length);
+            for(int i=0;i<lines.Length;i++)
+                plan.SetValue(Activator.CreateInstance(type,starts[i],rows[i].GetProperty("end").GetDouble(),lines[i]),i);
+            var method=main.GetMethod("FillVocalGaps",flags|System.Reflection.BindingFlags.Static);
+            LyricCue[] Run(LyricCue[] saved)=>(LyricCue[])method.Invoke(null,new object[]{saved,plan});
+            LyricCue[] Saved()=>cues.Select(c=>new LyricCue{Text=c.Text,Seconds=c.Seconds,IsManual=true}).ToArray();
+            var full=Saved();
+            Check(Run(full)==null,"intact");
+            var partial=full.Where((_,j)=>j!=40).ToArray();
+            var filled=Run(partial);
+            // Repeated lines may make a given omission ambiguous. Only repair unique gaps.
+            for(int j=1;filled==null && j<full.Length-1;j++){
+                partial=full.Where((_,k)=>k!=j).ToArray();filled=Run(partial);
+            }
+            Check(filled!=null && filled.Length==82 && partial.All(c=>filled.Contains(c)) &&
+                filled.Count(c=>c.NeedsReview)==1,"single repair");
+            var drift=Saved().Take(81).ToArray();foreach(var c in drift)c.Seconds+=10;
+            Check(Run(drift)==null,"total drift");
+            var wrong=Saved().Take(81).ToArray();wrong[0].Text="Outra composição";
+            Check(Run(wrong)==null,"foreign lyrics");
+            Check(Run(Array.Empty<LyricCue>())==null && cues.All(c=>c.NeedsReview),"fresh draft");
+            Console.WriteLine("CASES396 intact=preserved partial=1 drift=blocked wrong=blocked fresh=review");
+        }
         var window=new ProjectionWindow();
         window.SetMaxLines(4);
         window.Show();
@@ -82,7 +110,7 @@ class Replay
         }
         window.Close();
         Console.WriteLine($"REPLAY392 independent={extra} acousticReview={acoustic} count={total} output=WPF decodedClock=true maxSchedulerDelta={max} realtime=false speakers=false");
-        File.WriteAllText(extra?"evidence/independent393.json":acoustic?"evidence/replay392.json":"evidence/replay390.json",JsonSerializer.Serialize(new{sha,total,max,manual=!acoustic,projection_authority=false,receipt}));
+        File.WriteAllText(crowd?"evidence/crowd396.json":extra?"evidence/independent393.json":acoustic?"evidence/replay392.json":"evidence/replay390.json",JsonSerializer.Serialize(new{sha,total,max,manual=!acoustic,projection_authority=false,receipt}));
         Check(total==lines.Length&&max<.08,"clock");
     }
 }

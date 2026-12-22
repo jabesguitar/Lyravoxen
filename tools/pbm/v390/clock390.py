@@ -36,6 +36,9 @@ swap('            _playerSessionId = resumeSession;', '''            var map390=
             RebindPhrase390(map390,source,videoId,source.FullLyrics);''')
 swap('        YoutubePlayer.CoreWebView2.IsMuted=false;', '''        var returnMap390=ActivePhrases;
         YoutubePlayer.CoreWebView2.IsMuted=false;''')
+swap('        YoutubePlayer.CoreWebView2.IsMuted=false;\n        LocalAudioPlayer.Pause();', '''        LocalAudioPlayer.Pause();
+        try{ YoutubePlayer.CoreWebView2.IsMuted=false; }
+        catch{ LocalAudioPlayer.Play(); throw; }''')
 swap('        _lastAutomaticCue = FindActiveCue(position);','''        RebindPhrase390(returnMap390,onlineVersion,_phraseSource,_phraseLyrics);
         _lastAutomaticCue = FindActiveCue(position);''')
 swap('        StopYoutubeBridgeForLocalPlayback();\n        _pendingOnlineResume = false;', '''        var retryMap390=ActivePhrases;

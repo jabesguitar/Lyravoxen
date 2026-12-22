@@ -9,7 +9,7 @@ def swap(a,b):
     global s
     if s.count(a)!=1: raise ValueError((a,s.count(a)))
     s=s.replace(a,b)
-swap('await YoutubePlayer.CoreWebView2.ExecuteScriptAsync("if(typeof player !== \'undefined\' && player && typeof player.pauseVideo === \'function\') player.pauseVideo();");','await Handoff390.PauseBridge(YoutubePlayer.CoreWebView2.ExecuteScriptAsync("if(typeof player !== \'undefined\' && player && typeof player.pauseVideo === \'function\') player.pauseVideo();"));')
+swap('await YoutubePlayer.CoreWebView2.ExecuteScriptAsync("if(typeof player !== \'undefined\' && player && typeof player.pauseVideo === \'function\') player.pauseVideo();");','await Handoff390.Quiet396(()=>{YoutubePlayer.CoreWebView2.IsMuted=true;return YoutubePlayer.CoreWebView2.IsMuted;},()=>YoutubePlayer.CoreWebView2.ExecuteScriptAsync("if(typeof player !== \'undefined\' && player && typeof player.pauseVideo === \'function\') player.pauseVideo();"),ex=>AppLog.Info("QUIET396 "+ex.Message));')
 swap('var switchingSession = _playerSessionId;', '''var switchingSession = _playerSessionId;
         var bridgeWatch392=System.Diagnostics.Stopwatch.StartNew();''')
 swap('\n        _wasAutomaticallySwitchedToOffline = true;', '''

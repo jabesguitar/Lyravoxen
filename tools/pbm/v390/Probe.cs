@@ -25,6 +25,16 @@ class Probe
                 try{await Handoff390.PauseBridge(stalled.Task);throw new Exception("missing timeout");}
                 catch(TimeoutException){Console.WriteLine($"BRIDGE392 stalledMs={watch.ElapsedMilliseconds}");}
                 await Handoff390.PauseBridge(Task.CompletedTask);
+                var delayed396=new TaskCompletionSource<bool>();
+                watch.Restart();
+                var release396=Handoff390.Quiet396(()=>true,()=>delayed396.Task,e=>Console.WriteLine(e.Message));
+                Check(release396.IsCompletedSuccessfully && !delayed396.Task.IsCompleted,"mute handoff");
+                Console.WriteLine($"QUIET396 releaseMs={watch.Elapsed.TotalMilliseconds} jsPending={!delayed396.Task.IsCompleted}");
+                delayed396.SetResult(true);
+                var pending396=new TaskCompletionSource<bool>();
+                var fallback396=Handoff390.Quiet396(()=>false,()=>pending396.Task,e=>Console.WriteLine(e.Message));
+                Check(!fallback396.IsCompleted,"unconfirmed mute must wait");
+                pending396.SetResult(true);await fallback396;
                 double t=(await Handoff390.Seek(p,4,()=>true,(first,done)=>
                     Console.WriteLine($"SEEK392 firstMs={first} confirmedMs={done} observationMs={done-first}")))??-1;
                 await Task.Delay(350);

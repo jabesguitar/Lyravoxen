@@ -1,4 +1,4 @@
-name: V394 event-driven profile recovery and bounded offline cache
+name: V396 donor words, silent bridge and additional WPF replay
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -2220,6 +2220,12 @@ jobs:
           python pbm-overlay/tools/pbm/v393/prepare393.py
           if($LASTEXITCODE -ne 0){throw "Independent fixture integrity"}
           dotnet run --project pbm-overlay/tools/pbm/v390/replay.csproj -c Release -- fixture/review393.json independent
+      - name: Verify five review cases on Crowdpleaser, Jason Miller, CC BY-NC-SA
+        shell: pwsh
+        run: |
+          python pbm-overlay/tools/pbm/v394/prepare396.py
+          if($LASTEXITCODE -ne 0){throw "Research fixture integrity"}
+          dotnet run --project pbm-overlay/tools/pbm/v390/replay.csproj -c Release -- fixture/review396.json crowd
       - name: Reuse exact bundled V166 runtime and create one controlled fixture
         shell: pwsh
         run: |
@@ -3259,6 +3265,13 @@ jobs:
                           Check("link393_missing_hash",Link393()==null);
                           File.WriteAllText(file393,Profile393(id393,20,rev393,true,"lead","","whisper.net-1.8.1-token-timestamps"));
                           Check("link393_mix_rejected",Link393()==null);
+                          var type396=assembly.GetType("Lyravoxen.Models.SyncProfile",true)!;
+                          var donor396=Array.CreateInstance(type396,1);
+                          donor396.SetValue(JsonSerializer.Deserialize(Profile393("VCYKcIphGb4",20,rev393,true,"lead",fp393,"whisperx-pt-forced-alignment-v1"),type396),0);
+                          object? Select396(string target,string hash)=>FieldCall(window235,"Donor396",donor396,target,"VCYKcIphGb4",20d,"artista teste",rev393,hash);
+                          Check("donor396_no_target_profile",Select396("M0phH2a8iFw",fp393)!=null);
+                          Check("donor396_wrong_recording",Select396("M0phH2a8iFw",alt393)==null);
+                          Check("donor396_wrong_pair",Select396("4zIwbXuygkY",fp393)==null);
                           Console.WriteLine("LINK393 synthetic profile, unvalidated acoustic words -> 2 lines -> reopen, no PCM, model or authority");
                           var lead342=(double)window235.GetField("ProjectionLeadSeconds",BindingFlags.Static|BindingFlags.NonPublic)!.GetRawConstantValue()!;
                           Check("v342_lead_constant",lead342==1d);
@@ -3433,6 +3446,7 @@ jobs:
             evidence/replay390.json
             evidence/replay392.json
             evidence/independent393.json
+            evidence/crowd396.json
             evidence/ctc-preview.png
             evidence/ctc-review.json
             evidence/roundtrip390.json
