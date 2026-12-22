@@ -1,4 +1,4 @@
-name: V390D phrase continuity and blind Portuguese alignment
+name: V391 candidate decoder progress confirmation
 on:
   push:
     branches: [candidate/v388-field-volume]
