@@ -1,0 +1,36 @@
+name: V400 measure local three-line repair on sealed emissions
+on:
+  push:
+    branches: [candidate/v388-field-volume]
+    paths: ['.github/workflows/lyravoxen-partial400.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: tools/pbm/v348:tools/pbm/v390:tools/pbm/v393
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51044787612
+          name: blind-lines
+          path: sealed
+      - run: |
+          python -m pip install -q numpy==2.3.5 scipy==1.17.0
+          python tools/pbm/v394/bench400.py
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: recovery400
+          path: '*.partial.json'
+          retention-days: 3
