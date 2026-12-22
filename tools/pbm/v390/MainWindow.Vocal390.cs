@@ -18,12 +18,18 @@ public partial class MainWindow
     {
         private FileSystemWatcher? watcher;
         private long generation, seen, changed, next;
+        private int fault;
+        private long recheck;
         private string identity="";
         internal void Signal(long now) {
             Interlocked.Exchange(ref changed,now);
             Interlocked.Increment(ref generation);
         }
         internal void Watch(string directory) {
+            var now=Environment.TickCount64;
+            if(now<recheck && Volatile.Read(ref fault)==0)return;
+            recheck=now+15000;
+            if(Interlocked.Exchange(ref fault,0)!=0 || !Directory.Exists(directory))Dispose();
             if(watcher!=null)return;
             try {
                 Directory.CreateDirectory(directory);
@@ -33,8 +39,9 @@ public partial class MainWindow
                 void Mark(object sender,FileSystemEventArgs args)=>Signal(Environment.TickCount64);
                 watcher.Changed+=Mark; watcher.Created+=Mark; watcher.Deleted+=Mark;
                 watcher.Renamed+=Mark;
-                watcher.Error+=(_,_)=>Signal(Environment.TickCount64);
+                watcher.Error+=(_,_)=>{Interlocked.Exchange(ref fault,1);Signal(Environment.TickCount64);};
                 watcher.EnableRaisingEvents=true;
+                if(identity.Length>0)Signal(now);
             } catch(Exception ex) {
                 Dispose();
                 AppLog.Error("Observação de perfis indisponível",ex);
@@ -50,6 +57,17 @@ public partial class MainWindow
         }
         public void Dispose(){watcher?.Dispose();watcher=null;}
     }
+    private static bool Races403(){
+        using var gate=new Evidence394();
+        if(!gate.Take("session1",0,false))return false;
+        System.Threading.Tasks.Parallel.For(0,1000,i=>gate.Signal(2000));
+        if(!gate.Dirty || gate.Take("session1",2400,false))return false;
+        if(!gate.Take("session2",2401,false) || gate.Dirty)return false;
+        gate.Signal(2402);
+        if(!gate.Dirty || gate.Take("session2",5000,false))return false;
+        return gate.Take("session2",6600,false) && !gate.Dirty && !gate.Take("session2",12000,false);
+    }
+
     private readonly Evidence394 _profiles394=new();
     private string _probeKey394="";
     private long _probeAfter394;
@@ -95,7 +113,26 @@ public partial class MainWindow
         }
         return total;
     }
+    private Standby402? _reserve402;
+    private bool _cleanup402;
+    private bool Consume402(LibraryVideo incoming,bool preserve){
+        bool take=false;
+        try {
+            if(preserve && _wasAutomaticallySwitchedToOffline && _currentVideo is {} online &&
+               !online.IsOffline && incoming.VideoId==online.VideoId &&
+               !string.IsNullOrEmpty(incoming.LocalPath) && Offline390(online.VideoId) is {} copy &&
+               copy.LocalPath==incoming.LocalPath &&
+               (string.IsNullOrEmpty(online.AudioContentHash) || copy.AudioContentHash==online.AudioContentHash))
+                take=_reserve402?.Take(Binding389(online),incoming.LocalPath)==true;
+        }catch(Exception ex){AppLog.Error("Reserva indisponível",ex);}
+        if(take)_reserve402=null;
+        CancelWarm394();
+        return take;
+    }
     private void CancelWarm394(){
+        var item=_reserve402;
+        _reserve402=null;
+        try{item?.Cancel();}catch(Exception ex){AppLog.Error("Liberar reserva",ex);}
         _warmStop394?.Cancel();
         _warmKey394="";
     }
@@ -103,6 +140,7 @@ public partial class MainWindow
         if(_warmKey394==key)return;
         CancelWarm394();
         _warmKey394=key;
+        if(!_cleanup402){_cleanup402=true;Closed+=(_,_)=>CancelWarm394();}
         using var cts=CancellationTokenSource.CreateLinkedTokenSource(_gospelStop.Token);
         _warmStop394=cts;
         try {
@@ -114,11 +152,21 @@ public partial class MainWindow
                (!string.IsNullOrWhiteSpace(video.AudioContentHash) && video.AudioContentHash!=copy.AudioContentHash))return;
             var path=copy.LocalPath;
             var timer=Stopwatch.StartNew();
-            int bytes=await Task.Run(()=>Warm394(path,cts.Token),cts.Token);
-            if(!cts.IsCancellationRequested && SurfaceAvailable389(video) && Binding389(video)==key &&
-               ReferenceEquals(copy,Offline390(video.VideoId)) && path==copy.LocalPath)
-                AppLog.Info($"CACHE394 bytes={bytes} ms={timer.ElapsedMilliseconds} decoder=false");
-        } catch(OperationCanceledException){} catch(Exception ex){AppLog.Error("Pré-leitura local",ex);}
+            if(!Path.IsPathFullyQualified(path)||path.StartsWith(@"\\") ||
+                new DriveInfo(Path.GetPathRoot(path)!).DriveType!=DriveType.Fixed ||
+                _pendingLocalSeek || _pendingOnlineResume || _isLocalAudioPlaying || _playbackEnded)return;
+            var item=new Standby402(LocalAudioPlayer,key,path);
+            _reserve402=item;
+            bool prepared=await item.Prepare(_playerDurationSeconds,cts.Token);
+            if(!ReferenceEquals(_reserve402,item))return;
+            if(!prepared || cts.IsCancellationRequested || !SurfaceAvailable389(video) || Binding389(video)!=key ||
+               !ReferenceEquals(copy,Offline390(video.VideoId)) || path!=copy.LocalPath){
+                _reserve402=null;
+                item.Cancel();
+                return;
+            }
+            AppLog.Info($"STANDBY402 readyMs={timer.ElapsedMilliseconds} muted=true");
+        } catch(OperationCanceledException){} catch(Exception ex){AppLog.Error("Reserva silenciosa",ex);}
         finally{if(ReferenceEquals(_warmStop394,cts))_warmStop394=null;}
     }
     private bool _watchBound394;
@@ -410,8 +458,8 @@ public partial class MainWindow
         var targetPath=local?.LocalPath;
         var donorEpoch=held.ReviewEpoch(donorId);
         var identity394=JsonSerializer.Serialize(new{key,composition,fingerprint,lyricKey,epoch,donorEpoch,sourcePath,targetPath,seconds=Math.Round(duration,1)});
-        if(!_profiles394.Take(identity394,Environment.TickCount64,review))return;
         _profiles394.Watch(SyncProfileStore.DefaultDirectory);
+        if(!_profiles394.Take(identity394,Environment.TickCount64,review))return;
         _working390=true;
         try{
             var result=await Task.Run(()=>BuildLink393(SyncProfileStore.DefaultDirectory,AppContext.BaseDirectory,
@@ -453,7 +501,7 @@ public partial class MainWindow
             LinkLyricsStatusText.Text=summary;
             if(!review)return;
             var preview=string.Join("\n",proposal.phrases.Take(10).Select(p=>$"{p.start:F2}–{p.end:F2}  {p.text}"));
-            bool Eligible()=>Current() && Reference390(id)==id && _cues.Count==0 && v.Cues.Count==0 &&
+            bool Eligible()=>Current() && !_profiles394.Dirty && Reference390(id)==id && _cues.Count==0 && v.Cues.Count==0 &&
                 !_automaticLyricsActive && !_manualProjectionMode && proposal.phrases.Select(p=>p.text).SequenceEqual(plain);
             if(!Eligible()){
                 System.Windows.MessageBox.Show(this,summary+"\n"+preview+"\nSomente consulta.");

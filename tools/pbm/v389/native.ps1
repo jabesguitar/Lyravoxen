@@ -83,6 +83,18 @@ if ($Mode -ne 'inventory') {
         Write-Output "$name Win32=$code"
         if ($code -ne 0) { exit 1 }
     }
+    # Observe the actual resolved module, even if multiple copies are present.
+    try {
+        $resolved=@([System.Diagnostics.Process]::GetCurrentProcess().Modules | Where-Object { $_.ModuleName -ieq 'vcomp140.dll' })
+        if(!$resolved.Count){Write-Output 'VCOMP403 not-loaded'}
+        foreach($m in $resolved){
+            $location='other'
+            if((Split-Path $m.FileName -Parent) -ieq [Environment]::SystemDirectory){$location='system32'}
+            elseif((Split-Path $m.FileName -Parent) -ieq $dir){$location='noavx'}
+            $digest=(Get-FileHash -LiteralPath $m.FileName -Algorithm SHA256).Hash
+            Write-Output "VCOMP403 $location $digest"
+        }
+    } catch { Write-Output 'VCOMP403 unavailable' }
     Write-Output 'calling whisper_lang_id'
     $id = [LyraPeProbe]::Portuguese()
     Write-Output "pt=$id"

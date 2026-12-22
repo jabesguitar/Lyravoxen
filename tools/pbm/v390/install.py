@@ -94,7 +94,7 @@ edit('Services/WhisperDiagnostics.cs','throw new InvalidOperationException(Expla
             throw new InvalidOperationException(Explain()+(missingOpenMp?
                 " VCOMP140.dll ausente nos diretórios de carga. Verifique o Microsoft Visual C++ v14 x64 em https://aka.ms/vc14/vc_redist.x64.exe e execute o diagnóstico após o reparo.":""), ex);''')
 edit('MainWindow.LiveVisual.cs','var key=Binding389(v);','var key=Binding389(v);\n            _ = PrepareReserve394(v,key);')
-edit('MainWindow.LiveVisual.cs','_frames389.Clear(); return;','CancelWarm394(); _frames389.Clear(); return;')
+edit('MainWindow.LiveVisual.cs','_frames389.Clear(); return;','if(_playbackEnded || _isLocalAudioPlaying)CancelWarm394(); _frames389.Clear(); return;')
 entry='if(seconds==_position389 || _cards389.Count>=300 || _errors389>=3)return;'
 edit('MainWindow.LiveVisual.cs',entry,'''if(!_working390 && Probe394(key) && Untimed390(v).Length>=2)
                 _ = PrepareVocal390(v,_cards389.ToArray(),false);
@@ -124,4 +124,29 @@ assert part.count('_manualProjectionMode = false;')==1 and part.count('_manualDr
 part=part.replace('_manualProjectionMode = false;', 'if(!preserveProjection || !keepSameSongDraft)_manualProjectionMode = false;')
 part=part.replace('_manualDraftProjectionActive = false;', 'if(!preserveProjection || !keepSameSongDraft)_manualDraftProjectionActive = false;')
 s=s[:start]+part+s[end:]
+path.write_text(s,encoding='utf8')
+
+# No player replacement. Keep the existing seek handler and the cold path.
+shutil.copy(here.parent/'v401'/'Standby402.cs',root)
+path=root/'MainWindow.xaml.cs'
+s=path.read_text(encoding='utf-8-sig')
+swap('            _playerSessionId = Guid.NewGuid().ToString("N");','            CancelWarm394();\n            _playerSessionId = Guid.NewGuid().ToString("N");')
+swap('            // Hiding a WebView does not stop audio.', '''            bool reuse402=Consume402(video,preserveProjection);
+            // Hiding a WebView does not stop audio.''')
+swap('            LocalAudioPlayer.Stop();\n            LocalAudioPlayer.Source = null;', '''            if(!reuse402){
+                LocalAudioPlayer.Stop();
+                LocalAudioPlayer.Source=null;
+            }''')
+swap('            LocalAudioPlayer.Source = new Uri(video.LocalPath);','''            if(reuse402){
+                AppLog.Info("STANDBY402 taking existing muted decoder");
+                LocalAudioPlayer_MediaOpened(LocalAudioPlayer,new RoutedEventArgs());
+            }else LocalAudioPlayer.Source = new Uri(video.LocalPath);''')
+swap('    private void EndPlayback(string status)\n    {','    private void EndPlayback(string status)\n    {\n        CancelWarm394();')
+for name,kind in [('MediaFailed','ExceptionRoutedEventArgs'),('MediaEnded','RoutedEventArgs')]:
+    start='    private void LocalAudioPlayer_'+name+'(object sender, '+kind+' e)\n    {'
+    swap(start,start+'''
+        if(!_pendingLocalSeek && !_isLocalAudioPlaying && _currentVideo is { IsOffline:false }) {
+            CancelWarm394();
+            return;
+        }''')
 path.write_text(s,encoding='utf8')

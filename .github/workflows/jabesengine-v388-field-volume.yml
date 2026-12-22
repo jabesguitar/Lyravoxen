@@ -1,4 +1,4 @@
-name: V396 donor words, silent bridge and additional WPF replay
+name: V403 silent standby, concurrent profile protection and runtime identity
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -3225,6 +3225,8 @@ jobs:
                               task.GetAwaiter().GetResult();
                               return task.GetType().GetProperty("Result")!.GetValue(task);
                           }
+                          Check("profile403_concurrent_session", (bool)FieldCall(window235,"Races403")!);
+                          Check("standby403_in_assembly",assembly.GetType("Lyravoxen.Standby402")!=null);
                           Check("link394_events",((Task<bool>)FieldCall(window235,"CheckEvidence394",linkRoot393)!).GetAwaiter().GetResult());
                           var cache394=Path.Combine(linkRoot393,"cache.bin");
                           File.WriteAllBytes(cache394,new byte[524288]);
