@@ -1,5 +1,43 @@
 # LYRAVOXEN — ponto único de retomada auditada (PRA-L)
 
+## V400 • 22/12/2026 • ASTRA IV • 5/9
+
+Branch candidate/v388-field-volume. Início ba59adb1e75cff43cf922c368d05eb231762d094. Aplicativo montado pelos overlays da V388. Base 339/339 preservada como referência. Não usar checkout Desktop isolado. Nada foi entregue à produção.
+
+- [V394](https://github.com/jabesguitar/Lyravoxen/actions/runs/51088239603) 75af5b7ecda64ae1d8189662d733e7db7b237409
+- [V394B](https://github.com/jabesguitar/Lyravoxen/actions/runs/51088569539) 176ac766b2aebac5c2992c8e8662cc839b2a01b5
+- [V395](https://github.com/jabesguitar/Lyravoxen/actions/runs/51088766131) e4c477b2eda837fef653638e92e65dbdf2cbae60
+- [V396](https://github.com/jabesguitar/Lyravoxen/actions/runs/51089967997) 27b9e9cf75c73d50db0e8ab8be3b9865ba998241
+- [V397](https://github.com/jabesguitar/Lyravoxen/actions/runs/51090276632) 9f97e35dc1bbdfd600b9ed1405ca0984a4c2cae9
+- [V398](https://github.com/jabesguitar/Lyravoxen/actions/runs/51090503026) 5270945204b38877b3d0d0e36d99df6c812fea46
+- [V399](https://github.com/jabesguitar/Lyravoxen/actions/runs/51091188494) 47fe30fc16e23a6cd536e25fa6a16a401d5db62d
+- [V400](https://github.com/jabesguitar/Lyravoxen/actions/runs/51091615976) 1f061de0ef0a46524368988294444bf273865c8e
+
+### Aplicação diagnóstica
+
+Oito execuções concluídas com sucesso. V394B 7/7, 342/342. DLL 000D0D7BD3F6359B736998DB9AFF8380848D95AD0074D207F4CCA9430A8A699E.
+V396 7/7, 345/345 incluindo os 339 anteriores por nome. Suíte parcial 27/27. DLL 068C2CB8D09E68B34B93870772CFB93CC1623029B9CBEB9959ECCC04AD0A3071. Pacote de diagnóstico 17561487537, SHA256 GitHub 2d6346de2f171d406fa2c91433bf6b3833503a7c3cb049b3f6050921f4a2c7c6 com expiração prevista em 25/12/2026 às 12h11 de Fortaleza. Supervisão 17561237513 até 24/12 às 12h11. Job Windows 157757930652, decoder 157757334576. Crowdpleaser 82/82 renderizadas em revisão, despacho máximo 20 ms, sem áudio físico.
+
+Dois bloqueios confirmados. A chamada automática e TryLink393 retinham a tentativa vazia. O observador de *.sync.json registra geração, agrupa eventos (650 ms), limita nova busca na mesma identidade (4 s) e rejeita resultado obsoleto. A superfície reavalia metadados até a cada 5 s em reprodução. Sem varrer perfis a cada quadro. Uma mudança alheia na pasta pode gerar consulta extra. A suíte exercita chegada real por rename e a lógica de coalescência, não um ciclo de rede do YouTube.
+
+Sem perfil alvo e sem modelo disponível, a rota de referência V396 exige par cadastrado, cópias locais válidas, revisão da letra e perfil WhisperX da referência com fingerprint recalculada. O alinhador exige acompanhamento comum. O resultado .donor396.json fica apenas em consulta. Testes separados de decisão de perfil e DSP. Falta comprovar percurso integral dos pares históricos. Se há modelo e arquivos, o caminho local existente permanece prioritário. OCR identifica texto, nunca início vocal. Não usar um link sozinho como garantia.
+
+NoAVX. ggml-cpu-whisper.dll importa VCOMP140. VM com AVX2 e FMA, v14.52.37029.0 válida, CpuNoAvx forçado 6/9 no teste sintético. native.json separa ausência candidata, imagem incompatível, instrução ilegal e timeout. Falta laudo físico. Não copiar DLL avulsa.
+
+### Experimentos, sem autoridade de projeção
+
+V394 reproduziu dois seletores distintos de 51046617522. SELECT393 87/91 em 140, SCORE393 chosen 90/93. Em Is It Right? o centro foi selecionado, 18/26 brutas, 7/7 após abstenção. Índice 14 corrigido de 2649 para 9 ms, 16 e 17 recuperados. Nenhuma mudança em Feel ou Bad Side.
+
+V395 congelou a regra antes de consultar as anotações. JamendoLyrics de188c963fd4539bc769b3feb83582e5a9595e36, pesquisa sem redistribuição de mídia ou letras. Avercage 1465148, The.Madpix.Project 1530532, Jason Miller 1144143 (BY-NC-SA) e LUNABLIND 1492699 (BY-NC). Total 137/143 propostas em 207. V398 138/144 com seis erros e regressão em Vision, manter fora da DLL. Crowdpleaser 82/82 em 500 ms. Exercício das cinco situações sobre essas estimativas, danos simulados. Desvio total e letra estranha devem bloquear reparo, sem certificação de substituição.
+
+V397 reaplicou o worker V360 às 52 linhas experimentais V392 do coral MEC. Instrumental real 51 propostas, reverso 0, corte de 90 a 96 s com 49 e uma atravessando o corte. V399 excluiu a primeira entrada após salto de offset maior que 500 ms, sobraram 48/48 coerentes com a edição. Critério conservador experimental. WPF com DLL V394B reabriu 51/51 em revisão e limpou a tela em 115,74 s na lacuna de índice 28. Antecipação 1 s e desvio máximo do despacho 19,41 ms sobre relógio decodificado. Não mede exatidão musical. Sem alto-falantes nem tempo real.
+
+V396 confirma mudo do WebView antes de dispensar espera do JS. Controle de tarefa pendente 1,146 ms e timeout 336 ms. No retorno pausa local antes de liberar WebView. V398 comparou saída virtual PCM a 48 kHz, ganho 37% e mudo. Primeiro bloco mediano 76,81 ms sem pré-leitura e 76,66 ms com leitura de até 256 KiB. Mediana de deslocamento zero na ida e volta nos dois grupos de três. Controle com espera de 300 ms mediu 305,52 ms. Sem ganho demonstrado da pré-leitura. Não expandir cache. Falta validar rede, saída física e relógio da projeção.
+
+V400 retira uma linha por vez, mantém vizinhas e reaplica CTC em janela local. Com emissões em RAM, três medições por caso. Feel 38/40 propostas, 37 em 500 ms e razão de medianas 40,24x. Is It Right? 3/24, uma correta e 26,09x. Bad Side 45/70, 41 corretas e 89,85x. Todas as 86 reproduziram o cálculo completo em até 20 ms. No MEC local, 25/50 propostas, 18 em 500 ms e 61,80x. Somente cálculo, sem modelo, leitura ou interface. Reproduzir com PYTHONPATH de v390, emissões, measured.json, plain.json e choir.wav no diretório de trabalho. Artefatos de Actions expiram, verificar antes de tentar reexecução.
+
+Prioridade seguinte. Adquirir evidência inicial autorizada para link sem perfil nem arquivo, verificar par real ponta a ponta e holdout PT-BR. Manter abstidas e o gate histórico de três pares com direitos, duas marcações independentes, adjudicação e reserva de teste. Zero novos sincronismos físicos.
+
 ## V392 • 22/12/2026 • ASTRA III • 5/9
 Branch candidate/v388-field-volume. Base cc52d84caeb9680ce945ab9ee796e4c0b91d33cd (V391). Aplicação montada pelo overlay de .github/workflows/jabesengine-v388-field-volume.yml, não pelo checkout isolado da Desktop.
 - [Primeiro ciclo](https://github.com/jabesguitar/Lyravoxen/actions/runs/51038189437) b1b146b48046f6e47a36a7092e633643a85df0a2, 7/7, Windows 318/318. Ponte JS limitada e confirmação de avanço adaptativa, consenso monotônico de palavras com 2.000 grafos enumerados, diagnóstico do runtime nativo.
