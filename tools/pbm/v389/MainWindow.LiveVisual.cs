@@ -61,7 +61,7 @@ public partial class MainWindow
                 _frames389.Clear(); _cards389.Clear(); _lastAttempt389="";
                 _binding389=key;
             }
-            if(_cues.Count>0 && _cues.All(c=>c.IsManual || !c.NeedsReview) &&
+            if(!CurrentRecordingLyricsHeld && _cues.Count>0 && _cues.All(c=>c.IsManual || !c.NeedsReview) &&
                 _cues.Count==AcousticEditorStage.Canonical(v,_maxProjectionLines).Count) {
                 _next389=Environment.TickCount64+5000; return;
             }
