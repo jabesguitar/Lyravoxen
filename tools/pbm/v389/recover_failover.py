@@ -63,8 +63,8 @@ replacement='''    private async void LocalAudioPlayer_MediaOpened(object sender
             PersistCurrentPlaybackPosition(actual, force: true);
             AppLog.Info($"Failover decoder seek: requested={target:0.###}s actual={actual:0.###}s aligned={aligned} volume={LocalAudioPlayer.Volume:0.00} mute={LocalAudioPlayer.IsMuted} cues={_cues.Count}");
             StatusText.Text = aligned
-                ? $"Cópia offline retomada em {TimeSpan.FromSeconds(actual):mm\\:ss}. Música e letra alinhadas."
-                : $"Áudio offline abriu em {TimeSpan.FromSeconds(actual):mm\\:ss}; seek solicitado {TimeSpan.FromSeconds(target):mm\\:ss} ainda divergente.";
+                ? $"Cópia offline retomada em {TimeSpan.FromSeconds(actual):mm\\\\:ss}. Música e letra alinhadas."
+                : $"Áudio offline abriu em {TimeSpan.FromSeconds(actual):mm\\\\:ss}; seek solicitado {TimeSpan.FromSeconds(target):mm\\\\:ss} ainda divergente.";
             if (_currentVideo is { IsOffline: true } localVideo && !CurrentRecordingLyricsHeld &&
                 LocalAudioPlayer.NaturalDuration.HasTimeSpan)
                 _ = PrepareLocalAudioProfileAsync(localVideo);
