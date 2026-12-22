@@ -1,4 +1,4 @@
-name: V429 selectively verify residual accompaniment after mono insufficiency
+name: V430 isolate residual DSP validation from bounded Live219 startup
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -2325,6 +2325,21 @@ jobs:
           '@ | Set-Content v212-fixture.py -Encoding utf8
           & "$dest/python.exe" -E -s -B v212-fixture.py "$worker"
           if($LASTEXITCODE -ne 0){throw 'Shadow fixture generation failed'}
+      - name: Verify V429 residual and historical vocal DSP before callback startup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $worker=Join-Path $PWD 'artifacts/candidate-app/ai/acoustic-shadow'
+          $python=Join-Path $worker 'runtime/python.exe'
+          foreach($part in @('vocal390','test_vocal')){
+            Copy-Item "pbm-overlay/tools/pbm/v390/$part.py" "$worker/"
+          }
+          try {
+            & $python -E -s -B "$worker/test_vocal.py"
+            if($LASTEXITCODE -ne 0){throw 'V430 vocal DSP controls failed'}
+          } finally {
+            Remove-Item "$worker/test_vocal.py" -ErrorAction Stop
+          }
       - name: Stage audited input bridge on the existing portable Python runtime and test actual DSP
         shell: pwsh
         run: |
@@ -2337,7 +2352,7 @@ jobs:
             Copy-Item "candidate-tooling/tools/jabesengine/candidates/$f" "$live/$f" -Force
           }
           Copy-Item src/Lyravoxen.Desktop/LiveTap.cs "$live/LiveTap.cs" -Force
-          Copy-Item candidate-tooling/tools/jabesengine/candidates/v265_verify_pipe.py "$live/verify_pipe.py" -Force
+          Copy-Item pbm-overlay/tools/pbm/v430/verify_pipe.py "$live/verify_pipe.py" -Force
           $python=Join-Path $root 'ai/acoustic-shadow/runtime/python.exe'
           New-Item evidence -ItemType Directory -Force | Out-Null
           $out=(Join-Path $PWD 'evidence/v220-live-dsp.txt')
@@ -2436,13 +2451,10 @@ jobs:
           & "$sv/runtime/python.exe" -E -s -B "$sv/test421.py"
           if($LASTEXITCODE -ne 0){throw 'V421 retrieval tests'}
           Remove-Item "$sv/test421.py"
-          Copy-Item pbm-overlay/tools/pbm/v390/test_vocal.py "$sv/"
-          & "$sv/runtime/python.exe" -E -s -B "$sv/test_vocal.py"
-          if($LASTEXITCODE -ne 0){throw 'Vocal equivalence tests'}
+          if((Get-FileHash "$sv/vocal390.py").Hash -ne (Get-FileHash 'pbm-overlay/tools/pbm/v390/vocal390.py').Hash){throw 'V430 tested worker identity changed'}
           & "$sv/runtime/python.exe" -E -s -B "$sv/test_link393.py"
           if($LASTEXITCODE -ne 0){throw 'Segment transfer test'}
           Remove-Item "$sv/test_link393.py"
-          Remove-Item "$sv/test_vocal.py"
           Copy-Item pbm-overlay/tools/pbm/v389/native.ps1 "$field/"
           New-Item -ItemType Directory -Force evidence | Out-Null
           & "./$field/native.ps1" -Report evidence/native.json
@@ -3544,7 +3556,7 @@ jobs:
           $h=(Get-FileHash artifacts/field-distribution/Lyravoxen.dll).Hash
           if($h -ne (Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash){throw 'Distribution DLL mismatch'}
           @'
-          V429 - DIAGNOSTICO, NAO PARA PRODUCAO
+          V430 - DIAGNOSTICO, NAO PARA PRODUCAO
           Usar somente em VM Windows isolada ou conta Windows de teste separada.
           Nao substituir a instalacao atual nem usar perfil/cadastro de producao.
           Nao conectar o site real de Pedidos. Usar apenas fila local de teste.
@@ -3568,7 +3580,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V429-SUPERVISAO-E-RESULTADOS
+          name: V430-SUPERVISAO-E-RESULTADOS
           path: |
             evidence/replay390.json
             evidence/replay392.json
@@ -3591,7 +3603,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V429-DIAGNOSTICO-NAO-PRODUCAO
+          name: V430-DIAGNOSTICO-NAO-PRODUCAO
           path: artifacts/field-distribution/
           retention-days: 3
           if-no-files-found: error
