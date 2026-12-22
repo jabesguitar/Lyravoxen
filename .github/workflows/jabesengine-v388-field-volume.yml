@@ -1,4 +1,4 @@
-name: V389 field diagnostic - visual preparation and phrase clock
+name: V389B official clip recovery - visual preparation and phrase clock
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -2069,6 +2069,8 @@ jobs:
             python "pbm-overlay/tools/pbm/v389/$patch.py" "$src"
             if($LASTEXITCODE -ne 0){throw "V389 integration failed: $patch"}
           }
+          python pbm-overlay/tools/pbm/v389/youtube389.py "$src" --test
+          if($LASTEXITCODE -ne 0){throw "HTTP 429 test failed"}
           dotnet build "$src/Lyravoxen.Desktop.csproj" -c Release -r win-x64 -o artifacts/candidate-assembly
           if($LASTEXITCODE -ne 0){throw 'Full candidate build failed'}
           Copy-Item artifacts/original-app artifacts/candidate-app -Recurse
@@ -2213,6 +2215,7 @@ jobs:
           set "LYRAVOXEN_CLOCK_SHADOW_DIR=%LOCALAPPDATA%\Lyravoxen\ClockLab"
           set "LYRAVOXEN_TONAL_SHADOW=1"
           set "LYRAVOXEN_CAUSAL_REPLAY=1"
+          powershell.exe -NoProfile -NonInteractive -File "%~dp0native.ps1" -Report "%~dp0native.json"
           start "" "%~dp0Lyravoxen.exe"
           endlocal
           '@ | Set-Content artifacts/field-distribution/Iniciar-teste-motor.cmd -Encoding ascii
@@ -2268,7 +2271,7 @@ jobs:
           $env:PYTHONPATH=(Resolve-Path $sv).Path
           $env:TESSDATA_PREFIX=(Resolve-Path "$sv/ocr/tessdata").Path
           $env:Path=(Resolve-Path "$sv/ocr").Path+";"+$env:Path
-          python pbm-overlay/tools/pbm/v389/test_live.py "$env:WINDIR/Fonts/arial.ttf"
+          python pbm-overlay/tools/pbm/v389/test_live.py "$env:WINDIR/Fonts/arial.ttf" evidence/surface389.json
           if($LASTEXITCODE -ne 0){throw 'V389 visual batch failed'}
           Remove-Item Env:PYTHONPATH
           Remove-Item Env:TESSDATA_PREFIX
@@ -2948,6 +2951,31 @@ jobs:
                           Check("v387_original_unchanged",JsonSerializer.Serialize(fieldVideo,videoType)==fieldBefore);
                           Check("v387_resume_handler_present",window235.GetMethod("QueueSavedLyricsPreparationAsync",BindingFlags.Instance|BindingFlags.NonPublic)!=null);
                           Console.WriteLine("V387_SAVED_CONTINUATION "+JsonSerializer.Serialize(new{eligible=Resume387(tid306,fieldVideo,1,revision306),localReceipt=state306,synthetic=true,projectionAuthority=false,uiSaveClickExecuted=false}));
+                          var plain389=Activator.CreateInstance(p346)!;
+                          foreach(var entry389 in new[]{"Request","NextTrack","CurrentPlayback"}){
+                              string Route389(string id,object p,object? v)=>(string)FieldCall(window235,"PreparationRoute389",entry389,id,p,v,1)!;
+                              Check("v389_preserve_"+entry389,Route389(id341,Preview341(complete341),complete341)=="preserve");
+                              Check("v389_repair_"+entry389,Route389(id341,Preview341(partial341),partial341)=="repair");
+                              Check("v389_replace_"+entry389,Route389("M0phH2a8iFw",plain389,wrong386)=="replace");
+                              Check("v389_discover_"+entry389,Route389("ir6ZZQAphPE",plain389,null)=="discover");
+                          }
+                          object? Parse389(string id,string channel,string marker){
+                              var snippet=new{channelTitle=channel,title="CÍCERO NOGUEIRA | CHUVA DE VERÃO | CLIPE OFICIAL",
+                                  description=marker+"\n"+originalText+"\n"+originalText+"\n"+originalText+"\n#fim"};
+                              return FieldCall(window235,"ExtractOfficial389",JsonSerializer.SerializeToElement(new{items=new[]{new{id,snippet}}}));
+                          }
+                          var official389=Parse389("VCYKcIphGb4","Cícero Nogueira Oficial","LETRA:");
+                          Check("v389_official_review_only",official389!=null&&Get(official389,"CueCount")=="0"&&!Safe(official389));
+                          Check("v389_official_id",Parse389("M0phH2a8iFw","Cícero Nogueira Oficial","LETRA:")==null);
+                          Check("v389_official_artist",Parse389("VCYKcIphGb4","Outro artista","LETRA:")==null);
+                          Check("v389_official_marker",Parse389("VCYKcIphGb4","Cícero Nogueira Oficial","Contatos:")==null);
+                          var batch389=JsonSerializer.Deserialize<JsonElement>(File.ReadAllText("evidence/surface389.json"));
+                          var worker389=(Task)FieldCall(window235,"ReadSurface389",batch389,batch389.GetProperty("binding"),
+                              CancellationToken.None,Path.GetFullPath("artifacts/field-distribution"))!;
+                          worker389.GetAwaiter().GetResult();
+                          var cards389=(Array)worker389.GetType().GetProperty("Result")!.GetValue(worker389)!;
+                          Check("v389_compiled_surface_worker",cards389.Length==2);
+                          Console.WriteLine("V389 COMPILED fixture only: 4x3 policy + isolated PT OCR + official description gates; no operator video or vocal proof");
                           var page388=assembly.GetType("Lyravoxen.YouTubePlayerPage",true)!;
                           string Html388(double v,bool muted,bool auto)=>(string)FieldCall(page388,"Build","ABCDEFGHIJK","v388-test",0d,auto,v,muted)!;
                           Check("v388_zero_volume_mute_preserved",Html388(0d,true,false).Contains("const resumeVolume = 0;")&&Html388(0d,true,false).Contains("const resumeMuted = true;"));
@@ -3123,18 +3151,20 @@ jobs:
           $h=(Get-FileHash artifacts/field-distribution/Lyravoxen.dll).Hash
           if($h -ne (Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash){throw 'Distribution DLL mismatch'}
           @'
-          V388 - DIAGNOSTICO, NAO PARA PRODUCAO
+          V389B - DIAGNOSTICO, NAO PARA PRODUCAO
           Usar somente em VM Windows isolada ou conta Windows de teste separada.
           Nao substituir a instalacao atual nem usar perfil/cadastro de producao.
           Nao conectar o site real de Pedidos. Usar apenas fila local de teste.
-          FFmpeg, ffprobe, Tesseract com idioma por sao pre-requisitos externos da supervisao visual.
+          O OCR da superficie usa Tesseract por incluso. FFmpeg e ffprobe continuam externos para arquivos locais.
+          Revise os cartoes em %LOCALAPPDATA%\Lyravoxen\VisualReview. Sao tempos de tela, sem prova vocal.
+          O iniciador gera native.json para diagnostico de carregamento das DLLs NoAVX.
           O pacote nao autoriza projeção de tempos candidatos nao verificados.
           '@ | Set-Content artifacts/field-distribution/LEIA-ANTES-DE-TESTAR.txt -Encoding utf8
           Write-Host ("V324_CLEAN_DLL "+$h)
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V389-SUPERVISAO-E-RESULTADOS
+          name: V389B-SUPERVISAO-E-RESULTADOS
           path: |
             evidence/native.json
             evidence/V180-panel.png
@@ -3148,7 +3178,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V389-DIAGNOSTICO-NAO-PRODUCAO
+          name: V389B-DIAGNOSTICO-NAO-PRODUCAO
           path: artifacts/field-distribution/
           retention-days: 3
           if-no-files-found: error

@@ -24,3 +24,7 @@ for ts in [[2,1],[1,4],[1,float('nan')],[1,1]]:
     except ValueError: continue
     raise AssertionError(ts)
 print('V389 live visual OCR passed (fixture only)')
+if len(sys.argv)>2:
+    with open(sys.argv[2],'w') as file:
+        json.dump(dict(binding=dict(recording='ir6ZZQAphPE',session='fixture',revision='unit'),
+             frames=[dict(seconds=t,png=x) for t,x in zip([1,1.5,2,2.5],[a,a,b,b])]),file)

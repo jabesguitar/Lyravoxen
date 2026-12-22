@@ -21,3 +21,14 @@ patch("MediaFailover","autoplay: true, startVolume: resumeVolume);",
 key="_lastYoutubeVolume = Math.Clamp(LocalAudioPlayer.Volume, 0d, 1d);"
 patch("MediaFailover",key,key+"\n        _lastYoutubeMuted = LocalAudioPlayer.IsMuted;")
 print('V389 visual clock, profile gates and mute handoff installed')
+shutil.copy(Path(__file__).with_name("MainWindow.OfficialDescription.cs"),root)
+key='if(local is not null)return local;'
+patch("KnownReferenceRecovery",key,key+"""
+        if(await OfficialText389(videoId,rejected) is {} official)return official;""")
+key='var result=await AutomaticMusicPreparation.RunReplacementAsync(AppContext.BaseDirectory,dir,id,source,ct);'
+patch("GospelDiscovery",key,'''var official=await OfficialText389(id,RecordingLyricsHoldStore.Shared.ReplacementRejectedText(id,source));
+                ct.ThrowIfCancellationRequested();
+                var result=official is null
+                    ? await AutomaticMusicPreparation.RunReplacementAsync(AppContext.BaseDirectory,dir,id,source,ct)
+                    : new AutomaticMusicPreparation.Result(id,"replacement_official_description",null,null,null,null,0)
+                        {TextAlternatives=new[]{official}};''')

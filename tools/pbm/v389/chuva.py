@@ -43,7 +43,9 @@ change(anchor,'''    // V389: use previously reviewed composition hints before c
         // Always release before yielding, including on cancellation.
         for(int pass=0;pass<2;pass++){
             await _gospelSerial.WaitAsync(ct);
-            if(Priority389(id)||!_gospelJobs.Keys.Any(Priority389)&&!_replacementJobs.Keys.Any(Priority389))return;
+            try{
+                if(Priority389(id)||!_gospelJobs.Keys.Any(Priority389)&&!_replacementJobs.Keys.Any(Priority389))return;
+            }catch{_gospelSerial.Release();throw;}
             _gospelSerial.Release();
             await Task.Yield();
         }
@@ -51,6 +53,9 @@ change(anchor,'''    // V389: use previously reviewed composition hints before c
     }
 '''+anchor)
 old='        if(_replacementJobs.Count+_gospelJobs.Count>=12)return null;'
+cache='''        if(_replacementResults.TryGetValue(id,out var done)&&done.Key==key&&DateTime.UtcNow-done.Created<TimeSpan.FromSeconds(90))
+            return Task.FromResult(done.Result);'''
+change(cache,'')
 change(old,'''        var choices=LocalReplacements389(id,source);
         if(choices.Count>0&&RecordingLyricsHoldStore.Shared.ReplacementSearchKey(id,source)==key){
             var result=new AutomaticMusicPreparation.Result(id,choices.Count==1?"replacement_local_ready":"replacement_local_conflict",null,null,null,null,0)
@@ -60,6 +65,8 @@ change(old,'''        var choices=LocalReplacements389(id,source);
                 StatusText.Text="Letra substituta local disponível em Consultar fontes musicais. Confira a versão. Tempos pendentes.";
             return Task.FromResult(result);
         }
+        if(_replacementResults.TryGetValue(id,out var done)&&done.Key==key&&DateTime.UtcNow-done.Created<TimeSpan.FromSeconds(90))
+            return Task.FromResult(done.Result);
         if(_replacementJobs.Count+_gospelJobs.Count>=Capacity389(id))return null;''')
 guard='        if(_gospelJobs.Count+_replacementJobs.Count>=12&&!_gospelJobs.ContainsKey(id)&&!_replacementJobs.ContainsKey(id))return;'
 change(guard,'')
@@ -70,3 +77,28 @@ assert s.count('await _gospelSerial.WaitAsync(ct);entered=true;')==2
 s=s.replace('await _gospelSerial.WaitAsync(ct);entered=true;','await EnterDiscovery389(id,ct);entered=true;ct.ThrowIfCancellationRequested();').replace('ct.ThrowIfCancellationRequested();ct.ThrowIfCancellationRequested();','ct.ThrowIfCancellationRequested();')
 file.write_text(s,encoding='utf-8')
 print('V389 replacement lookup and foreground queue installed')
+# Keep the priority that initiated a shared request, even before a player exists.
+anchor='    private void QueueAutomaticMusic(string id,LyricsPreview preview,IEnumerable<LibraryFolder> folders)'
+change(anchor,'''    internal static string PreparationRoute389(string entry,string id,LyricsPreview preview,LibraryVideo? source,int size)
+    {
+        if(entry is not ("Request" or "NextTrack" or "CurrentPlayback") ||
+           !GospelDiscoveryProcess.ValidId(id) || source!=null && source.VideoId!=id)return "reject";
+        if(RecordingLyricsHoldStore.Shared.ReplacementSearchKey(id,source)!=null)return "replace";
+        if(RecordingLyricsHoldStore.Shared.IsHeld(id) || source!=null &&
+            (source.IsOffline || RecordingLyricsHoldStore.Shared.IsRecordBlocked(source)))return "reject";
+        if(!AutomaticMusicPreparation.NeedsCooperative(id,preview,source,size))return "preserve";
+        return string.IsNullOrWhiteSpace(source?.FullLyrics)?"discover":"repair";
+    }
+    private void QueueAutomaticMusic(string id,LyricsPreview preview,IEnumerable<LibraryFolder> folders,
+        AiPreparationPriority priority=AiPreparationPriority.CurrentPlayback)''')
+change('        if(RecordingLyricsHoldStore.Shared.ReplacementSearchKey(id,source) is not null){',
+'''        var route=PreparationRoute389(priority.ToString(),id,preview,source,_maxProjectionLines);
+        if(route=="preserve"||route=="reject")return;
+        if(route=="replace"){''')
+change('        if(!AutomaticMusicPreparation.NeedsCooperative(id,preview,v,_maxProjectionLines))return;','')
+file.write_text(s,encoding='utf-8')
+gp=src/'MainWindow.AiPreparationIntegration.cs'
+s=gp.read_text(encoding='utf-8-sig')
+change('QueueAutomaticMusic(videoId,result,snapshot);','QueueAutomaticMusic(videoId,result,snapshot,priority);')
+change('QueueAutomaticMusic(videoId,preview,_library);','QueueAutomaticMusic(videoId,preview,_library,priority);')
+gp.write_text(s,encoding='utf-8')

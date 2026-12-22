@@ -50,7 +50,14 @@ public partial class MainWindow
             bool Current()=>SurfaceAvailable389(v) && Binding389(v)==key &&
                 Math.Abs(_playerDurationSeconds-duration)<.1;
             if(_binding389!=key || seconds<_position389 || seconds-_position389>6) {
-                if(_binding389!=key)_errors389=0;
+                if(_binding389!=key) {
+                    _errors389=0; _position389=-1;
+                    if(_offer389!=null && ReferenceEquals(_currentCatalogLyrics,_offer389)) {
+                        _currentCatalogLyrics=null; _currentCatalogLyricsVideoId=null;
+                        UseCatalogLyricsButton.Visibility=System.Windows.Visibility.Collapsed;
+                    }
+                    _offer389=null;
+                }
                 _frames389.Clear(); _cards389.Clear(); _lastAttempt389="";
                 _binding389=key;
             }
@@ -73,7 +80,7 @@ public partial class MainWindow
             _frames389.Clear();
             var binding=new{recording=id,session,revision};
             var stop=_gospelStop.Token;
-            var observed=await Task.Run(()=>ReadSurface389(new{binding,frames},binding,stop));
+            var observed=await Task.Run(()=>ReadSurface389(new{binding,frames},binding,stop,AppContext.BaseDirectory));
             stop.ThrowIfCancellationRequested();
             if(!Current() || _lastKnownPlaybackSeconds<seconds-.35 || _lastKnownPlaybackSeconds>seconds+5)return;
             _errors389=0;
@@ -102,6 +109,14 @@ public partial class MainWindow
                 } finally {File.Delete(temp);}
             });
             if(!Current())return;
+            if(!string.IsNullOrWhiteSpace(v.FullLyrics)){
+                // A matching excerpt is useful for review but cannot establish a sung onset.
+                var line=cards[^1];
+                string Clean(string x)=>System.Text.RegularExpressions.Regex.Replace(x.Trim(),@"\s+"," ");
+                var excerpt=Clean(line.text);
+                if(excerpt.Length>=12 && Clean(v.FullLyrics).Contains(excerpt,StringComparison.OrdinalIgnoreCase))
+                    LinkLyricsStatusText.Text=$"Legenda confere com trecho cadastrado em {line.start:F1}–{line.end:F1} s de tela. Entrada vocal pendente.";
+            }
             AppLog.Info("V389 "+id+" cartões visuais="+cards.Length+"; sem autoridade vocal");
             var lyrics=string.IsNullOrWhiteSpace(v.FullLyrics)?text:v.FullLyrics;
             if(!LyricsTextCleaner.LooksLikeLyrics(lyrics))return;
@@ -127,9 +142,9 @@ public partial class MainWindow
         } finally {_busy389=false;}
     }
 
-    private static async Task<VisibleCard[]> ReadSurface389(object request,object expected,CancellationToken stop)
+    private static async Task<VisibleCard[]> ReadSurface389(object request,object expected,CancellationToken stop,string app)
     {
-        var dir=Path.Combine(AppContext.BaseDirectory,"ai","acoustic-shadow");
+        var dir=Path.Combine(app,"ai","acoustic-shadow");
         var tess=Path.Combine(dir,"ocr");
         var psi=new ProcessStartInfo(Path.Combine(dir,"runtime","python.exe")) {
             UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=dir,
