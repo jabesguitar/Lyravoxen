@@ -1,4 +1,4 @@
-from vocal390 import draft
+from vocal390 import draft,supplement431
 import json,tempfile,unittest
 from pathlib import Path
 import numpy as np
@@ -17,6 +17,22 @@ class Test(unittest.TestCase):
         self.x=rng.normal(0,3000,30*16000)
         write(self.a,16000,(self.x+rng.normal(0,1600,len(self.x))).astype('int16'))
         write(self.b,16000,np.r_[np.zeros(32000),self.x].astype('int16'))
+    def test_supplement431(self):
+        lines=[[[],x,0,32] for x in ['primeira','segunda','terceira','quarta','quinta']]
+        def row(i,a,b):return dict(index=i,start=a,end=b,text=lines[i][1])
+        exact=[row(0,2,3),row(2,10,11),row(4,20,21)]
+        ctc=[row(0,2.1,3.1),row(1,5,6),row(2,10.1,11.1),row(3,15,16),row(4,20.1,21.1)]
+        joined=supplement431(exact,ctc,lines,32)
+        self.assertEqual(len(joined),5)
+        self.assertEqual(joined[::2],exact)
+        self.assertIsNone(supplement431(exact,[row(0,3,4),*ctc[1:]],lines,32))
+        self.assertIsNone(supplement431(exact,[ctc[0],ctc[1]],lines,32))
+        self.assertIsNone(supplement431(exact,[*ctc,ctc[-1]],lines,32))
+        self.assertIsNone(supplement431(exact,[ctc[0],dict(ctc[1],text='wrong'),*ctc[2:]],lines,32))
+        overlap=[ctc[0],row(1,5,12),*ctc[2:]]
+        self.assertEqual(supplement431(exact,overlap,lines,32),[exact[0],exact[1],ctc[3],exact[2]])
+        self.assertEqual(exact,[row(0,2,3),row(2,10,11),row(4,20,21)])
+        print('SUPPLEMENT431 3->5 controlled, exact unchanged, incompatible candidates rejected')
     def test_verified(self):
         r=draft(self.r,self.a,self.b)
         path=self.a.with_suffix('.json');path.write_text(json.dumps(r))

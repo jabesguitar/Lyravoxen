@@ -23,6 +23,15 @@ path=root/'sealed.json'
 path.write_text(json.dumps(r,allow_nan=False))
 sealed=json.loads(path.read_bytes())
 assert sealed==r
+# Real cached acoustic posterior, no words supplied. This is not a new independent recording.
+empty=draft(dict(req,words=[]),wav,wav)
+assert empty==r and not empty['projection_authority']
+for request,a,b in [(dict(req,words=[],localReview420=False),wav,wav),
+                    (dict(req,words=[],reference='REF00000001'),wav,wav)]:
+    try:draft(request,a,b)
+    except ValueError:pass
+    else:raise AssertionError('unqualified empty ASR')
+print('CTC431_NO_WORDS',len(empty['phrases']),'same sealed result; no projection authority')
 try:evidence(wav,cache,plain[::-1],duration)
 except ValueError as e:assert str(e)=='weak identity contrast'
 else:raise AssertionError('reversed')

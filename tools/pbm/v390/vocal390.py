@@ -111,6 +111,35 @@ def secondary420(lines,words,duration):
     require(len({''.join(map(phonetic420,tokens(p['text']))) for p in phrases})>=2,'insufficient unique matches')
     return phrases
 
+def supplement431(exact,ctc,lines,duration):
+    """Conservative union by occurrence, never replace an accepted word anchor.
+    At least two agreeing CTC anchors are required; additions must be bracketed.
+    """
+    known={row['index']:row for row in exact}
+    if len(known)!=len(exact) or len(known)<2:return None
+    offered={}
+    for row in ctc:
+        i=row['index']
+        if type(i)!=int or not 0<=i<len(lines) or i in offered or row['text']!=lines[i][1]:
+            return None
+        if not 0<=row['start']<row['end']<=duration:return None
+        offered[i]=row
+    common=sorted(known.keys() & offered.keys())
+    if len(common)<2 or any(abs(known[i]['start']-offered[i]['start'])>.5 or
+                            abs(known[i]['end']-offered[i]['end'])>.5 for i in common):
+        return None
+    additions={}
+    for i,r in offered.items():
+        if i in known or not common[0]<i<common[-1]:continue
+        a=max(k for k in common if k<i)
+        b=min(k for k in common if k>i)
+        if known[a]['end']<=r['start']<r['end']<=known[b]['start']:
+            additions[i]=r
+    if not additions:return None
+    joined=[r for _,r in sorted({**known,**additions}.items())]
+    if any(a['end']>b['start'] for a,b in zip(joined,joined[1:])):return None
+    return joined
+
 def draft(req,source,target,residual=None):
     video,reference=req['video'],req['reference']
     require(all(re.fullmatch('[A-Za-z0-9_-]{11}',s) for s in (video,reference)),'id')
@@ -122,7 +151,10 @@ def draft(req,source,target,residual=None):
         require(0<=a<b<=600 and (not words or a>=words[-1][1]),'asr order')
         k=tokens(w['text'])
         if k: words.append((''.join(k),a,b))
-    require(6<=len(words)<=5000,'missing vocal words')
+    require(len(words)<=5000,'missing vocal words')
+    # Empty/short ASR can still be reviewed by a provisioned, audio-bound CTC cache.
+    # No cross-recording or screen-only fallback is permitted here.
+    ctc_only=len(words)<6
     lines=[]
     last_card=-1
     for card in req['cards']:
@@ -148,6 +180,16 @@ def draft(req,source,target,residual=None):
         # Missing screen bounds offer no disambiguation of repeated occurrences.
         lines=[[tokens(line),line.strip(),0,duration] for line in req.get('plain',[]) if tokens(line)]
     require(2<=len(lines)<=400,'structure')
+    def ctc_result(rows):
+        return dict(video=video,reference=reference,duration=duration,revision=req['revision'],
+            phrases=rows,lines=len(lines),kind='ctc_review',segmented=False,projection_authority=False)
+    if ctc_only:
+        require(req.get('localReview420') is True and video==reference and registered and
+                source==target and residual is None and isinstance(source,Path) and source.is_file(),'missing vocal words')
+        from ctc424 import local
+        rows=local(source,[line[1] for line in lines],duration)
+        require(bool(rows),'missing vocal words')
+        return ctc_result(rows)
     regions=[]
     residual_used=False
     if video!=reference:
@@ -213,7 +255,7 @@ def draft(req,source,target,residual=None):
         a,b=words[i][1],words[j-1][2]
         shift=offset(a,b)
         require(not phrases or phrases[-1]['end']<=a+shift,'target overlap')
-        phrases.append(dict(start=a+shift,end=b+shift,text=lines[row][1]))
+        phrases.append(dict(index=row,start=a+shift,end=b+shift,text=lines[row][1]))
     secondary=False
     if req.get('localReview420') is True and video==reference and registered and len({tuple(tokens(p['text'])) for p in phrases})<2:
         try:
@@ -224,8 +266,21 @@ def draft(req,source,target,residual=None):
             from ctc424 import local
             rows=local(source,[line[1] for line in lines],duration)
             if not rows:raise
-            return dict(video=video,reference=reference,duration=duration,revision=req['revision'],
-                phrases=rows,lines=len(lines),kind='ctc_review',segmented=False,projection_authority=False)
+            return ctc_result(rows)
+    # Only supplement incomplete exact matches on the identical recording.
+    # Avoid the model path entirely when exact coverage is complete.
+    if (not secondary and req.get('localReview420') is True and video==reference and registered
+        and 2<=len(phrases)<len(lines) and isinstance(source,Path) and source.is_file()):
+        try:
+            from ctc424 import local
+            rows=local(source,[line[1] for line in lines],duration)
+            joined=supplement431(phrases,rows,lines,duration) if rows else None
+            if joined:return ctc_result(joined)
+        except (ValueError,OSError,ImportError,RuntimeError):
+            pass # Optional specialist failure cannot erase existing exact review.
+    # Preserve the legacy output contract when no supplementary evidence was accepted.
+    if not secondary:
+        phrases=[{k:v for k,v in row.items() if k!='index'} for row in phrases]
     require(len(phrases)>=2 and len({tuple(tokens(p['text'])) for p in phrases})>=2,'insufficient unique matches')
     return dict(video=video,reference=reference,duration=duration,revision=req['revision'],
         phrases=phrases,lines=len(lines),anchors=hits,regions=regions,offset=delta,segmented=bool(regions),kind='residual_review' if residual_used else 'phonetic_review' if secondary else 'whisper_words_review',

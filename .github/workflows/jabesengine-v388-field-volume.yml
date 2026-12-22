@@ -1,4 +1,4 @@
-name: V430 isolate residual DSP validation from bounded Live219 startup
+name: V431 preserve exact vocal anchors and recover missing review lines using bound CTC
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -3556,7 +3556,7 @@ jobs:
           $h=(Get-FileHash artifacts/field-distribution/Lyravoxen.dll).Hash
           if($h -ne (Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash){throw 'Distribution DLL mismatch'}
           @'
-          V430 - DIAGNOSTICO, NAO PARA PRODUCAO
+          V431 - DIAGNOSTICO, NAO PARA PRODUCAO
           Usar somente em VM Windows isolada ou conta Windows de teste separada.
           Nao substituir a instalacao atual nem usar perfil/cadastro de producao.
           Nao conectar o site real de Pedidos. Usar apenas fila local de teste.
@@ -3580,7 +3580,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V430-SUPERVISAO-E-RESULTADOS
+          name: V431-SUPERVISAO-E-RESULTADOS
           path: |
             evidence/replay390.json
             evidence/replay392.json
@@ -3603,7 +3603,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V430-DIAGNOSTICO-NAO-PRODUCAO
+          name: V431-DIAGNOSTICO-NAO-PRODUCAO
           path: artifacts/field-distribution/
           retention-days: 3
           if-no-files-found: error
