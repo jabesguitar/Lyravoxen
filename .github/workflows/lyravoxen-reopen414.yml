@@ -33,6 +33,7 @@ jobs:
           foreach($source in Get-ChildItem measured/*.json){
             python tools/pbm/v412/reopen.py $source.FullName
             if($LASTEXITCODE -ne 0){throw 'Recording or text mismatch'}
+            (Get-Content tools/pbm/v390/replay.csproj -Raw).Replace("../../../../artifacts/","../../../artifacts/") | Set-Content tools/pbm/v390/replay.csproj
             dotnet run --project tools/pbm/v390/replay.csproj -c Release -- fixture/review.json fresh
             if($LASTEXITCODE -ne 0){throw 'Reopen or WPF failed'}
             Move-Item evidence/independent393.json "evidence/$($source.BaseName).json"
