@@ -24,12 +24,13 @@ tracks={r['URL'].split('/')[4]:r for r in read(get('JamendoLyrics.csv')) if r['L
 # Fix eligibility before opening any annotation. Exclude prior V393/V395.
 excluded=set(IDS+lab.IDS)
 IDS=sorted(k for k,v in tracks.items() if k not in excluded and k.isdigit()
-    and v['LicenseType'] in ('BY','BY-SA','BY-NC','BY-NC-SA')
-    and all(c.isalnum() or c in '._-' for c in Path(v['Filepath']).stem))[:10]
+    and v['LicenseType'] in ('BY','BY-SA','BY-NC','BY-NC-SA','BY-ND','BY-NC-ND')
+    and all(c.isalnum() or c in '._-' for c in Path(v['Filepath']).stem))[:13]
+assert IDS,'no additional recordings'
 print('BATCH413',IDS,flush=True)
 def media(i,kind):
     rec=tracks[IDS[i]]
-    assert rec['LicenseType'] in ('BY','BY-SA','BY-NC','BY-NC-SA')
+    assert rec['LicenseType'] in ('BY','BY-SA','BY-NC','BY-NC-SA','BY-ND','BY-NC-ND')
     stem=Path(rec['Filepath']).stem
     if kind==0 and sys.argv[1]!='score':raise ValueError('sealed')
     return get(['annotations/lines/'+stem+'.csv','subsets/en/mp3/'+stem+'.mp3','lyrics/'+stem+'.txt'][kind])

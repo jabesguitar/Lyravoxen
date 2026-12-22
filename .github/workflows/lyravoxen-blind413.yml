@@ -1,4 +1,4 @@
-name: V413 blind acoustic timing on additional recordings, score after sealing
+name: V413B private measurement only, blind acoustic timing on additional recordings, score after sealing
 on:
   push:
     branches: [candidate/v388-field-volume]
