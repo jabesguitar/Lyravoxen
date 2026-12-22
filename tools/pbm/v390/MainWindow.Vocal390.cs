@@ -70,9 +70,9 @@ public partial class MainWindow
         return words.ToArray();
     }
 
-    private static async Task<Proposal390> Align390(object request,string reference,string target,CancellationToken stop)
+    private static async Task<Proposal390> Align390(object request,string reference,string target,CancellationToken stop,string app)
     {
-        var dir=Path.Combine(AppContext.BaseDirectory,"ai","acoustic-shadow");
+        var dir=Path.Combine(app,"ai","acoustic-shadow");
         var psi=new ProcessStartInfo(Path.Combine(dir,"runtime","python.exe")){
             WorkingDirectory=dir,UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,
             RedirectStandardOutput=true,RedirectStandardError=true,StandardInputEncoding=new System.Text.UTF8Encoding(false)};
@@ -93,6 +93,22 @@ public partial class MainWindow
         return JsonSerializer.Deserialize<Proposal390>(json)??throw new InvalidDataException();
     }
 
+    private string[] Untimed390(LibraryVideo v)
+    {
+        var id=v.VideoId;
+        string? plain=null;
+        if(CurrentRecordingLyricsHeld){
+            if(_replacementResults.TryGetValue(id,out var hit) &&
+               hit.Key==RecordingLyricsHoldStore.Shared.ReplacementSearchKey(id,v) &&
+               hit.Result.TextAlternatives.Count==1)
+                plain=hit.Result.TextAlternatives[0].PlainText;
+        }else if(!string.IsNullOrWhiteSpace(v.FullLyrics))plain=v.FullLyrics;
+        else if(_automaticMusic.TryGetValue(id,out var prepared) && prepared.Result.Text is {} candidate)
+            plain=candidate.PlainText;
+        return string.IsNullOrWhiteSpace(plain)||plain.Length>80000?Array.Empty<string>():
+            plain.Split('\n',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
+    }
+
     private async void ReviewVocal390(object sender,System.Windows.RoutedEventArgs e)
     {
         try{
@@ -100,7 +116,10 @@ public partial class MainWindow
                 StatusText.Text="Abra a gravação online e aguarde a identificação da duração.";return;
             }
             var path=Path.Combine(VocalFolder390(),v.VideoId+".json");
-            if(!File.Exists(path)){StatusText.Text="Aguardando cartões do supervisor visual.";return;}
+            if(!File.Exists(path)){
+                if(Untimed390(v).Length<2){StatusText.Text="Aguardando texto ou cartões visuais.";return;}
+                await PrepareVocal390(v,Array.Empty<VisibleCard>(),true);return;
+            }
             using var doc=JsonDocument.Parse(File.ReadAllText(path));
             var root=doc.RootElement;
             if(root.GetProperty("binding").GetProperty("recording").GetString()!=v.VideoId ||
@@ -112,7 +131,9 @@ public partial class MainWindow
 
     private async Task PrepareVocal390(LibraryVideo v,VisibleCard[] cards,bool review)
     {
-        if(_working390 || !SurfaceAvailable389(v) || cards.Length<2)return;
+        if(_working390 || !SurfaceAvailable389(v))return;
+        var plain=Untimed390(v);
+        if(cards.Length<2 && plain.Length<2)return;
         var id=v.VideoId;
         var key=Binding389(v);
         var revision=StructuralEditorDraftAdapter.Revision(v,_maxProjectionLines);
@@ -132,14 +153,15 @@ public partial class MainWindow
         var targetPath=target.LocalPath!;
         var held=RecordingLyricsHoldStore.Shared;
         var epoch=held.ReviewEpoch(id);
+        var referenceEpoch=held.ReviewEpoch(reference);
         bool Current()=>!stop.IsCancellationRequested && SurfaceAvailable389(v) && key==Binding389(v) &&
-            Math.Abs(duration-_playerDurationSeconds)<.1 && held.ReviewEpoch(id)==epoch &&
+            Math.Abs(duration-_playerDurationSeconds)<.1 && held.ReviewEpoch(id)==epoch && held.ReviewEpoch(reference)==referenceEpoch &&
             ReferenceEquals(target,Offline390(id)) && ReferenceEquals(source,Offline390(reference)) &&
             source.LocalPath==sourcePath && target.LocalPath==targetPath && (id==reference||!held.IsHeld(reference));
         if(!Current())return;
         if(_attemptKey390!=key){_attemptKey390=key;_count390=0;_fail390=0;}
         if(!review && (_fail390>=3 || (_count390!=0 && cards.Length<_count390+4)))return;
-        _count390=cards.Length;
+        _count390=Math.Max(1,cards.Length);
         _working390=true;
         var folder=VocalFolder390();
         var scratch=Path.Combine(folder,Guid.NewGuid().ToString("N"));
@@ -151,9 +173,9 @@ public partial class MainWindow
                 Convert.ToHexString(SHA256.HashData(sourceFile)),stop);
             if(!Current())return;
             var path=Path.Combine(folder,id+".vocal390.json");
-            Proposal390? Read(){
-                if(!File.Exists(path))return null;
-                var receipt=JsonSerializer.Deserialize<Receipt390>(File.ReadAllText(path));
+            Proposal390? Read(string file){
+                if(!File.Exists(file))return null;
+                var receipt=JsonSerializer.Deserialize<Receipt390>(File.ReadAllText(file));
                 var r=receipt?.proposal;
                 if(receipt?.identity!=identity || r==null || r.video!=id || r.reference!=reference ||
                     r.kind!="whisper_words_review" || r.projection_authority || r.revision!=revision ||
@@ -165,7 +187,7 @@ public partial class MainWindow
                 }
                 return r;
             }
-            var prior=Read();
+            var prior=Read(path);
             if(!review || prior==null) {
                 var result=await Task.Run(async ()=>{
                     var a=Path.Combine(scratch,"source.wav");
@@ -177,16 +199,17 @@ public partial class MainWindow
                         _words390=await Transcribe390(a,stop);
                         _speechKey390=identity;
                     }
-                    return await Align390(new{video=id,reference,duration,targetDuration,revision,cards,words=_words390},a,b,stop);
+                    return await Align390(new{video=id,reference,duration,targetDuration,revision,cards,plain,words=_words390},a,b,stop,AppContext.BaseDirectory);
                 },stop);
                 if(!Current())return;
                 if(prior==null || result.phrases.Length>=prior.phrases.Length){
                     var tmp=Path.Combine(scratch,"proposal.json");
                     File.WriteAllText(tmp,JsonSerializer.Serialize(new Receipt390(identity,result)));
+                    if(Read(tmp)==null || !Current())throw new InvalidDataException("Identidade da proposta divergente");
                     File.Move(tmp,path,true);
                 }
             }
-            var proposal=Read()??throw new InvalidDataException("Reabertura recusada");
+            var proposal=Read(path)??throw new InvalidDataException("Reabertura recusada");
             _fail390=0;
             var summary=$"V390 {id} referência {reference} — {proposal.phrases.Length}/{proposal.lines} frases em revisão";
             AppLog.Info(summary);
@@ -199,7 +222,7 @@ public partial class MainWindow
                 System.Windows.MessageBox.Show(this,summary+"\n"+preview+"\nSomente consulta. Verifique bloqueios, cadastro e cobertura.");
                 return;
             }
-            if(System.Windows.MessageBox.Show(this,summary+"\n"+preview+"\nAbrir rascunho para conferir e projetar? Salve somente após revisar.",
+            if(System.Windows.MessageBox.Show(this,summary+"\n"+preview+"\nAbrir rascunho para conferir? A projeção automática exige validação.",
                 "Tempos vocais estimados",System.Windows.MessageBoxButton.YesNo)!=System.Windows.MessageBoxResult.Yes ||
                 !Eligible() || !CanBeginLegacyCueEdit())return;
             _cues.AddRange(proposal.phrases.Select(p=>new LyricCue{Seconds=p.start,Text=p.text,NeedsReview=true}));
@@ -214,7 +237,7 @@ public partial class MainWindow
             if(review && Current())StatusText.Text="V390 "+ex.Message;
         }finally{
             _working390=false;
-            try{if(Directory.Exists(scratch))Directory.Delete(scratch,true);}catch(IOException){}
+            try{if(Directory.Exists(scratch))Directory.Delete(scratch,true);}catch(Exception ex){AppLog.Error("V390 limpeza temporária",ex);}
         }
     }
 }

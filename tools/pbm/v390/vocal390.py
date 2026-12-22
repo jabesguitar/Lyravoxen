@@ -51,6 +51,10 @@ def draft(req,source,target):
             if lines and key==lines[-1][0] and card['start']<=lines[-1][3]+2:
                 lines[-1][3]=card['end']
             else: lines.append([key,line.strip(),card['start'],card['end']])
+    if not lines:
+        # Untimed independent lyrics may be used without a screen or a saved timeline.
+        # Missing screen bounds offer no disambiguation of repeated occurrences.
+        lines=[[tokens(line),line.strip(),0,duration] for line in req.get('plain',[]) if tokens(line)]
     require(2<=len(lines)<=400,'structure')
     if video!=reference:
         require(source!=target,'unverified pair')

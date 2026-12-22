@@ -35,6 +35,12 @@ class Test(unittest.TestCase):
         self.assertEqual([p['start'] for p in draft(self.r,self.b,self.b)['phrases']],[2,11,22])
         self.r['words']=[]
         with self.assertRaisesRegex(ValueError,'missing'):draft(self.r,self.b,self.b)
+    def test_plain(self):
+        self.r['reference']=self.r['video']
+        self.r['plain']=[c['text'] for c in self.r.pop('cards')[:2]]
+        self.r['cards']=[]
+        self.r['words']=self.r['words'][:8]
+        self.assertEqual([p['start'] for p in draft(self.r,self.b,self.b)['phrases']],[2,11])
     def test_bad(self):
         self.r['reference']=self.r['video']
         for field,value in [('targetDuration',42),('words',self.r['words'][::-1]),('cards',self.r['cards'][::-1]),('reference','bad')]:
