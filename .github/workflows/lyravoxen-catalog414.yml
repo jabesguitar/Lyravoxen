@@ -1,0 +1,33 @@
+name: V414 six field references, no media or lyrics export
+on:
+  push:
+    branches: [candidate/v388-field-volume]
+    paths: ['.github/workflows/lyravoxen-catalog414.yml']
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 05904c61f1aff9054ce5ba4a323db5895f209377
+          path: old
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 9326feefdf879a6d8e7fce41ebb1d1ed3b4efaa9
+          path: visual
+          persist-credentials: false
+      - run: python3 tools/pbm/v412/catalog414.py
+        env:
+          PYTHONPATH: tools/pbm/v351:tools/pbm/v346:tools/pbm/v345:old/tools/jabesengine/candidates:visual/tools/jabesengine/candidates
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: catalog414
+          path: catalog414.json
+          retention-days: 3
