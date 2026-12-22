@@ -1,6 +1,6 @@
 from pathlib import Path
 from vocal390 import draft
-import hashlib,json,os,wave,shutil
+import hashlib,json,os,wave,shutil,sys
 from ctc424 import evidence
 wav=Path('fixture/choir.wav')
 plain=json.loads(Path('fixture/plain.json').read_bytes())
@@ -31,7 +31,8 @@ b=bytearray(wav.read_bytes());b[-10]^=1;altered.write_bytes(b)
 try:evidence(altered,cache,plain,duration)
 except ValueError as e:assert str(e)=='wrong signal'
 else:raise AssertionError('wrong recording')
-ref=json.loads(Path(__file__).with_name('mec-reference.json').read_bytes())
+reference=Path(sys.argv[1]).resolve(strict=True) if len(sys.argv)==2 else Path(__file__).with_name('mec-reference.json')
+ref=json.loads(reference.read_bytes())
 assert ref['wavSha256']==name
 errors=[abs(x['start']-ref['starts'][x['index']]) for x in sealed['phrases']]
 print('SELECT424',len(errors),'within500',sum(e<=.5 for e in errors),'max',max(errors),'reversed=false altered=false forcedAsrMiss=true')

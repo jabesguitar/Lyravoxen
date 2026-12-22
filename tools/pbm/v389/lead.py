@@ -101,6 +101,18 @@ foreach(double cap in new[]{.2,.4,.6,1d})
     Check(AdaptivePhraseClock.Page(cues,0,4,clock).Contains("Última")== (gap<3));
     Check(AdaptivePhraseClock.Active(cues,8.99,null,cap)==0);
 }
+// Verified long instrumental gap: remain blank even when page size changes.
+words[1].EndSeconds=5;
+var solo=AdaptivePhraseClock.FromValidated(cues,words);
+Check(solo!=null);
+foreach(int size in Enumerable.Range(1,10)){
+    Check(AdaptivePhraseClock.Active(cues,6.5,solo)==-1);
+    Check(AdaptivePhraseClock.Page(cues,-1,size,solo)=="");
+    Check(AdaptivePhraseClock.Page(cues,0,size,solo)=="Primeira frase");
+    Check(AdaptivePhraseClock.Page(cues,1,size,solo)=="Última");
+}
+Check(AdaptivePhraseClock.Active(cues,6.5,null)==0); // no invented instrumental boundary
+Console.WriteLine("V428 verified instrumental gap and 10 page sizes; unknown evidence holds previous line.");
 words[1].EndSeconds=8.9;
 var tight=AdaptivePhraseClock.FromValidated(cues,words);
 Check(tight!=null && AdaptivePhraseClock.Active(cues,8.91,tight)==0 && AdaptivePhraseClock.Active(cues,8.96,tight)==1);
@@ -148,6 +160,21 @@ patch(main,"CueTimeline.BuildAutomaticProjectionBlock(_cues, activeCueIndex, _ma
     "AdaptivePhraseClock.Page(_cues, activeCueIndex, _maxProjectionLines, ActivePhrases);")
 patch(main,"_lastAutomaticCue = -1;\n                PublishProjectionOnly(\"\");\n            }\n            return;\n        }\n        if (cueIndex != _lastAutomaticCue)",
     "_lastAutomaticCue = -1;\n                PublishCueBlock(-1);\n            }\n            return;\n        }\n        if (cueIndex != _lastAutomaticCue)")
+# A line-count refresh or seek into an instrumental pause must not retain stale text.
+# Do not interfere with explicit manual or in-progress draft projection.
+patch(main,"""        var activeIndex = _manualProjectionMode ? _manualCueIndex : FindActiveCue(GetPlaybackSeconds());
+        if (activeIndex < 0) return;
+        _lastAutomaticCue = activeIndex;""","""        var activeIndex = _manualProjectionMode ? _manualCueIndex : FindActiveCue(GetPlaybackSeconds());
+        if (activeIndex < 0)
+        {
+            if (!_manualProjectionMode && !_manualDraftProjectionActive && !_automaticLyricsActive)
+            {
+                _lastAutomaticCue = -1;
+                PublishCueBlock(-1);
+            }
+            return;
+        }
+        _lastAutomaticCue = activeIndex;""")
 shadow=src/"MainWindow.LiveClockShadow.cs"
 if shadow.exists():
     patch(shadow.name,"lead=ProjectionLeadSeconds,","lead=_cues[index].Seconds-seconds,leadCap=ProjectionLeadSeconds,")
