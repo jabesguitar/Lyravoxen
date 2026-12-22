@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+<OutputType>Exe</OutputType><UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms>
+<TargetFramework>net8.0-windows</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+</PropertyGroup>
+<ItemGroup>
+<Compile Include="Replay.cs"/>
+<Reference Include="Lyravoxen"><HintPath>../../../../artifacts/candidate-assembly/Lyravoxen.dll</HintPath></Reference>
+<PackageReference Include="NAudio" Version="2.2.1"/>
+</ItemGroup>
+</Project>

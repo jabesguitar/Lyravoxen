@@ -4,6 +4,8 @@ using System.Windows.Controls;
 namespace Lyravoxen;
 internal sealed class Handoff390
 {
+    internal static bool TransientReset(double previous,double sample,int state,bool intended)=>
+        intended && previous>2 && sample<.25 && state is (-1 or 3 or 5);
     internal static async Task<double?> Seek(MediaElement player,double target,Func<bool> current)
     {
         if(!current()) return null;

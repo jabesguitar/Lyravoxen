@@ -30,6 +30,7 @@ class Probe
             }catch(Exception ex){Console.WriteLine(ex);}
             finally{app.Shutdown();}
         };
+        Check(Handoff390.TransientReset(45,0,3,true) && !Handoff390.TransientReset(45,0,1,true) && !Handoff390.TransientReset(45,0,2,false),"buffer reset vs replay");
         foreach(bool mute in new[]{true,false}){
             var g=new Handoff390();
             bool Test(double a,double b,bool current=true,string id="abc",double vol=37,bool? m=null)=>

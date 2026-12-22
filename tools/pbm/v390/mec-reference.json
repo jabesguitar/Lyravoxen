@@ -1,0 +1,14 @@
+{
+  "source": "https://commons.wikimedia.org/wiki/File:Hino-Nacional-Brasil-coral-mec.ogg",
+  "lyrics": "https://pt.wikisource.org/wiki/Hino_Nacional_Brasileiro",
+  "sourceSha256": "77872e1db0e14fdc50c86202c060348dc9bb36c5cef422fdabed87af8715cbe7",
+  "wavSha256": "be52cf87bb71883e9c24312ad43cd197c8ba7aafe43cf65b6f276d9115d2c07b",
+  "method": "Aural review of two verses and short clips near each vocal entry, before reading Whisper output. Approximate timing in seconds. Evaluation only. Never supply to recognizer.",
+  "structure": "26 lines per verse. Retain the two separate one-word lines following lines 9 and 24 of each verse. Exclude part numbers.",
+  "projection_authority": false,
+  "starts": [
+    30.62,34.69,38.83,42.94,46.94,51.06,55.20,59.19,63.53,64.88,65.75,67.72,71.90,75.98,80.01,84.40,88.64,92.75,96.49,98.62,99.75,100.75,102.65,104.22,105.85,107.16,
+    109.19,113.27,117.54,121.74,125.83,130.08,134.28,138.46,142.55,143.95,144.87,146.98,150.98,155.20,159.28,163.65,167.86,171.98,175.71,177.90,178.95,180.00,181.90,183.40,184.95,186.40
+  ],
+  "lastVocalEnd": 187.95
+}

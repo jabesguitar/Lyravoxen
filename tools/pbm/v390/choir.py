@@ -15,16 +15,16 @@ def fetch(url,limit):
 if sys.argv[1]=='get':
     folder=Path('fixture')
     audio=fetch('https://upload.wikimedia.org/wikipedia/commons/e/ee/Hino-Nacional-Brasil-coral-mec.ogg',4500000)
-    assert audio.startswith(b'OggS')
+    assert hashlib.sha256(audio).hexdigest()=='77872e1db0e14fdc50c86202c060348dc9bb36c5cef422fdabed87af8715cbe7'
     print('MEC390',hashlib.sha256(audio).hexdigest(),len(audio))
     Path('choir.ogg').write_bytes(audio)
     raw=fetch('https://pt.wikisource.org/wiki/Hino_Nacional_Brasileiro',900000).decode()
     lines=[unescape(re.sub('<[^>]*>','',s)).strip() for s in re.split(r'<br\s*/?>|\n',raw)]
     start=next(i for i,s in enumerate(lines) if 'ouviram do ipiranga' in ' '.join(tokens(s)))
-    lines=[line for line in lines[start:start+100] if 2<=len(tokens(line))<=14]
+    lines=[line for line in lines[start:start+100] if 2<=len(tokens(line))<=14 or tokens(line) in (['brasil'],['idolatrada'])]
     end=[i for i,s in enumerate(lines) if tokens(s)==['brasil']]
-    if end: lines=lines[:end[-1]+1]
-    assert len(lines)>=14
+    if len(end)>=2: lines=lines[:end[1]+1]
+    assert len(lines)==52, len(lines)
     (folder/'plain.json').write_text(json.dumps(lines),encoding='utf8')
 else:
     from vocal390 import draft
