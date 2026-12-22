@@ -360,6 +360,15 @@ public partial class MainWindow
         }else if(!string.IsNullOrWhiteSpace(v.FullLyrics))plain=v.FullLyrics;
         else if(_automaticMusic.TryGetValue(id,out var prepared) && prepared.Result.Text is {} candidate)
             plain=candidate.PlainText;
+        else if(_cues.Count==0 && v.Cues.Count==0 && ReferenceEquals(v,_currentVideo) &&
+                _binding389==Binding389(v) && _offer389 is {} ranked &&
+                ReferenceEquals(ranked,_currentCatalogLyrics) && _currentCatalogLyricsVideoId==id &&
+                _automaticMusic.TryGetValue(id,out var conflict) && conflict.Result.Recording==id &&
+                conflict.Result.State=="text_review_conflict" &&
+                ReferenceEquals(ranked,AutomaticMusicPreparation.DistinctVisualText425(
+                    conflict.Result.TextAlternatives,_cards389.Select(c=>c.text).ToArray())))
+            // Text only. Recheck after seeks and each await. No OCR timestamp is a vocal onset.
+            plain=ranked.PlainText;
         return string.IsNullOrWhiteSpace(plain)||plain.Length>80000?Array.Empty<string>():
             plain.Split('\n',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
     }

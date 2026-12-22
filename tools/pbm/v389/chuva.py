@@ -60,13 +60,18 @@ change(old,'''        var choices=LocalReplacements389(id,source);
         if(choices.Count>0&&RecordingLyricsHoldStore.Shared.ReplacementSearchKey(id,source)==key){
             var result=new AutomaticMusicPreparation.Result(id,choices.Count==1?"replacement_local_ready":"replacement_local_conflict",null,null,null,null,0)
                 {TextAlternatives=choices};
+            if(_replacementResults.Count>=24&&!_replacementResults.ContainsKey(id))
+                _replacementResults.Remove(_replacementResults.OrderBy(x=>x.Value.Created).First().Key);
+            _replacementResults[id]=(key,DateTime.UtcNow,result);
             AppLog.Info("V389 "+id+": "+result.State+"; variantes="+choices.Count+"; consultas externas=0");
             if(_currentVideo?.VideoId==id&&!_lyricsEditorHasUnsavedChanges)
                 StatusText.Text="Letra substituta local disponível em Consultar fontes musicais. Confira a versão. Tempos pendentes.";
             return Task.FromResult(result);
         }
-        if(_replacementResults.TryGetValue(id,out var done)&&done.Key==key&&DateTime.UtcNow-done.Created<TimeSpan.FromSeconds(90))
+        if(_replacementResults.TryGetValue(id,out var done)&&done.Key==key&&
+            !done.Result.State.StartsWith("replacement_local_",StringComparison.Ordinal)&&DateTime.UtcNow-done.Created<TimeSpan.FromSeconds(90))
             return Task.FromResult(done.Result);
+        _replacementResults.Remove(id);
         if(_replacementJobs.Count+_gospelJobs.Count>=Capacity389(id))return null;''')
 guard='        if(_gospelJobs.Count+_replacementJobs.Count>=12&&!_gospelJobs.ContainsKey(id)&&!_replacementJobs.ContainsKey(id))return;'
 change(guard,'')
