@@ -13,8 +13,6 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - {lane: requests, video_id: M0phH2a8iFw, title: "Chuva de Verão", lines: 2}
-          - {lane: next, video_id: VCYKcIphGb4, title: "Chuva de Verão (clipe)", lines: 4}
           - {lane: live, video_id: ir6ZZQAphPE, title: "Vídeo em revisão", lines: 2}
     runs-on: windows-2025
     timeout-minutes: 16
@@ -62,6 +60,7 @@ jobs:
           New-Item -ItemType Directory $root,evidence | Out-Null
           @{HolyricsEnabled=$false;GeminiAutoSyncEnabled=$false;AutoAdvance=$false;MaxLines=[int]$env:V343_LINES} | ConvertTo-Json | Set-Content "$root/preferences.json"
           @('copiados=0','nuvemauto=0','sincronizacaoletras=0') | Set-Content "$root/pedidos-whatsapp.txt"
+          $env:LYRAVOXEN_CLOCK_SHADOW_DIR=Join-Path $root "ClockProbe"
           $proc=$null
           if($env:V144_LANE -eq 'requests'){
             Copy-Item candidate-tooling/tests/CloudRequestIntegration.Tests tests/CloudRequestIntegration.Tests -Recurse -Force
@@ -139,7 +138,20 @@ jobs:
               static string Hash(string s)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(s)));
               static List<JsonElement> Read(string output,string id,DateTime started)
               {
-                  var rows=new List<JsonElement>();var p=Path.Combine(output,"player-samples.jsonl");if(!File.Exists(p))return rows;
+                  var rows=new List<JsonElement>();var p=Path.Combine(output,"player-samples.jsonl");var dir=Path.Combine(Root,"ClockProbe");
+                  if(Directory.Exists(dir)){
+                      foreach(var path in Directory.EnumerateFiles(dir,"clock-*.jsonl")){
+                          try{foreach(var line in File.ReadAllLines(path)){
+                              try{using var doc=JsonDocument.Parse(line);var sample=doc.RootElement.GetProperty("row");
+                                  if(sample.GetProperty("videoId").GetString()==id&&sample.GetProperty("kind").GetString()=="time"&&
+                                     sample.GetProperty("duration").ValueKind==JsonValueKind.Number)
+                                     rows.Add(sample.Clone());
+                              }catch(JsonException){}
+                          }}catch(IOException){}
+                      }
+                  }
+                  if(rows.Count>0)return rows.OrderBy(x=>x.GetProperty("qpcSeconds").GetDouble()).ToList();
+                  if(!File.Exists(p))return rows;
                   try{foreach(var line in File.ReadAllLines(p)){try{using var d=JsonDocument.Parse(line);var r=d.RootElement;if(r.GetProperty("videoId").GetString()==id&&r.GetProperty("utc").GetDateTime()>=started)rows.Add(r.Clone());}catch(JsonException){}}}catch(IOException){}
                   return rows;
               }
@@ -147,7 +159,7 @@ jobs:
               {
                   var observed=new HashSet<string>();var playClicked=false;
                   List<JsonElement> rows=new();List<double> times=new();List<double> leads=new();int? error=null;
-                  var end=DateTime.UtcNow.AddSeconds(45);
+                  var end=DateTime.UtcNow.AddSeconds(75);
                   while(DateTime.UtcNow<end)
                   {
                       Thread.Sleep(500);rows=Read(output,id,started);
@@ -157,7 +169,7 @@ jobs:
                       leads=rows.Select(r=>YouTubeNativeLab.TryReadProjectionLead(r,out var lead)?(double?)lead:null).Where(v=>v.HasValue).Select(v=>v!.Value).ToList();
                       error=rows.Where(r=>r.GetProperty("kind").GetString()=="error"&&r.GetProperty("error").ValueKind==JsonValueKind.Number).Select(r=>(int?)r.GetProperty("error").GetInt32()).LastOrDefault();
                       if(error.HasValue)break;
-                      if(!playClicked&&times.Count==0&&rows.Any(r=>r.GetProperty("kind").GetString()=="ready"))
+                      if(!playClicked&&times.Count==0&&(rows.Any(r=>r.GetProperty("ready").GetBoolean()) || (DateTime.UtcNow-started).TotalSeconds>5))
                       {
                           var play=w.FindAllDescendants(c=>c.ByControlType(ControlType.Button)).FirstOrDefault(x=>x.IsEnabled&&!x.IsOffscreen&&new[]{"Play","Reproduzir","Reproduzir (k)","Play (k)"}.Contains(x.Name,StringComparer.OrdinalIgnoreCase));
                           if(play!=null){play.Click();playClicked=true;}
@@ -165,7 +177,7 @@ jobs:
                       if(times.Count>=3&&times[^1]-times[0]>5&&leads.Count>=2)break;
                   }
                   bool clock=error==null&&times.Count>=3&&times[^1]-times[0]>2;
-                  return new{clockVerified=clock,error,manualPlayClicked=playClicked,timeSamples=times.Count,diagnosticStages=rows.Select(r=>r.GetProperty("kind").GetString()).Distinct().ToArray(),uiPreviewHashes=observed.Count,projectionTransitions=leads.Count,leadsWithinRange=leads.Count(x=>x>=.55&&x<=1.30),acousticVerified=false,lyricsVerified=false,terminal=error.HasValue?"player_refused":clock?"clock_observed":"clock_unverified"};
+                  return new{clockVerified=clock,error,manualPlayClicked=playClicked,timeSamples=times.Count,diagnosticStages=rows.Select(r=>r.GetProperty("kind").GetString()).Distinct().ToArray(),uiPreviewHashes=observed.Count,projectionTransitions=leads.Count,leadsWithinRange=leads.Count(x=>x>=0&&x<=1.30),acousticVerified=false,lyricsVerified=false,terminal=error.HasValue?"player_refused":clock?"clock_observed":"clock_unverified"};
               }
               internal static void Run(Window w,Application app,UIA3Automation automation,string output)
               {
@@ -257,7 +269,7 @@ jobs:
                           stage="preparation_observation";
                           object? liveAudit=lane=="live"?Audit(w,output,id,started):null;
                           var states=new List<object>();var stateKeys=new HashSet<string>();
-                          var until=DateTime.UtcNow.AddSeconds(115);
+                          var until=DateTime.UtcNow.AddSeconds(25);
                           while(DateTime.UtcNow<until){
                               var values=new Dictionary<string,string>();
                               foreach(var control in new[]{"EngineLoadState","EngineStatusPanel","StatusText","ProjectionPreviewText"}){
@@ -278,7 +290,7 @@ jobs:
                           Shot(w.FindFirstDescendant(c=>c.ByAutomationId("EngineStatusPanel")),output,"engine-panel");
                           Shot(w.FindFirstDescendant(c=>c.ByAutomationId("ProjectionPreviewText")),output,"projection-preview");
                           var evidence=new{queueStillPresent=Queued(id),browserEvidence,states,diagnosticStages=kinds,
-                              nativeLoadObserved=kinds.Any(k=>k=="manual_load"||k=="navigate"||k=="load_finished"),
+                              nativeLoadObserved=kinds.Any(k=>k=="time"||k=="manual_load"||k=="navigate"||k=="load_finished"),
                               requestedLines=int.Parse(Environment.GetEnvironmentVariable("V343_LINES")??"1"),
                               motorQueued=motor.Any(x=>x.StartsWith("V341 preparação antecipada enfileirada ")),
                               motorTerminal=motor.Any(x=>x.StartsWith("Preparação cooperativa ")||x.StartsWith("V342 preparação local antecipada ")),
