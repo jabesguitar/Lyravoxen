@@ -22,6 +22,9 @@ screen=home/'evidence/independent393.json'
 if sys.argv[1]=='generate':
     import numpy as np
     sys.path.insert(0,str(Path('artifacts/field-distribution/ai/acoustic-shadow').resolve()))
+    if '--pause-review' in sys.argv:
+        sys.path.insert(0,str(Path('tools/pbm/v390').resolve()))
+        sys.path.insert(0,str(Path('tools/pbm/v435').resolve()))
     from ctc390 import align
     source=inputs/'untimed.txt'
     assert get('subsets/en/mp3/'+stem+'.mp3',song)==manifest['audio']
@@ -38,6 +41,14 @@ if sys.argv[1]=='generate':
         assert statistics.mean(r['support'] for r in rows)>statistics.mean(r['support'] for r in reverse)+.04
         assert all(0<=r['start']<r['end']<=manifest['seconds']+.02 for r in rows)
         assert all(a['end']<=b['start'] for a,b in zip(rows,rows[1:]))
+        if '--pause-review' in sys.argv:
+            from reentry import reconsider,opportunities
+            assert reconsider(p*0-100,blank,v,lines,rows)==rows
+            original=rows
+            rows=reconsider(p,blank,v,lines,original)
+            changed=[i for i,(a,b) in enumerate(zip(original,rows)) if a['start']!=b['start']]
+            print('V435 review only, changed onsets',changed,'silence rejected')
+            save(Path('evidence/delta435.json'),dict(changed=changed,original=original,review=rows,projection_authority=False))
         save(plan,dict(wav=sha(song),textSha256=sha(plain),projection_authority=False,rows=rows))
         save(seal,dict(**manifest,estimate=sha(plan),plain=sha(plain),rows=rows))
         print('ESTIMATE434 sealed',sha(plan),len(rows),'review only')

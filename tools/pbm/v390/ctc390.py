@@ -4,7 +4,7 @@ from pathlib import Path
 import unicodedata
 import numpy as np
 
-def align(logp,blank,vocab,lines,*,bounded=True,frame_cost=.08,edge_credit=1,separator=True):
+def align(logp,blank,vocab,lines,*,bounded=True,frame_cost=.08,edge_credit=1,separator=True,onset_bands=None):
     if not 2<=len(lines)<=400 or not np.isfinite(logp).all():raise ValueError('input')
     seq=[]; offsets=[]
     for line in lines:
@@ -34,6 +34,12 @@ def align(logp,blank,vocab,lines,*,bounded=True,frame_cost=.08,edge_credit=1,sep
     penalty=np.full(n,frame_cost if bounded else 0,dtype=np.float32)
     penalty[np.array(offsets)*2]=0
     penalty[-1]=0
+    # Research-only constraint on first letter transitions, never create a time.
+    # Blank dwell and continuation of the same letter remain possible.
+    bands=[]
+    for line,(a,b) in (onset_bands or {}).items():
+        if not (0<=line<len(offsets) and 0<=a<=b<T):raise ValueError('onset band')
+        bands.append((2*offsets[line]+1,a,b))
     for t,x in enumerate(logp):
         nxt=best.copy()
         take=best[:-1]>best[1:]
@@ -42,6 +48,10 @@ def align(logp,blank,vocab,lines,*,bounded=True,frame_cost=.08,edge_credit=1,sep
         jump=can_skip[2:]&(best[:-2]>nxt[2:])
         nxt[2:]=np.where(jump,best[:-2],nxt[2:])
         route[t,2:][jump]=2
+        for state,a,b in bands:
+            if not a<=t<=b:
+                nxt[state]=best[state]
+                route[t,state]=0
         best=nxt+x[ids]-penalty
         if bounded:
             bonus=edge_credit*(x.max()-x[blank])
