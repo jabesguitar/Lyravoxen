@@ -1,6 +1,6 @@
 """Bounded WebView preview batch. No network or audio, no saved images."""
 import base64, hashlib, json, math, sys
-from v250_visual_worker import Binding, coordinate
+from v248_visual_supervisor import Binding, coordinate
 from v248_visual_supervisor import Evidence, normalized
 from v249_fast_visual import recognize_batch
 
@@ -43,4 +43,4 @@ def analyze(request):
     return coordinate(binding,obs,dict(cards=cards,projection_authority=False,lyrics_verified=False))
 
 if __name__=='__main__':
-    print(json.dumps(analyze(json.load(sys.stdin)),ensure_ascii=True,allow_nan=False))
+    print(json.dumps(analyze(json.load(sys.stdin.buffer)),ensure_ascii=True,allow_nan=False))

@@ -18,6 +18,20 @@ public partial class MainWindow
     private double _position389=-1;
     private bool _busy389;
     private int _errors389;
+    private long _retry412;
+    private string _recover412="";
+    private long _lookup412;
+    private void Recover412(LibraryVideo video,string key){
+        if(_aiPreparationMode==AiPreparationMode.Offline ||
+           (_recover412==key && Environment.TickCount64<_lookup412))return;
+        _recover412=key; _lookup412=Environment.TickCount64+125000;
+        if(RecordingLyricsHoldStore.Shared.ReplacementSearchKey(video.VideoId,video)!=null){
+            _=QueueReplacementDiscovery(video.VideoId,video);
+        }else if(!CurrentRecordingLyricsHeld && Untimed390(video).Length<2 && _cues.Count==0){
+            QueueAutomaticMusic(video.VideoId,new LyricsPreview{FoundTrack=video.TrackName??"",
+                FoundArtist=video.Artist??""},_library);
+        }
+    }
 
     private bool SurfaceAvailable389(LibraryVideo v) =>
         ReferenceEquals(_currentVideo,v) && !v.IsOffline && !_isLocalAudioPlaying && !_pendingOnlineResume &&
@@ -51,7 +65,7 @@ public partial class MainWindow
                 Math.Abs(_playerDurationSeconds-duration)<.1;
             if(_binding389!=key || seconds<_position389 || seconds-_position389>6) {
                 if(_binding389!=key) {
-                    _errors389=0; _position389=-1;
+                    _errors389=0; _retry412=0; _position389=-1;
                     if(_offer389!=null && ReferenceEquals(_currentCatalogLyrics,_offer389)) {
                         _currentCatalogLyrics=null; _currentCatalogLyricsVideoId=null;
                         UseCatalogLyricsButton.Visibility=System.Windows.Visibility.Collapsed;
@@ -65,6 +79,8 @@ public partial class MainWindow
                 _cues.Count==AcousticEditorStage.Canonical(v,_maxProjectionLines).Count) {
                 _next389=Environment.TickCount64+5000; return;
             }
+            Recover412(v,key);
+            if(_errors389>=3 && Environment.TickCount64>=_retry412)_errors389=0;
             if(seconds==_position389 || _cards389.Count>=300 || _errors389>=3)return;
             _position389=seconds;
             var core=YoutubePlayer.CoreWebView2;
@@ -82,7 +98,7 @@ public partial class MainWindow
             var stop=_gospelStop.Token;
             var observed=await Task.Run(()=>ReadSurface389(new{binding,frames},binding,stop,AppContext.BaseDirectory));
             stop.ThrowIfCancellationRequested();
-            if(!Current() || _lastKnownPlaybackSeconds<seconds-.35 || _lastKnownPlaybackSeconds>seconds+5)return;
+            if(!Current() || _lastKnownPlaybackSeconds<seconds-.35 || _lastKnownPlaybackSeconds>seconds+12)return;
             _errors389=0;
             if(_lastKnownPlaybackSeconds-seconds<1)_frames389.Add(frames[^1]);
             foreach(var card in observed) {
@@ -141,10 +157,11 @@ public partial class MainWindow
             if(Current() && !_automaticRunning.Contains(id))
                 QueueAutomaticMusic(id,new LyricsPreview{Availability=LyricsAvailability.PlainOnly,
                     PlainText=lyrics,FoundTrack=v.TrackName??"",FoundArtist=v.Artist??""},_library);
-        } catch(OperationCanceledException) { _frames389.Clear(); _errors389++; _next389=Environment.TickCount64+4000; }
+        } catch(OperationCanceledException) { _frames389.Clear(); _next389=Environment.TickCount64+1500; }
         catch(Exception ex) {
             _frames389.Clear(); _errors389++;
-            _next389=Environment.TickCount64+4000;
+            _next389=Environment.TickCount64+2000*_errors389;
+            _retry412=Environment.TickCount64+60000;
             AppLog.Error("V389 leitura visual indisponível; áudio preservado.",ex);
         } finally {_busy389=false;}
     }
@@ -158,21 +175,37 @@ public partial class MainWindow
             RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
             StandardInputEncoding=new System.Text.UTF8Encoding(false)
         };
-        psi.ArgumentList.Add("-E");psi.ArgumentList.Add("-s");psi.ArgumentList.Add("live_visual.py");
+        foreach(var path in new[]{psi.FileName,Path.Combine(dir,"live_visual.py"),
+            Path.Combine(tess,"tesseract.exe"),Path.Combine(tess,"tessdata","por.traineddata")})
+            if(!File.Exists(path))throw new FileNotFoundException("OCR ausente: "+Path.GetFileName(path));
+        psi.ArgumentList.Add("-B");psi.ArgumentList.Add("-E");psi.ArgumentList.Add("-s");psi.ArgumentList.Add("live_visual.py");
         psi.Environment["PATH"]=tess+";"+Environment.SystemDirectory;
         psi.Environment["TESSDATA_PREFIX"]=Path.Combine(tess,"tessdata");
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(stop);
-        timeout.CancelAfter(5500);
+        var payload=JsonSerializer.SerializeToUtf8Bytes(request);
+        timeout.CancelAfter(11000);
         using var p=Process.Start(psi)??throw new IOException("visual worker");
         using var registration=timeout.Token.Register(()=>{try{p.Kill(true);}catch{}});
         var stdout=p.StandardOutput.ReadToEndAsync();
         var stderr=p.StandardError.ReadToEndAsync();
-        await p.StandardInput.WriteAsync(JsonSerializer.Serialize(request));
-        p.StandardInput.Close();
-        await p.WaitForExitAsync(timeout.Token);
+        Exception? pipe=null;
+        try{
+            await using var input=p.StandardInput.BaseStream;
+            await input.WriteAsync(payload.AsMemory(),timeout.Token);
+        }catch(IOException ex){pipe=ex;}
+        try{await p.WaitForExitAsync(timeout.Token);}
+        catch(OperationCanceledException) when(!stop.IsCancellationRequested){
+            throw new TimeoutException("OCR excedeu 11 s");
+        }
         var json=await stdout;
-        if(p.ExitCode!=0 || json.Length>64000)throw new IOException("OCR exit "+p.ExitCode);
-        await stderr;
+        var detail=await stderr;
+        // Do not log frames, song text, paths or raw exceptions from Python.
+        if(pipe!=null || p.ExitCode!=0 || json.Length>64000){
+            var kind=new[]{"ModuleNotFoundError","ImportError","FileNotFoundError","PermissionError",
+                "CalledProcessError","TimeoutExpired","JSONDecodeError","ValueError","MemoryError"}
+                .FirstOrDefault(x=>detail.Contains(x))??"unknown";
+            throw new IOException($"OCR exit={p.ExitCode} stderr={kind} bytes={payload.Length} pipe={pipe!=null}",pipe);
+        }
         using var doc=JsonDocument.Parse(json);
         var r=doc.RootElement;
         if(JsonSerializer.Serialize(r.GetProperty("binding"))!=JsonSerializer.Serialize(expected) ||

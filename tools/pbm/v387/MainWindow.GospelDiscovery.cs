@@ -136,13 +136,29 @@ public partial class MainWindow
                     _automaticRunning.Remove(id);
                 }
                 var result=await GospelDiscoveryProcess.RunAsync(AppContext.BaseDirectory,dir,id,ct);
-                AppLog.Info("Descoberta musical "+id+": "+result.Reason+"; candidatos="+result.Candidates.Count+"; consultas="+result.Requests);
+                AppLog.Info("Descoberta musical "+id+": "+result.Reason+"; candidatos="+result.Candidates.Count(x=>x.Kind!="agent_coordination")+"; textos="+AutomaticMusicPreparation.TextCandidates(result).Count+"; consultas="+result.Requests+"; cache="+result.CacheHit+"; falhasOrigem="+result.Issues);
                 if(_automaticInputs.Remove(id,out var input)&&!ct.IsCancellationRequested){
                     _automaticRunning.Add(id);
+                    if(input.NeedText && input.Text==null && AutomaticMusicPreparation.TextCandidates(result).Count==0 &&
+                       KnownReferenceRecovery.For(id) is {} known){
+                        var localText=KnownReferenceRecovery.FromLibrary(known,_library.SelectMany(f=>f.Videos),
+                            x=>x.VideoId==id||RecordingLyricsHoldStore.Shared.IsHeld(x.VideoId)||RecordingLyricsHoldStore.Shared.IsRecordBlocked(x));
+                        input.Text=localText??await OfficialText389(id,"");
+                        ct.ThrowIfCancellationRequested();
+                    }
                     var auto=await AutomaticMusicPreparation.RunWithPreviewAsync(AppContext.BaseDirectory,Path.GetDirectoryName(dir)!,id,result,input.Snapshot,input.Size,input.NeedText,input.Text,ct);
                     if(!ct.IsCancellationRequested&&!RecordingLyricsHoldStore.Shared.IsHeld(id)){
                         if(_automaticMusic.Count>=24)_automaticMusic.Remove(_automaticMusic.OrderBy(x=>x.Value.Created).First().Key);
                         _automaticMusic[id]=(DateTime.UtcNow,input.Snapshot is null?null:AcousticEditorStage.Revision(input.Snapshot),input.Size,auto);
+                        if(_currentVideo is {} playing && playing.VideoId==id && !_lyricsEditorHasUnsavedChanges &&
+                           !SavedLyricsOptOutActiveForCurrentVideo && !CurrentRecordingLyricsHeld &&
+                           string.IsNullOrWhiteSpace(playing.FullLyrics) && _cues.Count==0 && playing.Cues.Count==0 &&
+                           auto.Text is {} located && (_currentCatalogLyrics==null||ReferenceEquals(_currentCatalogLyrics,_offer389))){
+                            _currentCatalogLyrics=located; _currentCatalogLyricsVideoId=id;
+                            UseCatalogLyricsButton.Content="Revisar letra encontrada";
+                            UseCatalogLyricsButton.Visibility=Wpf.Visibility.Visible;
+                            LinkLyricsStatusText.Text="Letra encontrada para revisão. Buscando evidência de tempo.";
+                        }
                         AppLog.Info("Preparação cooperativa "+id+": "+auto.State+"; segundos="+auto.Seconds.ToString("F2",System.Globalization.CultureInfo.InvariantCulture));
                         if(_currentVideo is {} active&&active.VideoId==id&&
                            !_lyricsEditorHasUnsavedChanges&&!CurrentRecordingLyricsHeld&&_lastPlayerState!=1){

@@ -43,12 +43,14 @@ class Cache:
             c.execute("insert or replace into discovery_v351 values(?,?,?,?,?)",(v,mode,int(time.time()+ttl),s,hashlib.sha256(s.encode()).hexdigest()))
 def run(value,net,cache,key=None):
     v=video_id(value);mode="api" if key else "public"
+    mode+=":412"
     a=cache.get(v,mode)
     if a is not None:
         a["cache_hit"]=True;a["requests"]=0;a["text_requests"]=0
         a["agent_coordination"]=coordinate(Binding(v,"discovery_only","unbound"),discovery=a)
         return a
     a=discover(v,net,key);a["schema"]=SCHEMA;a["cache_hit"]=False
+    a["failure_codes"]=list(dict.fromkeys(getattr(net,"failures",[])))[:12]
     # No evidence of absence is manufactured from a title or an empty search.
     a["observation_status"]={"visual":"unknown","voice":"unknown","melody":"unknown","timing":"unverified"}
     # Deduplicate candidate rows by ID before crossing process boundary.
@@ -61,8 +63,19 @@ def run(value,net,cache,key=None):
     a["agent_coordination"]=coordinate(Binding(v,"discovery_only","unbound"),discovery=a)
     validate(a,v);cache.put(v,mode,a)
     return a
+class FieldNetwork(Network):
+    # Keep the same atomic daily charge and circuit breaker across restarts.
+    def get(self,provider,url):
+        try:
+            return super().get(provider,url)
+        except Exception as e:
+            reason=str(e) if str(e) in ("local_daily_budget","budget_or_circuit") else type(e).__name__
+            if not hasattr(self,"failures"):self.failures=[]
+            self.failures.append(provider+":"+reason)
+            raise
+
 def main():
     p=argparse.ArgumentParser();p.add_argument("--video",required=True);p.add_argument("--db",required=True);p.add_argument("--budget",type=int,default=8);a=p.parse_args()
     key=os.environ.get("LYRAVOXEN_YOUTUBE_API_KEY") or os.environ.get("YOUTUBE_API_KEY")
-    print(json.dumps(run(a.video,Network(a.db,a.budget),Cache(a.db),key),ensure_ascii=True,allow_nan=False))
+    print(json.dumps(run(a.video,FieldNetwork(a.db,a.budget),Cache(a.db),key),ensure_ascii=True,allow_nan=False))
 if __name__=="__main__":main()

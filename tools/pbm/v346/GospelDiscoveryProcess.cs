@@ -19,6 +19,7 @@ internal static class GospelDiscoveryProcess
     }
     internal sealed record Result(bool Ready,string Reason,string VideoId,IReadOnlyList<Candidate> Candidates,bool CacheHit,int Requests)
     {
+        internal string Issues { get; init; }="";
         internal int? TargetDuration { get; init; }
     }
     internal static bool ValidId(string id)=>id is not null&&Regex.IsMatch(id,@"\A[A-Za-z0-9_-]{11}\z");
@@ -109,7 +110,12 @@ internal static class GospelDiscoveryProcess
                     output.Add(new("agent_coordination","Próximas análises",Bound(string.Join(", ",agents.EnumerateArray().Select(x=>x.GetString())))));
                 }
             int? targetDuration=r.TryGetProperty("target_duration_seconds",out var dur)&&dur.ValueKind==JsonValueKind.Number&&dur.TryGetInt32(out var secs)&&secs>0&&secs<=600?secs:null;
-            return new(true,Bound(S(r,"hymnal_status")),id,output.AsReadOnly(),r.GetProperty("cache_hit").GetBoolean(),count+extra){TargetDuration=targetDuration};
+            var issues=r.TryGetProperty("failure_codes",out var errors)?
+                Bound(string.Join(",",errors.EnumerateArray().Select(x=>x.GetString()))):"";
+            var state=output.Any(x=>x.HasPlain&&!x.Instrumental)?"text_candidates":
+                output.Any(x=>x.Kind!="agent_coordination")?"metadata_without_text":"no_text_candidate";
+            return new(true,state,id,output.AsReadOnly(),r.GetProperty("cache_hit").GetBoolean(),count+extra)
+                {TargetDuration=targetDuration,Issues=issues};
         }catch(Exception ex) when(ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException or ArgumentException){return Fail(id,"invalid_response");}
     }
     internal static async Task<string> Bounded(StreamReader reader,int max,CancellationToken ct){

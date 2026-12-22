@@ -560,14 +560,44 @@ public partial class MainWindow
         return false;
     }
 
+    // A visual draft is independent from all vocal profiles. Require every
+    // registered line, in order, with no repeats or inferred missing times.
+    private static VisibleCard[] ScreenDraft412(string[] plain,VisibleCard[] cards,double duration){
+        string Norm(string x)=>System.Text.RegularExpressions.Regex.Replace(x.Trim().Normalize(),@"\s+"," ").ToUpperInvariant();
+        if(!double.IsFinite(duration)||duration<=0||plain.Length is <2 or >300||cards.Length!=plain.Length ||
+           plain.Select(Norm).Distinct().Count()!=plain.Length)return Array.Empty<VisibleCard>();
+        double last=-1;
+        for(int i=0;i<cards.Length;i++){
+            var c=cards[i];
+            if(!double.IsFinite(c.start)||!double.IsFinite(c.end)||c.start<0||c.start<=last||
+               c.end<=c.start||c.end>duration||Norm(c.text)!=Norm(plain[i]))return Array.Empty<VisibleCard>();
+            last=c.end;
+        }
+        return cards;
+    }
+    private bool ReviewScreen412(LibraryVideo v,VisibleCard[] cards){
+        var key=Binding389(v);
+        var plain=Untimed390(v);
+        var match=ScreenDraft412(plain,cards,_playerDurationSeconds);
+        bool Safe()=>SurfaceAvailable389(v)&&Binding389(v)==key&&!CurrentRecordingLyricsHeld&&
+            !_automaticLyricsActive&&!_manualProjectionMode&&_cues.Count==0&&v.Cues.Count==0&&
+            !string.IsNullOrWhiteSpace(v.FullLyrics)&&Untimed390(v).SequenceEqual(plain);
+        if(match.Length==0||!Safe())return false;
+        var preview=string.Join("\n",match.Take(8).Select(x=>$"{x.start:F2} s   {x.text}"));
+        if(System.Windows.MessageBox.Show(this,preview+"\nAbrir marcações de tela para conferir? Não indicam entrada vocal.",
+            "Rascunho visual",System.Windows.MessageBoxButton.YesNo)!=System.Windows.MessageBoxResult.Yes ||
+            !Safe()||!CanBeginLegacyCueEdit())return true;
+        _cues.AddRange(match.Select((c,i)=>new LyricCue{Seconds=c.start,Text=plain[i],NeedsReview=true}));
+        RefreshCueList();_lastAutomaticCue=-1;
+        StageLegacyCueChanges("Confira o canto antes de salvar. Marcas de tela sem antecipação.",string.Join("\n",plain));
+        WorkspaceTabs.SelectedItem=ManualSyncTab;
+        return true;
+    }
     private async void ReviewVocal390(object sender,System.Windows.RoutedEventArgs e)
     {
         try{
             if(_currentVideo is not {} v || !SurfaceAvailable389(v)) {
                 StatusText.Text="Abra a gravação online e aguarde a identificação da duração.";return;
-            }
-            if(Offline390(v.VideoId)==null && Untimed390(v).Length>=2){
-                await PrepareVocal390(v,Array.Empty<VisibleCard>(),true);return;
             }
             var path=Path.Combine(VocalFolder390(),v.VideoId+".json");
             if(!File.Exists(path)){
@@ -579,7 +609,11 @@ public partial class MainWindow
             if(root.GetProperty("binding").GetProperty("recording").GetString()!=v.VideoId ||
                Math.Abs(root.GetProperty("duration").GetDouble()-_playerDurationSeconds)>.1 ||
                root.GetProperty("projection_authority").GetBoolean())throw new InvalidDataException();
-            await PrepareVocal390(v,root.GetProperty("cards").Deserialize<VisibleCard[]>()!,true);
+            var cards=root.GetProperty("cards").Deserialize<VisibleCard[]>()!;
+            if(root.GetProperty("timing_kind").GetString()=="visible_card_not_vocal_onset" &&
+               root.GetProperty("binding").GetProperty("revision").GetString()==StructuralEditorDraftAdapter.Revision(v,_maxProjectionLines)
+               && ReviewScreen412(v,cards))return;
+            await PrepareVocal390(v,cards,true);
         }catch(Exception ex){AppLog.Error("V390 revisão",ex);StatusText.Text="Revisão vocal indisponível.";}
     }
 
@@ -603,7 +637,12 @@ public partial class MainWindow
         if(source==null)source=target;
         var backingOnly=candidate!=id && ReferenceEquals(source,target);
         if(target==null || source==null || !LiveAudioTranscriptionService.IsModelInstalled) {
-            await TryLink393(v,plain,key,session,duration,revision,review,stop);
+            var linked=await TryLink393(v,plain,key,session,duration,revision,review,stop);
+            if(!linked && cards.Length>=2 && SurfaceAvailable389(v) && Binding389(v)==key && !CurrentRecordingLyricsHeld){
+                var draft=ScreenDraft412(plain,cards,duration);
+                AppLog.Info($"V412 {id} tela={cards.Length} correspondências integrais={draft.Length} voz=false");
+                if(draft.Length>=2)LinkLyricsStatusText.Text="Tempos de tela disponíveis em Revisar proposta vocal. Confira as entradas.";
+            }
             return;
         }
         var reference=source.VideoId;

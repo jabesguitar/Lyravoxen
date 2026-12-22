@@ -13,6 +13,11 @@ def discover(value,net,key=None):
     a["text_requests"]=0
     if any(x.get("has_plain") and not x.get("instrumental") for x in a.get("lyrics_candidates",[])):return a
     hs=hypotheses(a.get("metadata",{}))
+    # Recording identifiers are hints for text searches only. Never import
+    # timings, accept an uploader as singer, or release a rejected association.
+    known={"M0phH2a8iFw":[("Chuva de Verão","Cícero Nogueira"),("Chuvas de Verão","Cícero Nogueira")],
+           "4zIwbXuygkY":[("Face a Face","Harpa Cristã"),("Face a Face","Coral Orlando")]}
+    hs=known.get(value,hs)
     if not hs:return a
     found={}
     # Allocate only this bounded supplement, not more calls to earlier agents.
@@ -22,10 +27,11 @@ def discover(value,net,key=None):
         for t,artist in hs[:2]:
             if net.left<=0:break
             try:
-                rows=net.get("lrclib",query("https://lrclib.net/api/v2/search",track_name=t,artist_name=artist))
+                rows=net.get("lrclib",query("https://lrclib.net/api/search",track_name=t,artist_name=artist))
                 if not isinstance(rows,list):continue
                 for row in rows[:20]:
-                    c=row_candidate(row,[t],artist)
+                    from v238_gospel_discovery import clean
+                    c=row_candidate(row,[clean(t)],clean(artist))
                     if c and c["has_plain"] and not c["instrumental"]:found[c["id"]]=c
                 if found:break
             except Exception as e:

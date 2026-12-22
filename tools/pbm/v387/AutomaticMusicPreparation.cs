@@ -211,7 +211,9 @@ internal static class AutomaticMusicPreparation
             }
             ct.ThrowIfCancellationRequested();
             if(snapshot is null||snapshot.VideoId!=id||snapshot.IsOffline||RecordingLyricsHoldStore.Shared.IsHeld(id)||
-                AcousticEditorStage.Canonical(snapshot,size).Count==0)return Done(text is not null?"text_review_ready":variants.Count>1?"text_review_conflict":"awaiting_verified_text_or_structure");
+                AcousticEditorStage.Canonical(snapshot,size).Count==0)return Done(text is not null?"text_review_ready":variants.Count>1?"text_review_conflict":
+                    !needText?"structure_missing":discovered!.Issues.Contains("local_daily_budget")?"text_budget_exhausted":
+                    TextCandidates(discovered).Count>0?"text_fetch_incomplete":"text_missing");
             revision=AcousticEditorStage.Revision(snapshot);
             if(snapshot.Cues.Count>0&&snapshot.Cues.All(c=>c.IsManual||!c.NeedsReview)&&snapshot.Cues.Count==AcousticEditorStage.Canonical(snapshot,size).Count)
                 return Done("existing_timeline_preserved");
