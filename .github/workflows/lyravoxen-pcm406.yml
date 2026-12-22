@@ -1,4 +1,4 @@
-name: V406 virtual PCM with unannounced loss and recovery
+name: V406B abrupt decoder loss, virtual PCM with unannounced loss and recovery
 on:
   push:
     branches: [candidate/v388-field-volume]

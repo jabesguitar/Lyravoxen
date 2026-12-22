@@ -18,10 +18,10 @@ def run(track,source,mode):
     reserve=open_at(45)
     if mode=='replace':
         stale=reserve
-        stale.terminate();stale.wait(timeout=3)
+        stale.kill();stale.wait(timeout=3)
         reserve=open_at(45)
     if mode=='failed':
-        reserve.terminate();reserve.wait(timeout=3)
+        reserve.kill();reserve.wait(timeout=3)
     def block(p):
         data=p.stdout.read(960)
         if len(data)!=960:raise RuntimeError('incomplete decoder block')
@@ -41,7 +41,7 @@ def run(track,source,mode):
             for n in range(1100):
                 if n==loss:
                     t=time.perf_counter()
-                    online.terminate();online.wait(timeout=2)
+                    online.kill();online.wait(timeout=2)
                     online=None
                     if reserve.poll() is not None:
                         reserve=open_at(45+n/100)
@@ -52,7 +52,7 @@ def run(track,source,mode):
                 y=block(reserve) if reserve.poll() is None else None
                 if n==loss:first=(time.perf_counter()-t)*1000
                 if n>=back-100 and n<=back:
-                    if x==y and x is not None:prior+=1
+                    if x is not None and y is not None and np.max(np.abs(np.frombuffer(x,dtype="<i2").astype(float)-np.frombuffer(y,dtype="<i2")))<3:prior+=1
                     else:prior=0
                 local=n>=loss and (n<back or prior<10)
                 b=y if local else x
