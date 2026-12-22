@@ -1,0 +1,23 @@
+from pathlib import Path
+import sys, shutil
+root=Path(sys.argv[1])
+def patch(name,old,new):
+    path=root/("MainWindow."+name+".cs")
+    s=path.read_text(encoding="utf-8-sig")
+    if s.count(old)!=1: raise RuntimeError((path,old,s.count(old)))
+    path.write_text(s.replace(old,new),encoding="utf-8")
+shutil.copy(Path(__file__).with_name("MainWindow.LiveVisual.cs"),root)
+patch("xaml","if (state != _lastPlayerState)","_ = ObserveSurface389(state,seconds);\n            if (state != _lastPlayerState)")
+patch("AiPreparationIntegration","string videoId, string lyricsText, int requestToken)",
+      "string videoId, string lyricsText, int requestToken, string? visualSession = null)")
+key="targetVideo.VideoId != videoId || SavedLyricsOptOutActiveForCurrentVideo || profile is null ||"
+patch("AiPreparationIntegration",key,key+"\n            (visualSession!=null && (_playerSessionId!=visualSession || !SurfaceAvailable389(targetVideo))) ||")
+patch("xaml",'if (root.TryGetProperty("volume", out var volumeElement) &&',
+      'if (!_pendingOnlineResume && !_isLocalAudioPlaying && root.TryGetProperty("volume", out var volumeElement) &&')
+key="LocalAudioPlayer.Volume = Math.Clamp(OfflineVolumeSlider.Value, 0d, 1d);"
+patch("xaml",key,key+"\n            LocalAudioPlayer.IsMuted = _wasAutomaticallySwitchedToOffline && _lastYoutubeMuted;")
+patch("MediaFailover","autoplay: true, startVolume: resumeVolume);",
+      "autoplay: true, startVolume: resumeVolume, startMuted: LocalAudioPlayer.IsMuted);")
+key="_lastYoutubeVolume = Math.Clamp(LocalAudioPlayer.Volume, 0d, 1d);"
+patch("MediaFailover",key,key+"\n        _lastYoutubeMuted = LocalAudioPlayer.IsMuted;")
+print('V389 visual clock, profile gates and mute handoff installed')

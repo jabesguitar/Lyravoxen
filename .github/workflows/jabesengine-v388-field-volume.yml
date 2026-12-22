@@ -1,4 +1,4 @@
-name: V388 field fix - preserve selected YouTube volume
+name: V389 field diagnostic - visual preparation and phrase clock
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -2065,6 +2065,10 @@ jobs:
                               _lastYoutubeMuted = muteElement.GetBoolean();
           '@
           Swap "$src/MainWindow.xaml.cs" $old $new
+          foreach($patch in @('install','chuva','lead')){
+            python "pbm-overlay/tools/pbm/v389/$patch.py" "$src"
+            if($LASTEXITCODE -ne 0){throw "V389 integration failed: $patch"}
+          }
           dotnet build "$src/Lyravoxen.Desktop.csproj" -c Release -r win-x64 -o artifacts/candidate-assembly
           if($LASTEXITCODE -ne 0){throw 'Full candidate build failed'}
           Copy-Item artifacts/original-app artifacts/candidate-app -Recurse
@@ -2253,6 +2257,21 @@ jobs:
           if($languages -notcontains 'por'){throw 'Portuguese OCR unavailable'}
           python -m pip install Pillow==11.3.0
           if($LASTEXITCODE -ne 0){throw 'fixture dependency'}
+          $field='artifacts/field-distribution'
+          $sv="$field/ai/acoustic-shadow"
+          Copy-Item pbm-overlay/tools/pbm/v389/native.ps1 "$field/"
+          New-Item -ItemType Directory -Force evidence | Out-Null
+          & "./$field/native.ps1" -Report evidence/native.json
+          Copy-Item pbm-overlay/tools/pbm/v389/live_visual.py "$sv/"
+          if(!(Test-Path "$tess/tesseract.exe")){$tess=Split-Path (Get-Command tesseract.exe).Source}
+          Copy-Item $tess "$sv/ocr" -Recurse
+          $env:PYTHONPATH=(Resolve-Path $sv).Path
+          $env:TESSDATA_PREFIX=(Resolve-Path "$sv/ocr/tessdata").Path
+          $env:Path=(Resolve-Path "$sv/ocr").Path+";"+$env:Path
+          python pbm-overlay/tools/pbm/v389/test_live.py "$env:WINDIR/Fonts/arial.ttf"
+          if($LASTEXITCODE -ne 0){throw 'V389 visual batch failed'}
+          Remove-Item Env:PYTHONPATH
+          Remove-Item Env:TESSDATA_PREFIX
           python visual-origin/tools/jabesengine/candidates/v250_visual_fixture.py
           if($LASTEXITCODE -ne 0){throw 'visual fixture'}
       - name: Targeted catalogue identity tests on delivered DLL
@@ -3115,8 +3134,9 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V388-SUPERVISAO-E-RESULTADOS
+          name: V389-SUPERVISAO-E-RESULTADOS
           path: |
+            evidence/native.json
             evidence/V180-panel.png
             evidence/V180-actions.png
             evidence/v180.json
@@ -3128,7 +3148,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V388-DIAGNOSTICO-NAO-PRODUCAO
+          name: V389-DIAGNOSTICO-NAO-PRODUCAO
           path: artifacts/field-distribution/
           retention-days: 3
           if-no-files-found: error

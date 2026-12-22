@@ -1,0 +1,139 @@
+# Run only against the trusted diagnostic package on Windows x64.
+# No model, audio, network access, registry updates or additional runtimes.
+[CmdletBinding()]
+param(
+    [string]$Package = $PSScriptRoot,
+    [string]$Report = (Join-Path $PSScriptRoot 'native.json'),
+    [ValidateSet('inventory','sequence','direct')][string]$Mode = 'inventory'
+)
+$ErrorActionPreference = 'Stop'
+if ($env:OS -ne 'Windows_NT' -or ![Environment]::Is64BitProcess) {
+    throw 'Run this diagnostic from a 64-bit Windows PowerShell or pwsh process.'
+}
+$Package = (Resolve-Path -LiteralPath $Package).ProviderPath
+$dir = Join-Path $Package 'runtimes\noavx\win-x64'
+$names = @('ggml-base-whisper.dll','ggml-cpu-whisper.dll','ggml-whisper.dll','whisper.dll')
+if (-not ('LyraPeProbe' -as [type])) {
+Add-Type -TypeDefinition @'
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Collections.Generic;
+public static class LyraPeProbe {
+    [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true, ExactSpelling=true)]
+    static extern IntPtr LoadLibraryExW(string path, IntPtr reserved, uint flags);
+    [DllImport("kernel32.dll", ExactSpelling=true)]
+    static extern uint SetErrorMode(uint flags);
+    [DllImport("kernel32.dll", ExactSpelling=true, CharSet=CharSet.Ansi, SetLastError=true)]
+    static extern IntPtr GetProcAddress(IntPtr handle, string name);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    delegate int Language([MarshalAs(UnmanagedType.LPStr)]string name);
+    static IntPtr last;
+    public static int Load(string path, bool siblingSearch) {
+        SetErrorMode(0x8003);
+        last=LoadLibraryExW(path,IntPtr.Zero,siblingSearch ? 0x900u : 0x800u);
+        int error=Marshal.GetLastWin32Error();
+        return last!=IntPtr.Zero ? 0 : (error==0 ? -1 : error);
+    }
+    public static int Portuguese() {
+        IntPtr fn=GetProcAddress(last,"whisper_lang_id");
+        if(fn==IntPtr.Zero) return -2;
+        return ((Language)Marshal.GetDelegateForFunctionPointer(fn,typeof(Language)))("pt");
+    }
+    static int Offset(byte[] b,int table,int count,uint rva) {
+        for(int i=0;i<count;i++) {
+            int s=checked(table+40*i);
+            uint va=BitConverter.ToUInt32(b,s+12);
+            if(rva>=va && rva-va<BitConverter.ToUInt32(b,s+16))
+                return checked((int)(BitConverter.ToUInt32(b,s+20)+(rva-va)));
+        }
+        throw new InvalidDataException("Import outside raw sections");
+    }
+    public static string[] Imports(string path) {
+        byte[] b=File.ReadAllBytes(path);
+        int pe=BitConverter.ToInt32(b,60);
+        if(BitConverter.ToUInt16(b,0)!=0x5A4D || BitConverter.ToUInt32(b,pe)!=0x4550 ||
+           BitConverter.ToUInt16(b,pe+4)!=0x8664 || BitConverter.ToUInt16(b,pe+24)!=0x20b)
+            throw new InvalidDataException("Not AMD64 PE32+");
+        int count=BitConverter.ToUInt16(b,pe+6);
+        int table=checked(pe+24+BitConverter.ToUInt16(b,pe+20));
+        uint rva=BitConverter.ToUInt32(b,pe+24+120);
+        var names=new List<string>();
+        if(rva==0) return names.ToArray();
+        int d=Offset(b,table,count,rva);
+        for(int i=0;i<1024;i++,d+=20) {
+            uint name=BitConverter.ToUInt32(b,d+12);
+            if(name==0) return names.ToArray();
+            int start=Offset(b,table,count,name);
+            int end=Array.IndexOf<byte>(b,0,start,Math.Min(260,b.Length-start));
+            if(end<0) throw new InvalidDataException("Import name too long");
+            names.Add(System.Text.Encoding.ASCII.GetString(b,start,end-start));
+        }
+        throw new InvalidDataException("Import table too large");
+    }
+}
+'@
+}
+if ($Mode -ne 'inventory') {
+    # Each mode runs in its own disposable child. Never unload between dependencies.
+    if ($Mode -eq 'direct') { $names = @('whisper.dll') }
+    foreach ($name in $names) {
+        Write-Output "loading $name"
+        $code = [LyraPeProbe]::Load((Join-Path $dir $name),($Mode -eq 'direct'))
+        Write-Output "$name Win32=$code"
+        if ($code -ne 0) { exit 1 }
+    }
+    Write-Output 'calling whisper_lang_id'
+    $id = [LyraPeProbe]::Portuguese()
+    Write-Output "pt=$id"
+    if ($id -lt 0) { exit 2 }
+    exit 0
+}
+$files = foreach ($name in $names) {
+    $path = Join-Path $dir $name
+    $item = [ordered]@{name=$name;sha256=$null;imports=@();error=$null}
+    try {
+        $item.sha256=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+        $item.imports = @(foreach ($dep in [LyraPeProbe]::Imports($path)) {
+            if ($dep -notmatch '^[a-zA-Z0-9._+-]+$') { throw 'Invalid DLL name' }
+            $local = Join-Path $dir $dep
+            $root = Join-Path $Package $dep
+            $sys = Join-Path ([Environment]::SystemDirectory) $dep
+            [ordered]@{name=$dep;besideDll=(Test-Path -LiteralPath $local -PathType Leaf)
+                packageRoot=(Test-Path -LiteralPath $root -PathType Leaf)
+                system32=(Test-Path -LiteralPath $sys -PathType Leaf)
+                apiSet=($dep -match '^(api|ext)-ms-')}
+        })
+    } catch { $item.error=$_.Exception.GetBaseException().GetType().Name }
+    $item
+}
+$hostExe = if ($PSVersionTable.PSEdition -eq 'Core') { Join-Path $PSHOME 'pwsh.exe' }
+           else { Join-Path $PSHOME 'powershell.exe' }
+$results = foreach ($test in 'sequence','direct') {
+    $info = New-Object System.Diagnostics.ProcessStartInfo
+    $info.FileName=$hostExe
+    $info.Arguments='-NoLogo -NoProfile -NonInteractive -File "'+$PSCommandPath+'" -Package "'+$Package.TrimEnd('\')+'" -Mode '+$test
+    $info.UseShellExecute=$false
+    $info.RedirectStandardOutput=$true
+    $info.RedirectStandardError=$true
+    $proc=[System.Diagnostics.Process]::Start($info)
+    try {
+        $lines=$proc.StandardOutput.ReadToEndAsync()
+        $errors=$proc.StandardError.ReadToEndAsync()
+        $timeout= -not $proc.WaitForExit(30000)
+        if ($timeout) { $proc.Kill(); $proc.WaitForExit() }
+        [ordered]@{mode=$test;timeout=$timeout;exitHex=('0x{0:X8}' -f $proc.ExitCode)
+            trace=$lines.Result.Trim();hostError=($errors.Result.Length -gt 0)
+            ready=(!$timeout -and $proc.ExitCode -eq 0 -and $lines.Result -match '(?m)^pt=[0-9]+\s*$')}
+    } finally { $proc.Dispose() }
+}
+$receipt=[ordered]@{
+    os=[Environment]::OSVersion.Version.ToString()
+    powershell=$PSVersionTable.PSVersion.ToString()
+    x64=$true
+    files=@($files)
+    probes=@($results)
+    scope='Sequence uses ordered preload and System32. Direct uses DLL directory and System32. Static imports exclude delay loads. API sets can be virtual. Host preloaded modules may differ from the app. No inference or physical CPU certification.'
+}
+$receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $Report -Encoding UTF8
+$results | ForEach-Object { Write-Host $_.mode $_.exitHex $_.trace }

@@ -1,0 +1,161 @@
+using System.Diagnostics;
+using System.IO;
+using System.Text.Json;
+using Lyravoxen.Models;
+using Lyravoxen.Services;
+using Microsoft.Web.WebView2.Core;
+namespace Lyravoxen;
+
+public partial class MainWindow
+{
+    private sealed record SurfaceSample(double seconds, byte[] png);
+    private sealed record VisibleCard(double start,double end,string text);
+    private readonly List<SurfaceSample> _frames389 = new();
+    private readonly List<VisibleCard> _cards389 = new();
+    private string _binding389="", _lastAttempt389="";
+    private LyricsPreview? _offer389;
+    private long _next389;
+    private double _position389=-1;
+    private bool _busy389;
+    private int _errors389;
+
+    private bool SurfaceAvailable389(LibraryVideo v) =>
+        ReferenceEquals(_currentVideo,v) && !v.IsOffline && !_isLocalAudioPlaying && !_pendingOnlineResume &&
+        !_playbackEnded && YoutubePlayer.IsVisible && !_lyricsEditorHasUnsavedChanges &&
+        !_manualDraftProjectionActive && !SavedLyricsOptOutActiveForCurrentVideo &&
+        !CurrentRecordingLyricsHeld && !_visualSupervisorRunning && !_acousticReviewRunning &&
+        GospelDiscoveryProcess.ValidId(v.VideoId) && YouTubeLink.TryGetVideoId(v.Url)==v.VideoId &&
+        _playerDurationSeconds>0 && double.IsFinite(_playerDurationSeconds);
+
+    private string Binding389(LibraryVideo video) =>
+        string.Join("|",video.VideoId,_playerSessionId,_linkCheckToken,_maxProjectionLines,
+            StructuralEditorDraftAdapter.Revision(video,_maxProjectionLines));
+
+    // Called only after the existing session + reported video URL checks.
+    private async Task ObserveSurface389(int state,double seconds)
+    {
+        if(_busy389 || Environment.TickCount64<_next389) return;
+        _busy389=true;
+        try {
+            _next389=Environment.TickCount64+450;
+            if(state!=1 || _currentVideo is not {} v || !SurfaceAvailable389(v)) {
+                _frames389.Clear(); return;
+            }
+            var key=Binding389(v);
+            var id=v.VideoId;
+            var session=_playerSessionId;
+            var revision=StructuralEditorDraftAdapter.Revision(v,_maxProjectionLines);
+            var token=_linkCheckToken;
+            var duration=_playerDurationSeconds;
+            bool Current()=>SurfaceAvailable389(v) && Binding389(v)==key &&
+                Math.Abs(_playerDurationSeconds-duration)<.1;
+            if(_binding389!=key || seconds<_position389 || seconds-_position389>6) {
+                if(_binding389!=key)_errors389=0;
+                _frames389.Clear(); _cards389.Clear(); _lastAttempt389="";
+                _binding389=key;
+            }
+            if(_cues.Count>0 && _cues.All(c=>c.IsManual || !c.NeedsReview) &&
+                _cues.Count==AcousticEditorStage.Canonical(v,_maxProjectionLines).Count) {
+                _next389=Environment.TickCount64+5000; return;
+            }
+            if(seconds==_position389 || _cards389.Count>=300 || _errors389>=3)return;
+            _position389=seconds;
+            var core=YoutubePlayer.CoreWebView2;
+            if(core==null)return;
+            using var image=new MemoryStream();
+            await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,image);
+            if(!Current() || _lastPlayerState!=1 || Math.Abs(_lastKnownPlaybackSeconds-seconds)>.35 ||
+                image.Length is <100 or >4000000){_frames389.Clear();return;}
+            if(_frames389.Count>0 && seconds-_frames389[^1].seconds>1.6)_frames389.Clear();
+            _frames389.Add(new(seconds,image.ToArray()));
+            if(_frames389.Count<4)return;
+            var frames=_frames389.ToArray();
+            _frames389.Clear();
+            var binding=new{recording=id,session,revision};
+            var stop=_gospelStop.Token;
+            var observed=await Task.Run(()=>ReadSurface389(new{binding,frames},binding,stop));
+            stop.ThrowIfCancellationRequested();
+            if(!Current() || _lastKnownPlaybackSeconds<seconds-.35 || _lastKnownPlaybackSeconds>seconds+5)return;
+            _errors389=0;
+            if(_lastKnownPlaybackSeconds-seconds<1)_frames389.Add(frames[^1]);
+            foreach(var card in observed) {
+                if(!double.IsFinite(card.start)||!double.IsFinite(card.end)||card.start<frames[0].seconds||
+                    card.end>seconds || card.start>=card.end || card.text.Length>1000)continue;
+                if(_cards389.Count>0 && _cards389[^1].end==card.start && _cards389[^1].text==card.text)
+                    _cards389[^1]=_cards389[^1] with {end=card.end};
+                else _cards389.Add(card);
+            }
+            if(observed.Length==0 || _cards389.Select(x=>x.text).Distinct().Count()<2)return;
+            var cards=_cards389.ToArray();
+            var text=string.Join("\n",cards.Select(x=>x.text));
+            if(text.Length>80000 || text==_lastAttempt389)return;
+            _lastAttempt389=text;
+            await Task.Run(()=>{
+                var dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Lyravoxen","VisualReview");
+                Directory.CreateDirectory(dir);
+                var path=Path.Combine(dir,id+".json");
+                var temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+                try {
+                    File.WriteAllText(temp,JsonSerializer.Serialize(new{binding,duration,cards,
+                        timing_kind="visible_card_not_vocal_onset",projection_authority=false}));
+                    File.Move(temp,path,true);
+                } finally {File.Delete(temp);}
+            });
+            if(!Current())return;
+            AppLog.Info("V389 "+id+" cartões visuais="+cards.Length+"; sem autoridade vocal");
+            var lyrics=string.IsNullOrWhiteSpace(v.FullLyrics)?text:v.FullLyrics;
+            if(!LyricsTextCleaner.LooksLikeLyrics(lyrics))return;
+            if(_cues.Count==0 && v.Cues.Count==0 && string.IsNullOrWhiteSpace(v.FullLyrics) &&
+                (_currentCatalogLyrics==null || ReferenceEquals(_currentCatalogLyrics,_offer389))) {
+                _offer389=new LyricsPreview{Availability=LyricsAvailability.PlainOnly,
+                    PlainText=text,FoundArtist=v.Artist??"",FoundTrack=v.TrackName??"",CueCount=0,SourceVideoId=""};
+                _currentCatalogLyrics=_offer389; _currentCatalogLyricsVideoId=id;
+                UseCatalogLyricsButton.Content="Revisar legenda visual (sem tempos vocais)";
+                UseCatalogLyricsButton.Visibility=System.Windows.Visibility.Visible;
+            }
+            // Existing exact source, composition, duration, revision, selective repair,
+            // persistence and rollback checks remain the only authority.
+            if(await TryApplyValidatedYouTubeProfileAsync(id,lyrics,token,session))return;
+            if(Current() && !_automaticRunning.Contains(id))
+                QueueAutomaticMusic(id,new LyricsPreview{Availability=LyricsAvailability.PlainOnly,
+                    PlainText=lyrics,FoundTrack=v.TrackName??"",FoundArtist=v.Artist??""},_library);
+        } catch(OperationCanceledException) { _frames389.Clear(); _errors389++; _next389=Environment.TickCount64+4000; }
+        catch(Exception ex) {
+            _frames389.Clear(); _errors389++;
+            _next389=Environment.TickCount64+4000;
+            AppLog.Error("V389 leitura visual indisponível; áudio preservado.",ex);
+        } finally {_busy389=false;}
+    }
+
+    private static async Task<VisibleCard[]> ReadSurface389(object request,object expected,CancellationToken stop)
+    {
+        var dir=Path.Combine(AppContext.BaseDirectory,"ai","acoustic-shadow");
+        var tess=Path.Combine(dir,"ocr");
+        var psi=new ProcessStartInfo(Path.Combine(dir,"runtime","python.exe")) {
+            UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=dir,
+            RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
+            StandardInputEncoding=new System.Text.UTF8Encoding(false)
+        };
+        psi.ArgumentList.Add("-E");psi.ArgumentList.Add("-s");psi.ArgumentList.Add("live_visual.py");
+        psi.Environment["PATH"]=tess+";"+Environment.SystemDirectory;
+        psi.Environment["TESSDATA_PREFIX"]=Path.Combine(tess,"tessdata");
+        using var timeout=CancellationTokenSource.CreateLinkedTokenSource(stop);
+        timeout.CancelAfter(5500);
+        using var p=Process.Start(psi)??throw new IOException("visual worker");
+        using var registration=timeout.Token.Register(()=>{try{p.Kill(true);}catch{}});
+        var stdout=p.StandardOutput.ReadToEndAsync();
+        var stderr=p.StandardError.ReadToEndAsync();
+        await p.StandardInput.WriteAsync(JsonSerializer.Serialize(request));
+        p.StandardInput.Close();
+        await p.WaitForExitAsync(timeout.Token);
+        var json=await stdout;
+        if(p.ExitCode!=0 || json.Length>64000)throw new IOException("OCR exit "+p.ExitCode);
+        await stderr;
+        using var doc=JsonDocument.Parse(json);
+        var r=doc.RootElement;
+        if(JsonSerializer.Serialize(r.GetProperty("binding"))!=JsonSerializer.Serialize(expected) ||
+            r.GetProperty("projection_authority").GetBoolean() || r.GetProperty("plan").ValueKind!=JsonValueKind.Null ||
+            r.GetProperty("schema").GetString()!="lyravoxen-supervisor-v248")throw new InvalidDataException();
+        return r.GetProperty("visual_candidate").GetProperty("cards").Deserialize<VisibleCard[]>()??Array.Empty<VisibleCard>();
+    }
+}
