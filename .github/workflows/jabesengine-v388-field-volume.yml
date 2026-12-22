@@ -2069,6 +2069,8 @@ jobs:
             python "pbm-overlay/tools/pbm/v389/$patch.py" "$src"
             if($LASTEXITCODE -ne 0){throw "V389 integration failed: $patch"}
           }
+          python pbm-overlay/tools/pbm/v389/recover_failover.py "$src"
+          if($LASTEXITCODE -ne 0){throw "Decoder seek recovery integration failed"}
           python pbm-overlay/tools/pbm/v389/youtube389.py "$src" --test
           if($LASTEXITCODE -ne 0){throw "HTTP 429 test failed"}
           dotnet build "$src/Lyravoxen.Desktop.csproj" -c Release -r win-x64 -o artifacts/candidate-assembly
