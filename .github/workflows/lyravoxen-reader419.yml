@@ -32,7 +32,7 @@ jobs:
           using System.Text.Json.Nodes;
           var json=File.ReadAllText(args[0]);
           var root=JsonNode.Parse(json)!;
-          JsonNode Track(long t,bool p)=>JsonNode.Parse($"""{"track_id":{{t}},"collection_id":6822066815,"playback":{{(p?"true":"false")}},"title":"T","artist":"A","album":"B","recording_verified":false,"content_authorized":false}""")!;
+          JsonNode Track(long t,bool p)=>new JsonObject{["track_id"]=t,["collection_id"]=6822066815L,["playback"]=p,["title"]="T",["artist"]="A",["album"]="B",["recording_verified"]=false,["content_authorized"]=false};
           void Check(bool expected,string reason){
               var x=GospelDiscoveryProcess.Read(root.ToJsonString(),args[1]);
               if(x.Ready!=expected)throw new Exception(reason+" "+x.Reason);
