@@ -6,24 +6,52 @@ internal sealed class Handoff390
 {
     internal static bool TransientReset(double previous,double sample,int state,bool intended)=>
         intended && previous>2 && sample<.25 && state is (-1 or 3 or 5);
+    // A decoder may acknowledge a seek without actually advancing. Do not
+    // publish or persist that sample as a successful handoff.
+    internal static bool MovingSeek(double target,double first,double next)=>
+        double.IsFinite(target) && double.IsFinite(first) && double.IsFinite(next) &&
+        target>=0 && first>=0 && next>=0 &&
+        Math.Abs(first-target)<=1.25 && Math.Abs(next-target)<=1.25 &&
+        next-first>.04 && next-first<=.8;
+
     internal static async Task<double?> Seek(MediaElement player,double target,Func<bool> current)
     {
-        if(!current()) return null;
+        if(!current())return null;
+        if(!double.IsFinite(target)||target<0)throw new ArgumentOutOfRangeException(nameof(target));
+        async Task<double?> Confirm(int delay)
+        {
+            await Task.Delay(delay);
+            if(!current())return null;
+            double first=player.Position.TotalSeconds;
+            if(!double.IsFinite(first)||Math.Abs(first-target)>1.25)return null;
+            await Task.Delay(160);
+            if(!current())return null;
+            double next=player.Position.TotalSeconds;
+            if(MovingSeek(target,first,next))return next;
+            // At the natural end there may be no advancing second sample.
+            // Accept only a measured terminal position, never a frozen mid-track seek.
+            if(player.NaturalDuration.HasTimeSpan) {
+                double finish=player.NaturalDuration.TimeSpan.TotalSeconds;
+                if(double.IsFinite(finish) && finish>0 && target>=finish-.25 &&
+                   first>=finish-.25 && next>=finish-.25 && next>=first &&
+                   next<=finish+.05 && Math.Abs(next-target)<=.25)return next;
+            }
+            return null;
+        }
         player.Pause();
         player.Play();
         player.Position=TimeSpan.FromSeconds(target);
-        await Task.Delay(140);
+        var actual=await Confirm(140);
         if(!current())return null;
-        double actual=player.Position.TotalSeconds;
-        if(!double.IsFinite(actual)||Math.Abs(actual-target)>1.25) {
-            player.Pause();
-            player.Position=TimeSpan.FromSeconds(target);
-            player.Play();
-            await Task.Delay(160);
-            if(!current())return null;
-            actual=player.Position.TotalSeconds;
-        }
-        return actual;
+        if(actual.HasValue)return actual;
+        player.Pause();
+        player.Position=TimeSpan.FromSeconds(target);
+        player.Play();
+        actual=await Confirm(160);
+        if(!current())return null;
+        if(actual.HasValue)return actual;
+        player.Pause();
+        throw new InvalidOperationException("Decodificador não confirmou avanço após duas tentativas.");
     }
 
     double priorLocal=-1,priorRemote=-1;
