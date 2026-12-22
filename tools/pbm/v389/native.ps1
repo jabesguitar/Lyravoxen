@@ -172,7 +172,16 @@ if($failed.Count){
         @($failed | Where-Object { $_.trace -match 'Win32=126\b' }).Count){$reason='missing-vcomp140-candidate'}
 }
 Write-Host "NATIVE394 $reason OpenMP=$ompUsers"
+$ctcDir=Join-Path $env:LOCALAPPDATA 'Lyravoxen\Models\CTC-PT'
+$ctc=[ordered]@{
+    modelPresent=(Test-Path -LiteralPath (Join-Path $ctcDir 'pytorch_model.bin'))
+    optIn=(Test-Path -LiteralPath (Join-Path $ctcDir 'enabled434'))
+    isolatedRuntime=(Test-Path -LiteralPath (Join-Path $ctcDir 'runtime434\Scripts\python.exe'))
+    posteriorFiles=@(Get-ChildItem -LiteralPath $ctcDir -Filter '*.npz' -File -ErrorAction SilentlyContinue).Count
+    inferenceVerified=$false
+}
 $receipt=[ordered]@{
+    ctc434=$ctc
     diagnostic=$reason
     openMpImporters=$ompUsers
     cpu=$cpu

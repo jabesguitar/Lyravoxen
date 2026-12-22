@@ -55,6 +55,7 @@ public partial class MainWindow
             UseCatalogLyricsButton.Content="Revisar letra encontrada";
             UseCatalogLyricsButton.Visibility=Wpf.Visibility.Visible;
             LinkLyricsStatusText.Text="Letra encontrada para revisão. Buscando evidência de tempo.";
+            Schedule434(playing);
         }
     }
 

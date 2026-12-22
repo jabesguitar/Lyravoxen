@@ -16,6 +16,8 @@ if(args.Length==2)using(var reader=new MediaFoundationReader(Path.GetFullPath(ar
     if(t<3.8||t>4.2||bytes==0||buf.All(x=>x==0))return 2;
 }
 RuntimeOptions.RuntimeLibraryOrder=new List<RuntimeLibrary>{RuntimeLibrary.CpuNoAvx};
+var preload434=Lyravoxen.Services.WhisperPreload434.Prepare(AppContext.BaseDirectory);
+Console.WriteLine("PRELOAD434 "+preload434);
 using var factory=WhisperFactory.FromPath(args[1]);
 using var proc=factory.CreateBuilder().WithLanguage("pt").WithTokenTimestamps().Build();
 using var audio=File.OpenRead(args[0]);

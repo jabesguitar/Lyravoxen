@@ -187,7 +187,7 @@ def draft(req,source,target,residual=None):
         require(req.get('localReview420') is True and video==reference and registered and
                 source==target and residual is None and isinstance(source,Path) and source.is_file(),'missing vocal words')
         from ctc424 import local
-        rows=local(source,[line[1] for line in lines],duration)
+        rows=local(source,[line[1] for line in lines],duration,required=True)
         require(bool(rows),'missing vocal words')
         return ctc_result(rows)
     regions=[]
@@ -276,7 +276,7 @@ def draft(req,source,target,residual=None):
             rows=local(source,[line[1] for line in lines],duration)
             joined=supplement431(phrases,rows,lines,duration) if rows else None
             if joined:return ctc_result(joined)
-        except (ValueError,OSError,ImportError,RuntimeError):
+        except (ValueError,OSError,ImportError,RuntimeError,KeyError):
             pass # Optional specialist failure cannot erase existing exact review.
     # Preserve the legacy output contract when no supplementary evidence was accepted.
     if not secondary:

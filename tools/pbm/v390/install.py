@@ -86,7 +86,6 @@ def edit(file,needle,value):
     swap(needle,value)
     p.write_text(s,encoding='utf-8')
 edit('Services/LiveAudioTranscriptionService.cs','private static IReadOnlyList<WordCue> BuildWordCues','internal static IReadOnlyList<WordCue> BuildWordCues')
-edit('MainWindow.LiveVisual.cs','// A suspended association','_ = PrepareVocal390(v,cards,false);\n            // A suspended association')
 menu='AutomationProperties.AutomationId="VisualSupervisorReview"/>'
 edit('MainWindow.xaml',menu,menu+'<MenuItem Header="Revisar proposta vocal da gravação" Click="ReviewVocal390" AutomationProperties.AutomationId="Vocal390"/>')
 edit('Services/WhisperDiagnostics.cs','throw new InvalidOperationException(Explain(), ex);','''var missingOpenMp=!File.Exists(Path.Combine(Environment.SystemDirectory,"vcomp140.dll")) &&
@@ -96,8 +95,7 @@ edit('Services/WhisperDiagnostics.cs','throw new InvalidOperationException(Expla
 edit('MainWindow.LiveVisual.cs','var key=Binding389(v);','var key=Binding389(v);\n            _ = PrepareReserve394(v,key);')
 edit('MainWindow.LiveVisual.cs','_frames389.Clear(); return;','if(_playbackEnded || _isLocalAudioPlaying)CancelWarm394(); _frames389.Clear(); return;')
 entry='if(seconds==_position389 || _cards389.Count>=300 || _errors389>=3)return;'
-edit('MainWindow.LiveVisual.cs',entry,'''if(!_working390 && Probe394(key) && Untimed390(v).Length>=2)
-                _ = PrepareVocal390(v,_cards389.ToArray(),false);
+edit('MainWindow.LiveVisual.cs',entry,'''if(Probe394(key))Schedule434(v);
             '''+entry)
 
 # Bound initialization as well as the JS reads. A failed attempt must leave the local player running.
@@ -165,3 +163,8 @@ edit('Services/LyricsPreviewService.cs','    public static async Task<LyricsVide
 edit('Services/LyricsPreviewService.cs','            author = json.RootElement.TryGetProperty("author_name", out var a) ? a.GetString() ?? "" : "";','''            author = json.RootElement.TryGetProperty("author_name", out var a) ? a.GetString() ?? "" : "";
             if(!string.IsNullOrWhiteSpace(title)) lock(VideoMetadataCache) VideoMetadataCache[videoId]=(title,author);''')
 edit('Services/WhisperDiagnostics.cs','private static bool IsNativeLoadFailure(', 'internal static bool IsNativeLoadFailure(')
+
+shutil.copy(here.parent/'v434'/'WhisperPreload434.cs',root/'Services')
+edit('Services/WhisperDiagnostics.cs','            RuntimeOptions.RuntimeLibraryOrder = decision.CpuNoAvxOnly','''            if(decision.CpuNoAvxOnly)
+                AppLog.Info("V434 NoAVX "+WhisperPreload434.Prepare(AppContext.BaseDirectory));
+            RuntimeOptions.RuntimeLibraryOrder = decision.CpuNoAvxOnly''')

@@ -59,18 +59,17 @@ public partial class MainWindow
             var id=v.VideoId;
             var session=_playerSessionId;
             var revision=StructuralEditorDraftAdapter.Revision(v,_maxProjectionLines);
-            var token=_linkCheckToken;
             var duration=_playerDurationSeconds;
             bool Current()=>SurfaceAvailable389(v) && Binding389(v)==key &&
                 Math.Abs(_playerDurationSeconds-duration)<.1;
             if(_binding389!=key || seconds<_position389 || seconds-_position389>6) {
-                if(_binding389!=key) {
+                {
                     _errors389=0; _retry412=0; _position389=-1;
                     if(_offer389!=null && ReferenceEquals(_currentCatalogLyrics,_offer389)) {
                         _currentCatalogLyrics=null; _currentCatalogLyricsVideoId=null;
                         UseCatalogLyricsButton.Visibility=System.Windows.Visibility.Collapsed;
                     }
-                    _offer389=null;
+                    _offer389=null;_visualOnly434=null;
                 }
                 _frames389.Clear(); _cards389.Clear(); _lastAttempt389="";
                 _binding389=key;
@@ -135,10 +134,12 @@ public partial class MainWindow
                 _automaticMusic.TryGetValue(id,out var variants425) && variants425.Result.State=="text_review_conflict" &&
                 (_currentCatalogLyrics==null || ReferenceEquals(_currentCatalogLyrics,_offer389)) &&
                 AutomaticMusicPreparation.DistinctVisualText425(variants425.Result.TextAlternatives,cards.Select(c=>c.text).ToArray()) is {} choice425){
+                _visualOnly434=null;
                 _offer389=choice425;_currentCatalogLyrics=choice425;_currentCatalogLyricsVideoId=id;
                 UseCatalogLyricsButton.Content="Revisar variante compatível com a tela";
                 UseCatalogLyricsButton.Visibility=System.Windows.Visibility.Visible;
                 LinkLyricsStatusText.Text="Trechos distintos na ordem da tela. Confira a letra antes de usar.";
+                Schedule434(v);
                 return;
             }
             if(!string.IsNullOrWhiteSpace(v.FullLyrics)){
@@ -151,11 +152,13 @@ public partial class MainWindow
             }
             AppLog.Info("V389 "+id+" cartões visuais="+cards.Length+"; sem autoridade vocal");
             var lyrics=string.IsNullOrWhiteSpace(v.FullLyrics)?text:v.FullLyrics;
-            if(!LyricsTextCleaner.LooksLikeLyrics(lyrics))return;
+            if(!LyricsTextCleaner.LooksLikeLyrics(lyrics)){Schedule434(v);return;}
             if(_cues.Count==0 && v.Cues.Count==0 && string.IsNullOrWhiteSpace(v.FullLyrics) &&
                 (_currentCatalogLyrics==null || ReferenceEquals(_currentCatalogLyrics,_offer389))) {
                 _offer389=new LyricsPreview{Availability=LyricsAvailability.PlainOnly,
                     PlainText=text,FoundArtist=v.Artist??"",FoundTrack=v.TrackName??"",CueCount=0,SourceVideoId=""};
+                _visualOnly434=_offer389;
+                _visualEpoch434=RecordingLyricsHoldStore.Shared.ReviewEpoch(id);
                 _currentCatalogLyrics=_offer389; _currentCatalogLyricsVideoId=id;
                 UseCatalogLyricsButton.Content="Revisar legenda visual (sem tempos vocais)";
                 UseCatalogLyricsButton.Visibility=System.Windows.Visibility.Visible;
@@ -163,7 +166,7 @@ public partial class MainWindow
             // Existing exact source, composition, duration, revision, selective repair,
             // persistence and rollback checks remain the only authority.
             if(CurrentRecordingLyricsHeld)return;
-            if(await TryApplyValidatedYouTubeProfileAsync(id,lyrics,token,session))return;
+            Schedule434(v);
             if(Current() && !_automaticRunning.Contains(id))
                 QueueAutomaticMusic(id,new LyricsPreview{Availability=LyricsAvailability.PlainOnly,
                     PlainText=lyrics,FoundTrack=v.TrackName??"",FoundArtist=v.Artist??""},_library);

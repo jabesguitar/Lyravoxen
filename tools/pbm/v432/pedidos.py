@@ -58,7 +58,11 @@ def trial(route,song):
             except ValueError:continue
             if row["videoId"]==song:rows.append(row)
     playing=[r for r in rows if r["kind"]=="time" and r["state"]==1]
-    print("ENTRY432",json.dumps(dict(route=route,id=song,uiExit=code,samples=len(rows),
+    sessions={r.get("session434") for r in rows}
+    observed=(code==0 and len(sessions)==1 and None not in sessions and "" not in sessions
+              and all(r.get("kind")!="error" for r in rows)
+              and any(0<=a["seconds"]<b["seconds"] for a,b in zip(playing,playing[1:])))
+    print("ENTRY432",json.dumps(dict(route=route,id=song,uiExit=code,playbackObserved=observed,samples=len(rows),
         errors=[r["error"] for r in rows if r["kind"]=="error"][:4],
         seconds=max([r["seconds"] for r in playing],default=0),playing=len(playing),
         cues=max([r["cueCount"] for r in rows],default=0),projection=sum(bool(r["projectionObserved"]) for r in rows),
@@ -69,11 +73,8 @@ def trial(route,song):
             break
         except PermissionError:time.sleep(1)
     else:raise RuntimeError("profile still active")
-    return code==0
+    return observed
 
-if root.exists():raise SystemExit("profile already present, refusing to reuse")
-reached=[trial("pedidos",song) for song in ids]
-if not any(reached):raise SystemExit("Pedidos UI unavailable")
-# Each route reports its own failures. Never count a later route as proof of an earlier one.
-for song in ["M0phH2a8iFw","zGBjNHw9cCw"]:trial("proxima",song)
-for song in ["M0phH2a8iFw","ltIhqUlaqH0","ZBTpjJ2X62g","YMyZUcDafn0","zGBjNHw9cCw"]:trial("aovivo",song)
+# Known blocked hosted runner. Do not even spend one trial until the environment changes.
+# New profiles cannot inherit a positive control from a previous profile.
+print("environment_blocked: hosted Windows profile unqualified, no YouTube request")

@@ -348,6 +348,86 @@ public partial class MainWindow
         return JsonSerializer.Deserialize<Proposal390>(json)??throw new InvalidDataException();
     }
 
+    private LyricsPreview? _visualOnly434;
+    private string? _visualEpoch434;
+    private bool _dispatch434;
+    private string _lastStatus434="";
+    private readonly Evidence394 _arrival434=new();
+    private bool _watch434;
+
+    private void Report434(string id,string state,string message) {
+        string key=_playerSessionId+"|"+id+"|"+state;
+        if(key==_lastStatus434)return;
+        _lastStatus434=key;
+        AppLog.Info("V434 "+id+" "+state);
+        if(_currentVideo?.VideoId==id && !_lyricsEditorHasUnsavedChanges && !CurrentRecordingLyricsHeld &&
+           _cues.Count==0 && !SavedLyricsOptOutActiveForCurrentVideo)
+            LinkLyricsStatusText.Text=message;
+    }
+
+    // The offer must still describe this exact run of the current surface.
+    private bool VisualOnly434(LibraryVideo v) =>
+        _visualOnly434 is {} offer && ReferenceEquals(offer,_offer389) &&
+        ReferenceEquals(offer,_currentCatalogLyrics) && _currentCatalogLyricsVideoId==v.VideoId &&
+        ReferenceEquals(v,_currentVideo) && _binding389==Binding389(v) &&
+        !CurrentRecordingLyricsHeld && _visualEpoch434==RecordingLyricsHoldStore.Shared.ReviewEpoch(v.VideoId) &&
+        _cues.Count==0 && v.Cues.Count==0 && string.IsNullOrWhiteSpace(v.FullLyrics) &&
+        _cards389.Count>=2 && offer.PlainText==string.Join("\n",_cards389.Select(c=>c.text)) &&
+        (!_automaticMusic.TryGetValue(v.VideoId,out var slot) ||
+          (slot.Result.Text==null && slot.Result.TextAlternatives.Count==0));
+
+    private async void Schedule434(LibraryVideo v) {
+        if(_dispatch434 || _working390)return;
+        _dispatch434=true;
+        try{
+            // Coalesce discovery and OCR callbacks before taking a snapshot.
+            await Task.Yield();
+            if(_working390 || !SurfaceAvailable389(v) || _lastPlayerState!=1 ||
+               _manualProjectionMode || _automaticLyricsActive || _binding389!=Binding389(v))return;
+            var id=v.VideoId;
+            var key=Binding389(v);
+            var session=_playerSessionId;
+            var epoch=RecordingLyricsHoldStore.Shared.ReviewEpoch(id);
+            var plain=Untimed390(v);
+            var cards=_cards389.ToArray();
+            if(plain.Length<2 && cards.Length<2){
+                Report434(id,"awaiting_text","Aguardando letra ou trechos legíveis no vídeo.");
+                return;
+            }
+            var text=string.Join("\n",plain);
+            var raw=VisualOnly434(v);
+            bool Same()=>SurfaceAvailable389(v) && _playerSessionId==session && _lastPlayerState==1 &&
+                Binding389(v)==key && RecordingLyricsHoldStore.Shared.ReviewEpoch(id)==epoch &&
+                !_manualProjectionMode && !_automaticLyricsActive && raw==VisualOnly434(v) &&
+                Untimed390(v).SequenceEqual(plain);
+            bool CanApply()=>Same() && !CurrentRecordingLyricsHeld && _cues.Count==0 && v.Cues.Count==0 &&
+                string.IsNullOrWhiteSpace(v.FullLyrics) && !_working390;
+            if(plain.Length>=2 && CanApply()){
+                var composition=SyncProfileStore.BuildCompositionKey(MusicTrackBox.Text,MusicArtistBox.Text,v.Composer);
+                if(!_watch434){_watch434=true;Closed+=(_,_)=>_arrival434.Dispose();}
+                _arrival434.Watch(SyncProfileStore.DefaultDirectory);
+                var identity=JsonSerializer.Serialize(new{key,epoch,composition,raw,
+                    revision=SyncProfileStore.ComputeLyricsRevision(text),duration=Math.Round(_playerDurationSeconds,2)});
+                if(composition.Length>0 && _arrival434.Take(identity,Environment.TickCount64,false)){
+                    // Only a reopened Validated profile with complete canonical coverage can commit.
+                    if(await TryApplyValidatedYouTubeProfileAsync(id,text,_linkCheckToken,session,
+                            ()=>CanApply() && !_arrival434.Dirty)){
+                        AppLog.Info("V434 "+id+" exact_validated_applied");
+                        return;
+                    }
+                    if(!Same() || _cues.Count!=0 || v.Cues.Count!=0)return;
+                }
+            }
+            if(raw && Offline390(id)==null){
+                Report434(id,"visual_text_only","Letra visual para revisão. Sem fonte vocal confirmada.");
+                return;
+            }
+            await PrepareVocal390(v,cards,false);
+        }catch(OperationCanceledException){}
+        catch(Exception ex){AppLog.Error("V434 preparação automática",ex);}
+        finally{_dispatch434=false;}
+    }
+
     private string[] Untimed390(LibraryVideo v)
     {
         var id=v.VideoId;
@@ -369,6 +449,7 @@ public partial class MainWindow
                     conflict.Result.TextAlternatives,_cards389.Select(c=>c.text).ToArray())))
             // Text only. Recheck after seeks and each await. No OCR timestamp is a vocal onset.
             plain=ranked.PlainText;
+        else if(VisualOnly434(v))plain=_visualOnly434!.PlainText;
         return string.IsNullOrWhiteSpace(plain)||plain.Length>80000?Array.Empty<string>():
             plain.Split('\n',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
     }
@@ -733,8 +814,12 @@ public partial class MainWindow
         var duration=_playerDurationSeconds;
         var stop=_gospelStop.Token;
         var target=Offline390(id);
-        var candidate=Reference390(id);
-        if(target!=null && candidate==id && !CurrentRecordingLyricsHeld && LiveAudioTranscriptionService.IsModelInstalled &&
+        var whisper=LiveAudioTranscriptionService.IsModelInstalled;
+        var ctcDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Lyravoxen","Models","CTC-PT");
+        var ctcPossible=plain.Length>=4 && Directory.Exists(ctcDir) && !CurrentRecordingLyricsHeld && !VisualOnly434(v);
+        var candidate=whisper?Reference390(id):id;
+        if(candidate!=id && Offline390(candidate)==null)candidate=id;
+        if(target!=null && candidate==id && !CurrentRecordingLyricsHeld && whisper && !VisualOnly434(v) &&
             duration>=60 && duration<=480 && plain.Length>=2){
             _working390=true;
             try{candidate=await Nominate421(v,target,key,stop)??id;}
@@ -750,9 +835,13 @@ public partial class MainWindow
         // are evidence for review only and never establish a lead vocal.
         if(source==null)source=target;
         var backingOnly=candidate!=Reference390(id) || (candidate!=id && ReferenceEquals(source,target));
-        if(target==null || source==null || !LiveAudioTranscriptionService.IsModelInstalled) {
+        if(target==null || source==null || (!whisper && !ctcPossible)) {
             var linked=await TryLink393(v,plain,key,session,duration,revision,review,stop);
-            if(!linked && cards.Length>=2 && SurfaceAvailable389(v) && Binding389(v)==key && !CurrentRecordingLyricsHeld){
+            if(!linked && SurfaceAvailable389(v) && Binding389(v)==key && !CurrentRecordingLyricsHeld && !review)
+                Report434(id,target==null?"awaiting_audio_or_profile":"recognizer_unavailable",
+                    target==null?"Letra em análise. Sem áudio local associado ou perfil exato confirmado.":
+                    "Áudio disponível. Whisper ausente e CTC local sem condições de análise.");
+            if(!linked && !VisualOnly434(v) && cards.Length>=2 && SurfaceAvailable389(v) && Binding389(v)==key && !CurrentRecordingLyricsHeld){
                 var draft=ScreenDraft412(plain,cards,duration);
                 AppLog.Info($"V412 {id} tela={cards.Length} correspondências integrais={draft.Length} voz=false");
                 if(draft.Length>=2)LinkLyricsStatusText.Text="Tempos de tela disponíveis em Revisar proposta vocal. Confira as entradas.";
@@ -771,7 +860,7 @@ public partial class MainWindow
             ReferenceEquals(target,Offline390(id)) && ReferenceEquals(source,Offline390(reference)) &&
             source.LocalPath==sourcePath && target.LocalPath==targetPath && (id==reference||!held.IsHeld(reference));
         if(!Current())return;
-        var localKey396=JsonSerializer.Serialize(new{session,key,plain,revision,reference,sourcePath,targetPath,epoch,referenceEpoch});
+        var localKey396=JsonSerializer.Serialize(new{session,key,plain,revision,reference,sourcePath,targetPath,epoch,referenceEpoch,whisper,ctcPossible});
         if(_attemptKey390!=localKey396){_attemptKey390=localKey396;_count390=0;_fail390=0;}
         if(!review && (_fail390>=3 || (_count390!=0 && cards.Length<_count390+4)))return;
         var prep411=Stopwatch.StartNew();
@@ -829,7 +918,7 @@ public partial class MainWindow
                     var timer=Stopwatch.StartNew();
                     Word390[] speech;
                     bool nativeFailed=false;
-                    try { speech=cached??await Transcribe390(a,stop); }
+                    try { speech=cached??(whisper?await Transcribe390(a,stop):Array.Empty<Word390>()); }
                     catch(InvalidOperationException ex) when(a==b && id==reference && ex.InnerException!=null &&
                         WhisperDiagnostics.IsNativeLoadFailure(ex.InnerException)){
                         stop.ThrowIfCancellationRequested();
@@ -871,7 +960,7 @@ public partial class MainWindow
             var repair=FillVocalGaps(saved,proposal.phrases)??RepairDrift415(saved,proposal.phrases);
             var canonical=Untimed390(v);
             bool ExactText()=>canonical.SequenceEqual(proposal.phrases.Select(p=>p.text),StringComparer.Ordinal);
-            bool Eligible()=>Current() && proposal.kind=="whisper_words_review" && !proposal.segmented && !backingOnly && !CurrentRecordingLyricsHeld &&
+            bool Eligible()=>Current() && proposal.kind=="whisper_words_review" && !proposal.segmented && !backingOnly && !VisualOnly434(v) && !CurrentRecordingLyricsHeld &&
                 !_automaticLyricsActive && !_manualProjectionMode && proposal.phrases.Length==proposal.lines &&
                 original==JsonSerializer.Serialize(_cues.ToArray()) &&
                 (saved.Length==0 ? v.Cues.Count==0 && (string.IsNullOrWhiteSpace(v.FullLyrics)||ExactText()) :
@@ -897,7 +986,11 @@ public partial class MainWindow
         catch(Exception ex){
             _fail390++;
             AppLog.Error("V390 proposta vocal sem promoção",ex);
-            if(review && Current())StatusText.Text="V390 "+ex.Message;
+            if(Current()){
+                if(review)StatusText.Text="V390 "+ex.Message;
+                else if(ex is InvalidDataException && ex.Message.StartsWith("ctc_",StringComparison.Ordinal))
+                    Report434(id,ex.Message,"CTC local indisponível ou sem evidência suficiente. Consulte o diagnóstico vocal.");
+            }
         }finally{
             _working390=false;
             try{if(Directory.Exists(scratch))Directory.Delete(scratch,true);}catch(Exception ex){AppLog.Error("V390 limpeza temporária",ex);}

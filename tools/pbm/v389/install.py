@@ -9,9 +9,12 @@ def patch(name,old,new):
 shutil.copy(Path(__file__).with_name("MainWindow.LiveVisual.cs"),root)
 patch("xaml","if (state != _lastPlayerState)","_ = ObserveSurface389(state,seconds);\n            if (state != _lastPlayerState)")
 patch("AiPreparationIntegration","string videoId, string lyricsText, int requestToken)",
-      "string videoId, string lyricsText, int requestToken, string? visualSession = null)")
+      "string videoId, string lyricsText, int requestToken, string? visualSession = null, Func<bool>? current434 = null)")
 key="targetVideo.VideoId != videoId || SavedLyricsOptOutActiveForCurrentVideo || profile is null ||"
 patch("AiPreparationIntegration",key,key+"\n            (visualSession!=null && (_playerSessionId!=visualSession || !SurfaceAvailable389(targetVideo))) ||")
+# The late-text route requires complete canonical coverage immediately before committing.
+needle434="        if (hadSavedCues)\n        {\n            if (!AuditSavedTimelineAgainstValidatedProfile(targetVideo, profile, expectedDuration))"
+patch("AiPreparationIntegration",needle434,"        if (current434 != null && (!initialCanonical || !current434())) return false;\n"+needle434)
 patch("xaml",'if (root.TryGetProperty("volume", out var volumeElement) &&',
       'if (!_pendingOnlineResume && !_isLocalAudioPlaying && root.TryGetProperty("volume", out var volumeElement) &&')
 key="LocalAudioPlayer.Volume = Math.Clamp(OfflineVolumeSlider.Value, 0d, 1d);"

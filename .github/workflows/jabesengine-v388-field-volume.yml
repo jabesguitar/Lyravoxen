@@ -1,4 +1,4 @@
-name: V433 cached request lyrics and visual conflict review in Windows entries
+name: V434 late text validation, optional local CTC and independent WPF evaluation
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -174,7 +174,7 @@ jobs:
             emissions.npz
           retention-days: 3
   build:
-    needs: [continuity, preflight, volume-matrix, pt-ctc]
+    needs: [continuity, preflight, volume-matrix, pt-ctc, decoder]
     name: full-app (${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -270,6 +270,7 @@ jobs:
           $a='id is "M0phH2a8iFw" or "FQMVePi6vjw" or "4VhaVaBa__s" or "M7lc1UVf-VE";'
           if(!$d.Contains($a)){throw 'Diagnostic allowlist anchor absent'}
           $d=$d.Replace($a,'id is "M0phH2a8iFw" or "4zIwbXuygkY" or "VtyFk53KwKU" or "ltIhqUlaqH0" or "kghvf9z8Wxs" or "ZBTpjJ2X62g" or "YMyZUcDafn0" or "zGBjNHw9cCw" or "VBA_4bHKZTA" or "DnTc_3RiVJw" or "E-mQNmvhGA0" or "yUmjpSnmMJA" or "PtJRxq4-0o0" or "NSeFBGOv_X8" or "awD0R5YION8" or "nSy4aH6PPG8" or "Yd1QaMhz6ac" or "EVdvQ2Jzy0Q" or "j0dCk_abyCA" or "jOOwj-Ki4-Q" or "gbekbIG-f5A" or "JnbCKGdBm_Y" or "dzpfSm0Xr2E" or "zv9_FyyrTDs" or "q7aXxZZ-jQQ" or "61LfgEmczBg" or "b2J_R3rIarY";')
+          $d=$d.Replace('utc = now, videoId = id, kind, seconds','utc = now, videoId = id, session434 = _playerSessionId, kind, seconds')
           [IO.File]::WriteAllText((Join-Path $PWD $diag),$d)
           $main="$src/MainWindow.xaml.cs"
           $m=Get-Content $main -Raw
@@ -2430,6 +2431,7 @@ jobs:
           if($LASTEXITCODE -ne 0){throw 'fixture dependency'}
           $field='artifacts/field-distribution'
           $sv="$field/ai/acoustic-shadow"
+          Copy-Item pbm-overlay/tools/pbm/v434/ctc-opt-in.ps1 "$field/"
           Copy-Item pbm-overlay/tools/pbm/v390/redist.ps1 "$field/"
           Copy-Item pbm-overlay/tools/pbm/v390/segments392.py "$sv/"
           Copy-Item pbm-overlay/tools/pbm/v393/test_link393.py "$sv/"
@@ -2470,10 +2472,35 @@ jobs:
           Remove-Item Env:TESSDATA_PREFIX
           python visual-origin/tools/jabesengine/candidates/v250_visual_fixture.py
           if($LASTEXITCODE -ne 0){throw 'visual fixture'}
-      - name: Exercise desktop entries starting with isolated Pedidos
+      - name: Record known hosted playback limitation without opening YouTube entries
         shell: pwsh
-        timeout-minutes: 28
-        run: python -u pbm-overlay/tools/pbm/v432/pedidos.py
+        run: |
+          Write-Host "environment_blocked - remote entry replay skipped, no certification"
+          python pbm-overlay/tools/pbm/v434/budget.py prepare
+          if($LASTEXITCODE){throw 'Budget setup'}
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51196217014
+          artifact-ids: 17605084978
+          path: posterior
+      - name: Decode new recording and reopen the full timeline on isolated WPF review surface
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $lab=(Resolve-Path 'pbm-overlay/tools/pbm/v434/evaluate.py').Path
+          if(Test-Path 'posterior/posterior434'){Move-Item posterior/posterior434/* posterior/}
+          & './artifacts/field-distribution/ai/acoustic-shadow/runtime/python.exe' -E -s -B $lab generate
+          if($LASTEXITCODE){throw 'Sealing failed'}
+          $proj=(Resolve-Path 'pbm-overlay/tools/pbm/v390/replay.csproj').Path
+          Push-Location session434
+          try {
+              dotnet run --no-build --project $proj -c Release -- estimate.json fresh
+              if($LASTEXITCODE){throw 'WPF review failed'}
+          } finally { Pop-Location }
+          Copy-Item session434/evidence/independent393.json evidence/surface434.json
+          python $lab score
+          if($LASTEXITCODE){throw 'Independent comparison unavailable'}
       - name: Targeted catalogue identity tests on delivered DLL
         shell: pwsh
         run: |
@@ -3498,6 +3525,18 @@ jobs:
                           var visualMenu=window.FindFirstDescendant(cf=>cf.ByAutomationId("VisualSupervisorReview"))??window.FindFirstDescendant(cf=>cf.ByName("Supervisão visual (vídeo local autorizado)"));
                           Check("v303_visual_action_visible",visualMenu!=null&&visualMenu.BoundingRectangle.Width>10&&visualMenu.BoundingRectangle.Height>5);
                       }
+                      {
+                          var table434=(Dictionary<string,(string,string)>)service.GetField("VideoMetadataCache",fieldStatic)!.GetValue(null)!;
+                          var id434="M0phH2a8iFw";
+                          var prior434=table434.TryGetValue(id434,out var saved434);
+                          try{
+                              table434[id434]=("Chuva de Verão - Cícero Nogueira (Playback)","Cícero Nogueira");
+                              var type434=assembly.GetType("Lyravoxen.Services.GospelDiscoveryProcess",true)!;
+                              var task434=(Task)FieldCall(type434,"RunAsync",fieldApp,Path.GetFullPath("budget434"),id434,CancellationToken.None)!;
+                              task434.GetAwaiter().GetResult();
+                              Console.WriteLine("DISCOVERY434 "+FieldProp(FieldProp(task434,"Result"),"Reason"));
+                          }finally{if(prior434)table434[id434]=saved434;else table434.Remove(id434);}
+                      }
                       Console.WriteLine("V180_DLL "+Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(dll))));
                   }catch(Exception ex){error=ex.ToString();}
                   finally{
@@ -3511,6 +3550,8 @@ jobs:
           '@ | Set-Content "$test/T1Proof.cs" -Encoding utf8
           dotnet run --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- artifacts/candidate-app/Lyravoxen.exe
           if($LASTEXITCODE -ne 0){throw 'T1 focused tests failed'}
+          python pbm-overlay/tools/pbm/v434/budget.py verify
+          if($LASTEXITCODE){throw 'V434 cache binding failed'}
           $checks411=(Get-Content evidence/v180.json -Raw|ConvertFrom-Json -AsHashtable).checks
           $baseline411=Get-Content pbm-overlay/tools/pbm/v411/baseline.json -Raw|ConvertFrom-Json
           if($baseline411.Count -ne 347){throw 'Incomplete V403 baseline'}
@@ -3560,12 +3601,13 @@ jobs:
           $h=(Get-FileHash artifacts/field-distribution/Lyravoxen.dll).Hash
           if($h -ne (Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash){throw 'Distribution DLL mismatch'}
           @'
-          V433 - DIAGNOSTICO, NAO PARA PRODUCAO
+          V434 - DIAGNOSTICO, NAO PARA PRODUCAO
           Usar somente em VM Windows isolada ou conta Windows de teste separada.
           Nao substituir a instalacao atual nem usar perfil/cadastro de producao.
           Nao conectar o site real de Pedidos. Usar apenas fila local de teste.
           O OCR da superficie usa Tesseract por incluso. FFmpeg e ffprobe continuam externos para arquivos locais.
           Revise os cartoes em %LOCALAPPDATA%\Lyravoxen\VisualReview. Sao tempos de tela, sem prova vocal.
+          ctc-opt-in.ps1 prepara CTC somente com consentimento e Python 3.11 x64. Nunca e executado pelo player.
           A revisao CTC e opcional. Usa cache local vinculado ao audio em Models/CTC-PT.
           Sem cache exige modelo local verificado e dependencias opcionais. Nenhuma instalacao automatica.
           O iniciador gera native.json para diagnostico de carregamento das DLLs NoAVX.
@@ -3584,7 +3626,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V433-SUPERVISAO-E-RESULTADOS
+          name: V434-SUPERVISAO-E-RESULTADOS
           path: |
             evidence/replay390.json
             evidence/replay392.json
@@ -3596,7 +3638,9 @@ jobs:
             evidence/ctc-review.json
             evidence/roundtrip390.json
             evidence/native.json
-            evidence/entries432/
+            evidence/seal434.json
+            evidence/surface434.json
+            evidence/independent434.json
             evidence/V180-panel.png
             evidence/V180-actions.png
             evidence/v180.json
@@ -3608,7 +3652,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V433-DIAGNOSTICO-NAO-PRODUCAO
+          name: V434-DIAGNOSTICO-NAO-PRODUCAO
           path: artifacts/field-distribution/
           retention-days: 3
           if-no-files-found: error

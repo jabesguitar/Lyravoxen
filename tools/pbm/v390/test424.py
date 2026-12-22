@@ -12,6 +12,11 @@ dest=root/'Lyravoxen'/'Models'/'CTC-PT'
 dest.mkdir(parents=True,exist_ok=True)
 (root/'duration.json').write_text(json.dumps(duration))
 name=hashlib.sha256(wav.read_bytes()).hexdigest()
+from ctc424 import local
+if not (dest/(name+'.npz')).exists() and not (dest/'pytorch_model.bin').exists():
+    try:local(wav,plain,duration,required=True)
+    except ValueError as e:assert str(e)=='ctc_model_missing'
+    else:raise AssertionError('absent model')
 shutil.copyfile(cache,dest/(name+'.npz'))
 # Force the insufficiency branch without manufacturing any vocal match.
 req=dict(video='MECchoir001',reference='MECchoir001',duration=duration,targetDuration=duration,

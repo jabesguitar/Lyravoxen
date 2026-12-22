@@ -35,17 +35,45 @@ def evidence(wav,cache,lines,duration):
     if len(set(r['text'] for r in result))<2:raise ValueError('insufficient CTC coverage')
     return result
 
-def local(wav,lines,duration):
+def local(wav,lines,duration,*,required=False):
+    def unavailable(reason):
+        if required:raise ValueError('ctc_'+reason)
+        return None
+    if not 4<=len(lines)<=300 or len(set(lines))<3:return unavailable('structure')
     root=Path(os.environ['LOCALAPPDATA'])/'Lyravoxen'/'Models'/'CTC-PT'
-    if not root.is_dir():return None
+    if not root.is_dir():return unavailable('not_provisioned')
     key=hashlib.sha256(wav.read_bytes()).hexdigest()
     cache=root/(key+'.npz')
-    if not cache.exists():
-        # Optional provisioned CPU environment. Never install or fetch on the live path.
-        import importlib.util,contextlib,io
-        if not (root/'pytorch_model.bin').is_file() or not all(importlib.util.find_spec(n) for n in ('torch','transformers')):return None
-        from pt_emissions import emissions
-        temp=wav.with_suffix('.ctc.npz')
-        with contextlib.redirect_stdout(io.StringIO()):emissions(wav,root,temp)
-        cache=temp
-    return evidence(wav,cache,lines,duration)
+    if cache.exists():
+        try:return evidence(wav,cache,lines,duration)
+        except (KeyError,OSError,ValueError,zipfile.BadZipFile) as e:
+            raise ValueError('ctc_rejected: '+str(e)[:70]) from e
+    import importlib.util,contextlib,io,subprocess,tempfile
+    if not (root/'pytorch_model.bin').is_file():return unavailable('model_missing')
+    embedded=all(importlib.util.find_spec(n) for n in ('torch','transformers'))
+    runner=root/'runtime434'/'Scripts'/'python.exe'
+    if not embedded and not (runner.is_file() and (root/'enabled434').is_file()):
+        return unavailable('runtime_missing')
+    for name,expected in [('config.json','ea1d581f043b854671b11d6b7db606e1ec5aafbfdd6b964c3f2f5975e335761c'),
+                          ('vocab.json','66b0813833e1536fb028f675e10ceda8254e6ee400d8cfd48359f39982190696')]:
+        path=root/name
+        if not path.is_file() or path.stat().st_size>100000 or hashlib.sha256(path.read_bytes()).hexdigest()!=expected:
+            return unavailable('config_mismatch')
+    from pt_emissions import emissions
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
+        path=Path(tmp)/'new.npz'
+        try:
+            if embedded:
+                with contextlib.redirect_stdout(io.StringIO()):emissions(wav,root,path)
+            else:
+                env=dict(os.environ,HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1')
+                result=subprocess.run([str(runner),'-I','-B',str(Path(__file__).with_name('pt_emissions.py')),
+                    str(wav),str(root),str(path)],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=100)
+                if result.returncode:return unavailable('inference_failed_'+str(result.returncode))
+            rows=evidence(wav,path,lines,duration)
+            # Bound persistent work. Never evict a user's existing evidence.
+            if sum(1 for f in root.glob('*.npz'))<12 and not cache.exists():
+                os.replace(path,cache)
+            return rows
+        except (ValueError,OSError,RuntimeError,ImportError,subprocess.TimeoutExpired) as e:
+            raise ValueError('ctc_unavailable: '+str(e)[:65]) from e
