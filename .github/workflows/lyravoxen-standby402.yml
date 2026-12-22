@@ -1,0 +1,26 @@
+name: V402 test a paused standby decoder with session invalidation
+on:
+  push:
+    branches: [candidate/v388-field-volume]
+    paths: ['.github/workflows/lyravoxen-standby402.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  standby:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51089967997
+          name: media390
+          path: fixture
+      - run: dotnet run --project tools/pbm/v401/standby.csproj -c Release -- fixture/clock.mp4
