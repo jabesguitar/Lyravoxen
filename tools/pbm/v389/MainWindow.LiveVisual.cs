@@ -104,7 +104,7 @@ public partial class MainWindow
             foreach(var card in observed) {
                 if(!double.IsFinite(card.start)||!double.IsFinite(card.end)||card.start<frames[0].seconds||
                     card.end>seconds || card.start>=card.end || card.text.Length>1000)continue;
-                if(_cards389.Count>0 && _cards389[^1].end==card.start && _cards389[^1].text==card.text)
+                if(_cards389.Count>0 && card.start>=_cards389[^1].end && card.start-_cards389[^1].end<=1.6 && _cards389[^1].text==card.text)
                     _cards389[^1]=_cards389[^1] with {end=card.end};
                 else _cards389.Add(card);
             }
@@ -166,7 +166,77 @@ public partial class MainWindow
         } finally {_busy389=false;}
     }
 
+    // A Python launch or transport failure must not disable the bundled OCR engine.
+    // Use the same immutable capture batch without writing images to disk.
     private static async Task<VisibleCard[]> ReadSurface389(object request,object expected,CancellationToken stop,string app)
+    {
+        try{return await Python415(request,expected,stop,app);}
+        catch(Exception ex) when(ex is IOException or TimeoutException or System.ComponentModel.Win32Exception){
+            stop.ThrowIfCancellationRequested();
+            AppLog.Info("OCR415 alternando para Tesseract direto: "+ex.Message);
+            return await Direct415(request,expected,stop,app);
+        }
+    }
+    private static async Task<VisibleCard[]> Direct415(object request,object expected,CancellationToken stop,string app)
+    {
+        var input=JsonSerializer.SerializeToElement(request);
+        if(JsonSerializer.Serialize(input.GetProperty("binding"))!=JsonSerializer.Serialize(expected))throw new InvalidDataException();
+        var frames=input.GetProperty("frames").Deserialize<SurfaceSample[]>()!;
+        if(frames.Length is <2 or >6)throw new InvalidDataException();
+        using var timer=CancellationTokenSource.CreateLinkedTokenSource(stop);
+        timer.CancelAfter(TimeSpan.FromSeconds(10));
+        var tess=Path.Combine(app,"ai","acoustic-shadow","ocr");
+        var seen=new Dictionary<string,string>();
+        var list=new List<VisibleCard>();
+        string previous="";double last=-1;
+        foreach(var frame in frames){
+            var t=frame.seconds;
+            if(!double.IsFinite(t)||t<0||t<=last||(last>=0&&t-last>1.6)||frame.png.Length is <8 or >4000000 ||
+               !frame.png.AsSpan(0,8).SequenceEqual(new byte[]{137,80,78,71,13,10,26,10}))throw new InvalidDataException();
+            var hash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(frame.png));
+            if(!seen.TryGetValue(hash,out var text)){
+                var info=new ProcessStartInfo(Path.Combine(tess,"tesseract.exe")){
+                    WorkingDirectory=tess,UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,
+                    RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=System.Text.Encoding.UTF8};
+                info.Environment["TESSDATA_PREFIX"]=Path.Combine(tess,"tessdata");
+                info.Environment["OMP_THREAD_LIMIT"]="1";
+                foreach(var arg in new[]{"stdin","stdout","-l","por","--psm","6","tsv"})info.ArgumentList.Add(arg);
+                timer.Token.ThrowIfCancellationRequested();
+                using var child=Process.Start(info)??throw new IOException("Tesseract indisponível");
+                using var cancel=timer.Token.Register(()=>{try{child.Kill(true);}catch{}});
+                var output=child.StandardOutput.ReadToEndAsync();
+                var errors=child.StandardError.ReadToEndAsync();
+                try{
+                    await using(var stream=child.StandardInput.BaseStream)
+                        await stream.WriteAsync(frame.png.AsMemory(),timer.Token);
+                    await child.WaitForExitAsync(timer.Token);
+                }finally{if(!child.HasExited)try{child.Kill(true);}catch{}}
+                var data=await output;await errors;
+                if(child.ExitCode!=0||data.Length>1000000)throw new IOException("Tesseract exit="+child.ExitCode);
+                var words=new List<string>();
+                string rowKey="";
+                foreach(var row in data.Split('\n').Skip(1)){
+                    var f=row.TrimEnd('\r').Split('\t');
+                    if(f.Length!=12||f[0]!="5"||string.IsNullOrWhiteSpace(f[11]))continue;
+                    if(!double.TryParse(f[10],System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var score)||
+                       !double.IsFinite(score)||score<70){words.Clear();break;}
+                    var line=string.Join("/",f.Skip(2).Take(3));
+                    words.Add((words.Count==0?"":rowKey==line?" ":"\n")+f[11].Trim());rowKey=line;
+                }
+                text=string.Concat(words);
+                if(text.Length>1000||text.Count(char.IsLetterOrDigit)<8)text="";
+                seen[hash]=text;
+            }
+            if(text!=""&&previous==text){
+                if(list.Count>0&&list[^1].end==last&&list[^1].text==text)list[^1]=list[^1] with{end=t};
+                else list.Add(new(last,t,text));
+            }
+            last=t;previous=text;
+        }
+        AppLog.Info("OCR415 direto cartões="+list.Count);
+        return list.ToArray();
+    }
+    private static async Task<VisibleCard[]> Python415(object request,object expected,CancellationToken stop,string app)
     {
         var dir=Path.Combine(app,"ai","acoustic-shadow");
         var tess=Path.Combine(dir,"ocr");

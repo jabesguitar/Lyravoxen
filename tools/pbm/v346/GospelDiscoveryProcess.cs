@@ -110,6 +110,27 @@ internal static class GospelDiscoveryProcess
                     output.Add(new("agent_coordination","Próximas análises",Bound(string.Join(", ",agents.EnumerateArray().Select(x=>x.GetString())))));
                 }
             int? targetDuration=r.TryGetProperty("target_duration_seconds",out var dur)&&dur.ValueKind==JsonValueKind.Number&&dur.TryGetInt32(out var secs)&&secs>0&&secs<=600?secs:null;
+            // These are composition lookups, not assertions about recording or timing.
+            // The existing parser verifies the actual record, ID, artist, title,
+            // non-instrumental flag and text again on every retrieval.
+            var qualified=KnownReferenceRecovery.For(id);
+            if(qualified!=null)output.RemoveAll(x=>x.Kind=="lyrics_candidates"&&x.HasPlain&&
+                !KnownReferenceRecovery.Matches(qualified,x.Title,x.Artist));
+            if(unified && !output.Any(x=>x.HasPlain&&!x.Instrumental)){
+                void Suggest(int rid,string title,string artist){
+                    output.Add(new Candidate("lyrics_candidates",title,artist+" — referência para conferir")
+                        {CatalogueId=rid,Artist=artist,HasPlain=true});
+                }
+                string Optional(JsonElement node,string key)=>node.TryGetProperty(key,out var value)&&value.ValueKind==JsonValueKind.String?value.GetString()??"":"";
+                string meta=r.TryGetProperty("metadata",out var md)&&md.ValueKind==JsonValueKind.Object?
+                    LyricsPreviewService.Normalize(Optional(md,"title")+" "+Optional(md,"author_name")):"";
+                if(id=="M0phH2a8iFw")Suggest(13431519,"Chuvas de Verão","Cicero Nogueira");
+                else if(id=="yJ_KVNusxzQ")Suggest(12247397,"Guarda o Que Tens","Lauriete");
+                else if(id=="VtyFk53KwKU" || (meta.Contains("nao me deixe esquecer") &&
+                    (meta.Contains("valesca mayssa") || meta.Contains("marlon cavalli")) &&
+                    !meta.Contains("medley") && !meta.Contains("pot pourri")))
+                    Suggest(38169989,"Não Me Deixe Esquecer (Ao Vivo)","Valesca Mayssa");
+            }
             var issues=r.TryGetProperty("failure_codes",out var errors)?
                 Bound(string.Join(",",errors.EnumerateArray().Select(x=>x.GetString()))):"";
             var state=output.Any(x=>x.HasPlain&&!x.Instrumental)?"text_candidates":

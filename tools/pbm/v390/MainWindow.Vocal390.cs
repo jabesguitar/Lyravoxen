@@ -328,6 +328,29 @@ public partial class MainWindow
         return result.ToArray();
     }
 
+    // Change only an isolated, flagged, nonmanual estimate between two
+    // independently retained neighbours. No global shift or interpolation.
+    private static LyricCue[]? RepairDrift415(LyricCue[] saved,VisibleCard[] plan){
+        if(saved.Length<3||saved.Length!=plan.Length||saved.Length>400)return null;
+        var copy=saved.ToArray();
+        bool changed=false;
+        for(int i=0;i<plan.Length;i++){
+            var c=saved[i];var p=plan[i];
+            if(string.IsNullOrWhiteSpace(c.Text)||c.Text!=p.text||!double.IsFinite(c.Seconds)||c.Seconds<0||
+                !double.IsFinite(p.start)||!double.IsFinite(p.end)||p.start<0||p.start>=p.end||
+                (i>0&&(p.start<plan[i-1].end||c.Seconds<=saved[i-1].Seconds)))return null;
+            double delta=Math.Abs(c.Seconds-p.start);
+            if(delta<=.25)continue;
+            if(delta>2||i==0||i==plan.Length-1||c.IsManual||!c.NeedsReview||
+               saved[i-1].NeedsReview||saved[i+1].NeedsReview||
+               p.start-saved[i-1].Seconds<.1||saved[i+1].Seconds-p.start<.1)return null;
+            var updated=CloneLyricCue(c);
+            updated.Seconds=p.start;
+            copy[i]=updated;changed=true;
+        }
+        return changed?copy:null;
+    }
+
     // Reuse a single exact, pre-existing acoustic word analysis, never a UI timestamp.
     // No PCM, model or approved line timeline is required on this route.
     private static Word390[]? LinkWords393(SyncProfile[] all,string id,double duration,string composition,string revision,string? expectedFingerprint)
@@ -532,8 +555,9 @@ public partial class MainWindow
             var preview=string.Join("\n",proposal.phrases.Take(10).Select(p=>$"{p.start:F2}–{p.end:F2}  {p.text}"));
             var saved=_cues.ToArray();
             var snapshot=JsonSerializer.Serialize(saved);
-            var repair=FillVocalGaps(saved,proposal.phrases);
-            if(repair!=null)summary+=$" — preencher {repair.Length-saved.Length} lacuna(s) internas mantendo os tempos existentes";
+            var repair=FillVocalGaps(saved,proposal.phrases)??RepairDrift415(saved,proposal.phrases);
+            if(repair!=null && repair.Length==saved.Length)summary+=" — ajustar desvios marcados em rascunho";
+            else if(repair!=null)summary+=$" — preencher {repair.Length-saved.Length} lacuna(s) internas mantendo os tempos existentes";
             bool Eligible()=>Current() && !_profiles394.Dirty && Reference390(id)==id && snapshot==JsonSerializer.Serialize(_cues.ToArray()) &&
                 (saved.Length==0?v.Cues.Count==0:repair!=null && snapshot==JsonSerializer.Serialize(v.Cues.ToArray())) &&
                 proposal.lines==proposal.phrases.Length &&
@@ -561,11 +585,11 @@ public partial class MainWindow
     }
 
     // A visual draft is independent from all vocal profiles. Require every
-    // registered line, in order, with no repeats or inferred missing times.
+    // registered line, in order, with explicit occurrences and no inferred missing times.
     private static VisibleCard[] ScreenDraft412(string[] plain,VisibleCard[] cards,double duration){
         string Norm(string x)=>System.Text.RegularExpressions.Regex.Replace(x.Trim().Normalize(),@"\s+"," ").ToUpperInvariant();
         if(!double.IsFinite(duration)||duration<=0||plain.Length is <2 or >300||cards.Length!=plain.Length ||
-           plain.Select(Norm).Distinct().Count()!=plain.Length)return Array.Empty<VisibleCard>();
+           plain.Select(Norm).Distinct().Count()<2 || plain.Zip(plain.Skip(1),(a,b)=>Norm(a)==Norm(b)).Any(x=>x))return Array.Empty<VisibleCard>();
         double last=-1;
         for(int i=0;i<cards.Length;i++){
             var c=cards[i];
@@ -737,7 +761,7 @@ public partial class MainWindow
             var preview=string.Join("\n",proposal.phrases.Take(10).Select(p=>$"{p.start:F2}–{p.end:F2}  {p.text}"));
             var saved=_cues.ToArray();
             var original=JsonSerializer.Serialize(saved);
-            var repair=FillVocalGaps(saved,proposal.phrases);
+            var repair=FillVocalGaps(saved,proposal.phrases)??RepairDrift415(saved,proposal.phrases);
             var canonical=Untimed390(v);
             bool ExactText()=>canonical.SequenceEqual(proposal.phrases.Select(p=>p.text),StringComparer.Ordinal);
             bool Eligible()=>Current() && !proposal.segmented && !backingOnly && !CurrentRecordingLyricsHeld &&
@@ -749,7 +773,8 @@ public partial class MainWindow
                 System.Windows.MessageBox.Show(this,summary+"\n"+preview+"\nSomente consulta. Verifique bloqueios, cadastro e cobertura.");
                 return;
             }
-            if(repair!=null)summary+=$" — inserir {repair.Length-saved.Length} lacuna(s) no rascunho, mantendo os tempos salvos";
+            if(repair!=null && repair.Length==saved.Length)summary+=" — ajustar desvios marcados em rascunho";
+            else if(repair!=null)summary+=$" — inserir {repair.Length-saved.Length} lacuna(s) no rascunho, mantendo os tempos salvos";
             if(System.Windows.MessageBox.Show(this,summary+"\n"+preview+"\nAbrir rascunho para conferir? A projeção automática exige validação.",
                 "Tempos vocais estimados",System.Windows.MessageBoxButton.YesNo)!=System.Windows.MessageBoxResult.Yes ||
                 !Eligible() || !CanBeginLegacyCueEdit())return;

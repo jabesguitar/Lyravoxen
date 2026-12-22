@@ -34,6 +34,7 @@ public partial class MainWindow
                 if(!ct.IsCancellationRequested&&RecordingLyricsHoldStore.Shared.ReplacementSearchKey(id,source)==key){
                     if(_replacementResults.Count>=24)_replacementResults.Remove(_replacementResults.OrderBy(x=>x.Value.Created).First().Key);
                     _replacementResults[id]=(key,DateTime.UtcNow,result);
+                    if(_requestsWindow?.IsVisible==true)RefreshRequestsWindow();
                     AppLog.Info("V386 busca substituta "+id+": "+result.State+"; variantes="+result.TextAlternatives.Count);
                     if(_currentVideo?.VideoId==id&&CurrentRecordingLyricsHeld&&!_lyricsEditorHasUnsavedChanges)
                         StatusText.Text=result.TextAlternatives.Count>0?"Motor LYRAVOXEN: possíveis letras substitutas encontradas. Consulte fontes musicais; associação anterior permanece suspensa.":"Motor LYRAVOXEN: busca substituta sem confirmação; associação anterior permanece suspensa.";
@@ -159,6 +160,7 @@ public partial class MainWindow
                             UseCatalogLyricsButton.Visibility=Wpf.Visibility.Visible;
                             LinkLyricsStatusText.Text="Letra encontrada para revisão. Buscando evidência de tempo.";
                         }
+                        if(_requestsWindow?.IsVisible==true)RefreshRequestsWindow();
                         AppLog.Info("Preparação cooperativa "+id+": "+auto.State+"; segundos="+auto.Seconds.ToString("F2",System.Globalization.CultureInfo.InvariantCulture));
                         if(_currentVideo is {} active&&active.VideoId==id&&
                            !_lyricsEditorHasUnsavedChanges&&!CurrentRecordingLyricsHeld&&_lastPlayerState!=1){
@@ -218,7 +220,7 @@ public partial class MainWindow
         var dialog=new Wpf.Window{Title="Motor LYRAVOXEN — versões da letra",Owner=this,Width=620,Height=500,
             WindowStartupLocation=Wpf.WindowStartupLocation.CenterOwner};
         var panel=new System.Windows.Controls.DockPanel{Margin=new Wpf.Thickness(12)};
-        var caption=new System.Windows.Controls.TextBlock{Text="As fontes discordam. Confira a versão da gravação; nenhum tempo será aplicado.",TextWrapping=Wpf.TextWrapping.Wrap,Margin=new Wpf.Thickness(0,0,0,8)};
+        var caption=new System.Windows.Controls.TextBlock{Text="Confira a versão da gravação. A escolha prepara apenas texto para revisão.",TextWrapping=Wpf.TextWrapping.Wrap,Margin=new Wpf.Thickness(0,0,0,8)};
         System.Windows.Controls.DockPanel.SetDock(caption,System.Windows.Controls.Dock.Top);panel.Children.Add(caption);
         var combo=new System.Windows.Controls.ComboBox{Margin=new Wpf.Thickness(0,0,0,8)};
         for(int i=0;i<variants.Count;i++)combo.Items.Add("Versão "+(i+1)+" — "+variants[i].FoundTrack+" / "+variants[i].FoundArtist+" — "+variants[i].PlainText.Split('\n').Length+" linhas");
@@ -246,9 +248,15 @@ public partial class MainWindow
                 if(_linkCheckToken!=token||!ReferenceEquals(v,_currentVideo)||_aiPreparationMode==AiPreparationMode.Offline||
                    RecordingLyricsHoldStore.Shared.ReplacementSearchKey(id,v)!=replacementKey)return;
                 if(replacement.TextAlternatives.Count>0) {
-                    // The existing selector displays the texts read-only. Deliberately
-                    // discard its return value: no editor write or hold release here.
-                    _=ChooseTextVariant(replacement.TextAlternatives);
+                    var choice=ChooseTextVariant(replacement.TextAlternatives);
+                    if(choice==null || _lyricsEditorHasUnsavedChanges || _manualDraftProjectionActive ||
+                       _liveRecognition!=null || _automaticLyricsActive || _linkCheckToken!=token ||
+                       !ReferenceEquals(v,_currentVideo) || _aiPreparationMode==AiPreparationMode.Offline ||
+                       RecordingLyricsHoldStore.Shared.ReplacementSearchKey(id,v)!=replacementKey)return;
+                    var excluded=RecordingLyricsHoldStore.Shared.ReplacementRejectedText(id,v);
+                    if(AutomaticMusicPreparation.ReplacementCandidates(id,excluded,new[]{choice}).Count!=1)return;
+                    if(StageLyricsCatalogResult(choice.FoundTrack,choice.FoundArtist,choice.PlainText,Array.Empty<LyricCue>()))
+                        StatusText.Text="Substituição em rascunho. Confira e salve antes de liberar a gravação. Nenhum tempo importado.";
                 }else Wpf.MessageBox.Show(this,"Busca substituta: "+replacement.State+". Associação anterior preservada e suspensa.","Motor LYRAVOXEN");
                 return;
             }
