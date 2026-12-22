@@ -1,4 +1,4 @@
-name: Astra IV sealed selector reconciliation
+name: V395 frozen licensed link test on four additional songs
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -20,23 +20,14 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - uses: actions/download-artifact@v8.0.2
-        with:
-          github-token: ${{ github.token }}
-          run-id: 51044787612
-          name: blind-lines
-          path: sealed
-      - uses: actions/download-artifact@v8.0.2
-        with:
-          github-token: ${{ github.token }}
-          run-id: 51046617522
-          name: review-only
-          path: sealed
       - run: |
-          python -m pip install -q numpy==2.3.5 scipy==1.17.0
-          python tools/pbm/v394/audit.py
+          python -m pip install -q numpy==2.3.5 scipy==1.17.0 soundfile==0.13.1
+          python -m pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python tools/pbm/v394/blind.py predict
       - uses: actions/upload-artifact@v7.0.2
         with:
-          name: paired-errors
-          path: audit.json
+          name: sealed395
+          path: blind/*.json
+          if-no-files-found: error
           retention-days: 3
+      - run: python tools/pbm/v394/blind.py score
