@@ -9,7 +9,7 @@ def tokens(s):
 def require(ok,reason):
     if not ok: raise ValueError(reason)
 
-def transfer(source,target):
+def transfer(source,target,residual=None):
     from scipy.io import wavfile
     from scipy.signal import resample_poly
     from shared_backing_matcher import prepare
@@ -17,8 +17,17 @@ def transfer(source,target):
     def read(path):
         sr,x=wavfile.read(path)
         require(sr==16000 and x.ndim==1 and x.dtype.name=='int16' and 12*sr<=len(x)<=600*sr,'pcm')
+        return x
+    a,b=read(source),read(target)
+    if residual is not None:
+        sr,stereo=wavfile.read(residual)
+        require(sr==16000 and stereo.ndim==2 and stereo.shape[1]==2 and stereo.dtype.name=='int16' and abs(len(stereo)-len(a))<=320,'residual pcm')
+        # Off-centre accompaniment from the same locked source, no stem inference.
+        a=(stereo[:,0].astype(float)-stereo[:,1].astype(float))*.5
+        require(float((a*a).mean())**.5/32768>.005,'residual absent')
+    def features(x):
         return prepare(resample_poly(x.astype(float)/32768,441,320),22050)
-    x,y=read(source),read(target)
+    x,y=features(a),features(b)
     matcher=VerifiedBackingMatcher(y)
     matches=[]
     # Non-overlapping discovery and held-out windows. Never infer through an edit.
@@ -102,7 +111,7 @@ def secondary420(lines,words,duration):
     require(len({''.join(map(phonetic420,tokens(p['text']))) for p in phrases})>=2,'insufficient unique matches')
     return phrases
 
-def draft(req,source,target):
+def draft(req,source,target,residual=None):
     video,reference=req['video'],req['reference']
     require(all(re.fullmatch('[A-Za-z0-9_-]{11}',s) for s in (video,reference)),'id')
     duration=req['duration']
@@ -140,20 +149,26 @@ def draft(req,source,target):
         lines=[[tokens(line),line.strip(),0,duration] for line in req.get('plain',[]) if tokens(line)]
     require(2<=len(lines)<=400,'structure')
     regions=[]
+    residual_used=False
     if video!=reference:
         require(source!=target,'unverified pair')
         try:
             delta,hits=transfer(source,target)
         except ValueError as exc:
-            if str(exc)!='inconsistent offsets' or req.get('allowSegments') is not True:raise
-            from scipy.io import wavfile
-            from segments392 import regions as discover
-            # A changing clock is a reason to investigate, never to interpolate.
-            regions=discover(wavfile.read(source)[1],wavfile.read(target)[1])
-            require(len(regions)>=2,'unverified edit')
-            delta,hits=None,[]
+            if str(exc)=='insufficient shared accompaniment' and residual is not None:
+                # Never use residual to override a known inconsistent clock or a successful mono result.
+                delta,hits=transfer(source,target,residual)
+                residual_used=True
+            else:
+                if str(exc)!='inconsistent offsets' or req.get('allowSegments') is not True:raise
+                from scipy.io import wavfile
+                from segments392 import regions as discover
+                # A changing clock is a reason to investigate, never to interpolate.
+                regions=discover(wavfile.read(source)[1],wavfile.read(target)[1])
+                require(len(regions)>=2,'unverified edit')
+                delta,hits=None,[]
     else:
-        require(source==target,'wrong recording')
+        require(source==target and residual is None,'wrong recording')
         delta,hits=0,[]
     phrases=[]
     keys=[w[0] for w in words]
@@ -213,13 +228,13 @@ def draft(req,source,target):
                 phrases=rows,lines=len(lines),kind='ctc_review',segmented=False,projection_authority=False)
     require(len(phrases)>=2 and len({tuple(tokens(p['text'])) for p in phrases})>=2,'insufficient unique matches')
     return dict(video=video,reference=reference,duration=duration,revision=req['revision'],
-        phrases=phrases,lines=len(lines),anchors=hits,regions=regions,offset=delta,segmented=bool(regions),kind='phonetic_review' if secondary else 'whisper_words_review',
+        phrases=phrases,lines=len(lines),anchors=hits,regions=regions,offset=delta,segmented=bool(regions),kind='residual_review' if residual_used else 'phonetic_review' if secondary else 'whisper_words_review',
         projection_authority=False)
 
 if __name__=='__main__':
     try:
         req=json.load(sys.stdin)
-        result=draft(req,Path(sys.argv[1]),Path(sys.argv[2]))
+        result=draft(req,Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[3]) if len(sys.argv)==4 else None)
         print(json.dumps(result,allow_nan=False))
     except ValueError as e:
         print(str(e)[:100],file=sys.stderr)

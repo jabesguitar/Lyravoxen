@@ -1,4 +1,4 @@
-name: V428 repair isolated CTC evaluation and preserve adaptive projection on silent refresh
+name: V429 selectively verify residual accompaniment after mono insufficiency
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -3504,6 +3504,10 @@ jobs:
           if($required421.Count -ne 355){throw 'Incomplete V415 baseline'}
           foreach($key421 in $required421){if($checks411[$key421] -ne $true){throw "Missing V415 check $key421"}}
           Write-Host "V421 baseline 355 preserved by name"
+          $required429=Get-Content pbm-overlay/tools/pbm/v390/controls428.txt
+          if($required429.Count -ne 363){throw 'Incomplete V428 baseline'}
+          foreach($key429 in $required429){if($checks411[$key429] -ne $true){throw "Missing V428 check $key429"}}
+          Write-Host "V429 baseline 363 preserved by name"
       - name: Validate partial evidence against compiled application DLL
         shell: pwsh
         run: |
@@ -3540,7 +3544,7 @@ jobs:
           $h=(Get-FileHash artifacts/field-distribution/Lyravoxen.dll).Hash
           if($h -ne (Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash){throw 'Distribution DLL mismatch'}
           @'
-          V428 - DIAGNOSTICO, NAO PARA PRODUCAO
+          V429 - DIAGNOSTICO, NAO PARA PRODUCAO
           Usar somente em VM Windows isolada ou conta Windows de teste separada.
           Nao substituir a instalacao atual nem usar perfil/cadastro de producao.
           Nao conectar o site real de Pedidos. Usar apenas fila local de teste.
@@ -3564,7 +3568,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V428-SUPERVISAO-E-RESULTADOS
+          name: V429-SUPERVISAO-E-RESULTADOS
           path: |
             evidence/replay390.json
             evidence/replay392.json
@@ -3587,7 +3591,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V428-DIAGNOSTICO-NAO-PRODUCAO
+          name: V429-DIAGNOSTICO-NAO-PRODUCAO
           path: artifacts/field-distribution/
           retention-days: 3
           if-no-files-found: error

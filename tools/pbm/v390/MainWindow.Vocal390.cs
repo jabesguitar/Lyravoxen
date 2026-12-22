@@ -307,13 +307,31 @@ public partial class MainWindow
         return words.ToArray();
     }
 
-    private static async Task<Proposal390> Align390(object request,string reference,string target,CancellationToken stop,string app)
+    private static Task<Proposal390> Align390(object request,string reference,string target,CancellationToken stop,string app)
+        => AlignWorker429(request,reference,target,stop,app,null);
+
+    // Decode stereo only after a specific mono insufficiency, with the caller's source file lock held.
+    private static async Task<Proposal390> AlignWithResidual429(object request,string reference,string target,
+        string sourcePath,CancellationToken stop,string app)
+    {
+        try{return await Align390(request,reference,target,stop,app);}
+        catch(InvalidDataException ex) when(reference!=target && ex.Message=="insufficient shared accompaniment"){
+            stop.ThrowIfCancellationRequested();
+            var stereo=Path.Combine(Path.GetDirectoryName(reference)!,"source-stereo429.wav");
+            DecodePcm421(sourcePath,stereo,2);
+            stop.ThrowIfCancellationRequested();
+            return await AlignWorker429(request,reference,target,stop,app,stereo);
+        }
+    }
+
+    private static async Task<Proposal390> AlignWorker429(object request,string reference,string target,CancellationToken stop,string app,string? stereo)
     {
         var dir=Path.Combine(app,"ai","acoustic-shadow");
         var psi=new ProcessStartInfo(Path.Combine(dir,"runtime","python.exe")){
             WorkingDirectory=dir,UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,
             RedirectStandardOutput=true,RedirectStandardError=true,StandardInputEncoding=new System.Text.UTF8Encoding(false)};
         foreach(var arg in new[]{"-E","-s","-B","vocal390.py",reference,target})psi.ArgumentList.Add(arg);
+        if(stereo!=null)psi.ArgumentList.Add(stereo);
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(stop);
         timeout.CancelAfter(TimeSpan.FromMinutes(2));
         using var p=Process.Start(psi)??throw new IOException("worker");
@@ -510,8 +528,8 @@ public partial class MainWindow
             stop.ThrowIfCancellationRequested();
             var targetDuration=Decode390(target,b);
             if(Math.Abs(duration-targetDuration)>=.75)return null;
-            var result=await Align390(new{video,reference,duration,targetDuration,revision,plain,
-                cards=Array.Empty<VisibleCard>(),words,allowSegments=true},a,b,stop,AppContext.BaseDirectory);
+            var result=await AlignWithResidual429(new{video,reference,duration,targetDuration,revision,plain,
+                cards=Array.Empty<VisibleCard>(),words,allowSegments=true},a,b,source,stop,AppContext.BaseDirectory);
             if(result.video!=video || result.reference!=reference || result.duration!=duration ||
                 result.revision!=revision || result.projection_authority || result.lines!=plain.Length ||
                 result.phrases.Length<2 || result.phrases.Length>plain.Length)return null;
@@ -781,7 +799,7 @@ public partial class MainWindow
                 var receipt=JsonSerializer.Deserialize<Receipt390>(File.ReadAllText(file));
                 var r=receipt?.proposal;
                 if(receipt?.identity!=identity || (compareCards && receipt.textKey!=textKey) || r==null || r.video!=id || r.reference!=reference ||
-                    (r.kind!="whisper_words_review" && r.kind!="phonetic_review" && r.kind!="ctc_review") || r.projection_authority || r.revision!=revision ||
+                    (r.kind!="whisper_words_review" && r.kind!="phonetic_review" && r.kind!="ctc_review" && r.kind!="residual_review") || r.projection_authority || r.revision!=revision ||
                     Math.Abs(duration-r.duration)>.1 || r.phrases.Length<2 || r.phrases.Length>r.lines || r.lines>400)return null;
                 double last=0;
                 foreach(var p in r.phrases){
@@ -804,7 +822,7 @@ public partial class MainWindow
                     stop.ThrowIfCancellationRequested();
                     if(cached==null)_cache411.Put(speechKey,speech);
                     AppLog.Info($"PREP411 cache={cached!=null} inferenceMs={timer.ElapsedMilliseconds}");
-                    return await Align390(new{video=id,reference,duration,targetDuration,revision,cards,plain,words=speech,allowSegments=true,localReview420=true},a,b,stop,AppContext.BaseDirectory);
+                    return await AlignWithResidual429(new{video=id,reference,duration,targetDuration,revision,cards,plain,words=speech,allowSegments=true,localReview420=true},a,b,sourcePath,stop,AppContext.BaseDirectory);
                 },stop);
                 if(!Current())return;
                 var previous=Read(path,false);
@@ -822,7 +840,7 @@ public partial class MainWindow
             AppLog.Info($"PREP411 route=local reopened={prior!=null} totalMs={prep411.ElapsedMilliseconds} workingSet={Environment.WorkingSet}");
             var proposal=Read(path)??throw new InvalidDataException("Reabertura recusada");
             _fail390=0;
-            var summary=(proposal.kind=="ctc_review"?"CTC parcial, somente consulta. ":"")+(proposal.kind=="phonetic_review"?"Fonética aproximada, somente consulta. ":"")+(proposal.segmented?"Cortes detectados, somente consulta. ":"")+(backingOnly?"Possível voz de apoio, somente consulta. ":"")+$"V390 {id} referência {reference} — {proposal.phrases.Length}/{proposal.lines} frases em revisão";
+            var summary=(proposal.kind=="residual_review"?"Acompanhamento residual, somente consulta. ":"")+(proposal.kind=="ctc_review"?"CTC parcial, somente consulta. ":"")+(proposal.kind=="phonetic_review"?"Fonética aproximada, somente consulta. ":"")+(proposal.segmented?"Cortes detectados, somente consulta. ":"")+(backingOnly?"Possível voz de apoio, somente consulta. ":"")+$"V390 {id} referência {reference} — {proposal.phrases.Length}/{proposal.lines} frases em revisão";
             AppLog.Info(summary);
             if(!review){LinkLyricsStatusText.Text=summary;return;}
             var preview=string.Join("\n",proposal.phrases.Take(10).Select(p=>$"{p.start:F2}–{p.end:F2}  {p.text}"));

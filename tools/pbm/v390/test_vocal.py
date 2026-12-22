@@ -24,6 +24,29 @@ class Test(unittest.TestCase):
         self.assertFalse(reloaded['projection_authority'])
         self.assertEqual([round(p['start'],2) for p in reloaded['phrases']],[4,13,24])
         print('DSP390',len(r['anchors']),r['offset'],len(r['phrases']))
+    def test_residual(self):
+        # Mono contains unrelated centre; side contains the verified accompaniment.
+        rng=np.random.default_rng(429)
+        mid=rng.normal(0,3000,len(self.x))
+        stereo=self.a.with_name('stereo.wav')
+        write(self.a,16000,mid.astype('int16'))
+        write(stereo,16000,np.column_stack((mid+self.x,mid-self.x)).astype('int16'))
+        with self.assertRaisesRegex(ValueError,'shared'):draft(self.r,self.a,self.b)
+        r=draft(self.r,self.a,self.b,stereo)
+        self.assertEqual(r['kind'],'residual_review')
+        self.assertFalse(r['projection_authority'])
+        self.assertEqual([round(x['start'],2) for x in r['phrases']],[4,13,24])
+        self.assertGreaterEqual(len(r['anchors']),3)
+        print('RESIDUAL429',len(r['anchors']),r['offset'],len(r['phrases']),'authority=false')
+        write(stereo,16000,np.column_stack((mid,mid)).astype('int16'))
+        with self.assertRaisesRegex(ValueError,'residual absent'):draft(self.r,self.a,self.b,stereo)
+        other=rng.normal(0,3000,len(self.x))
+        write(stereo,16000,np.column_stack((mid+other,mid-other)).astype('int16'))
+        with self.assertRaisesRegex(ValueError,'shared'):draft(self.r,self.a,self.b,stereo)
+    def test_residual_preserves_mono(self):
+        # An unused or absent stereo file cannot change successful mono behavior.
+        self.assertEqual(draft(self.r,self.a,self.b,self.a.with_name('absent.wav')),
+                         draft(self.r,self.a,self.b))
     def test_other(self):
         write(self.b,16000,self.x[::-1].astype('int16'))
         with self.assertRaisesRegex(ValueError,'shared'):draft(self.r,self.a,self.b)
