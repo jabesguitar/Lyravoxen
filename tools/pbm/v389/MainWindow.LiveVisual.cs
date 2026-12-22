@@ -23,7 +23,7 @@ public partial class MainWindow
         ReferenceEquals(_currentVideo,v) && !v.IsOffline && !_isLocalAudioPlaying && !_pendingOnlineResume &&
         !_playbackEnded && YoutubePlayer.IsVisible && !_lyricsEditorHasUnsavedChanges &&
         !_manualDraftProjectionActive && !SavedLyricsOptOutActiveForCurrentVideo &&
-        !CurrentRecordingLyricsHeld && !_visualSupervisorRunning && !_acousticReviewRunning &&
+        !_visualSupervisorRunning && !_acousticReviewRunning &&
         GospelDiscoveryProcess.ValidId(v.VideoId) && YouTubeLink.TryGetVideoId(v.Url)==v.VideoId &&
         _playerDurationSeconds>0 && double.IsFinite(_playerDurationSeconds);
 
@@ -109,6 +109,12 @@ public partial class MainWindow
                 } finally {File.Delete(temp);}
             });
             if(!Current())return;
+            // A suspended association may be investigated, but never projected or promoted.
+            // Keep OCR receipts isolated from the rejected lyric and all saved timelines.
+            if(CurrentRecordingLyricsHeld){
+                AppLog.Info("V389 letra suspensa: investigação visual registrada, sem proposta ou autoridade de projeção; gravação="+id);
+                return;
+            }
             if(!string.IsNullOrWhiteSpace(v.FullLyrics)){
                 // A matching excerpt is useful for review but cannot establish a sung onset.
                 var line=cards[^1];
@@ -130,6 +136,7 @@ public partial class MainWindow
             }
             // Existing exact source, composition, duration, revision, selective repair,
             // persistence and rollback checks remain the only authority.
+            if(CurrentRecordingLyricsHeld)return;
             if(await TryApplyValidatedYouTubeProfileAsync(id,lyrics,token,session))return;
             if(Current() && !_automaticRunning.Contains(id))
                 QueueAutomaticMusic(id,new LyricsPreview{Availability=LyricsAvailability.PlainOnly,
