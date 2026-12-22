@@ -91,9 +91,19 @@ def draft(req,source,target):
         # Missing screen bounds offer no disambiguation of repeated occurrences.
         lines=[[tokens(line),line.strip(),0,duration] for line in req.get('plain',[]) if tokens(line)]
     require(2<=len(lines)<=400,'structure')
+    regions=[]
     if video!=reference:
         require(source!=target,'unverified pair')
-        delta,hits=transfer(source,target)
+        try:
+            delta,hits=transfer(source,target)
+        except ValueError as exc:
+            if str(exc)!='inconsistent offsets' or req.get('allowSegments') is not True:raise
+            from scipy.io import wavfile
+            from segments392 import regions as discover
+            # A changing clock is a reason to investigate, never to interpolate.
+            regions=discover(wavfile.read(source)[1],wavfile.read(target)[1])
+            require(len(regions)>=2,'unverified edit')
+            delta,hits=None,[]
     else:
         require(source==target,'wrong recording')
         delta,hits=0,[]
@@ -106,6 +116,18 @@ def draft(req,source,target):
     last_unique=0
     from collections import Counter
     multiplicity=Counter(tuple(line[0]) for line in lines)
+    def offset(a,b):
+        if regions:
+            candidates=[r['offset'] for r in regions if r['start']<=a<b<=r['end']]
+            return candidates[0] if len(candidates)==1 else None
+        if hits:
+            edge=a
+            for h in hits:
+                if h['referenceStart']>edge:break
+                edge=max(edge,h['referenceEnd'])
+                if edge>=b:return delta
+            return None
+        return delta
     for row,(k,line,left,right) in enumerate(lines):
         if not 3<=len(k)<=35: continue
         # OCR bounds disambiguate occurrences only. Both endpoints come from ASR.
@@ -113,11 +135,10 @@ def draft(req,source,target):
         for i in starts.get(k[0],()):
             if keys[i:i+len(k)]!=k:continue
             a,b=words[i][1],words[i+len(k)-1][2]
-            if not .35<=b-a<=18 or not 0<=a+delta<b+delta<=duration:continue
+            shift=offset(a,b)
+            if shift is None or not .35<=b-a<=18 or not 0<=a+shift<b+shift<=duration:continue
             if any(words[j+1][1]-words[j][2]>2.5 for j in range(i,i+len(k)-1)):continue
-            if not left-6<=a+delta<=right+6:continue
-            if hits and any(not any(h['referenceStart']<=t<=h['referenceEnd'] for h in hits)
-                            for t in (a,b)):continue
+            if not left-6<=a+shift<=right+6:continue
             count+=1
             require(count<=60000,'ambiguous search space')
             options.append((row,i,i+len(k)))
@@ -126,10 +147,13 @@ def draft(req,source,target):
             last_unique=options[0][2]
         groups.append(options)
     for row,i,j in consensus(groups,len(words)):
-        phrases.append(dict(start=words[i][1]+delta,end=words[j-1][2]+delta,text=lines[row][1]))
+        a,b=words[i][1],words[j-1][2]
+        shift=offset(a,b)
+        require(not phrases or phrases[-1]['end']<=a+shift,'target overlap')
+        phrases.append(dict(start=a+shift,end=b+shift,text=lines[row][1]))
     require(len(phrases)>=2 and len({tuple(tokens(p['text'])) for p in phrases})>=2,'insufficient unique matches')
     return dict(video=video,reference=reference,duration=duration,revision=req['revision'],
-        phrases=phrases,lines=len(lines),anchors=hits,offset=delta,kind='whisper_words_review',
+        phrases=phrases,lines=len(lines),anchors=hits,regions=regions,offset=delta,segmented=bool(regions),kind='whisper_words_review',
         projection_authority=False)
 
 if __name__=='__main__':

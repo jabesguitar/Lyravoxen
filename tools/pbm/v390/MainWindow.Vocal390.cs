@@ -11,7 +11,7 @@ public partial class MainWindow
 {
     private sealed record Word390(double start,double end,string text);
     private sealed record Proposal390(string video,string reference,double duration,string revision,
-        VisibleCard[] phrases,int lines,string kind,bool projection_authority);
+        VisibleCard[] phrases,int lines,string kind,bool projection_authority,bool segmented=false);
     private sealed record Receipt390(string identity,Proposal390 proposal,string? textKey=null);
     private bool _working390;
     private string _speechKey390="";
@@ -144,11 +144,139 @@ public partial class MainWindow
         return result.ToArray();
     }
 
+    // Reuse a single exact, pre-existing acoustic word analysis, never a UI timestamp.
+    // No PCM, model or approved line timeline is required on this route.
+    private static Word390[]? LinkWords393(SyncProfile[] all,string id,double duration,string composition,string revision)
+    {
+        if(!GospelDiscoveryProcess.ValidId(id) || !(duration>0 && duration<=600) ||
+           string.IsNullOrWhiteSpace(composition) || string.IsNullOrWhiteSpace(revision))return null;
+        var matches=all.Where(p=>p.SourceVideoId==id && p.CompositionKey==composition &&
+            p.LyricsRevision==revision && Math.Abs(p.SourceDurationSeconds-duration)<=.5 &&
+            string.IsNullOrWhiteSpace(p.ArrangementFingerprint)).Take(2).ToArray();
+        if(matches.Length!=1)return null;
+        var profile=matches[0];
+        if(profile.Status is not (SyncProfileStatus.Prepared or SyncProfileStatus.NeedsReview) ||
+            profile.Words is not { Count: >= 6 and <= 5000 } || string.IsNullOrWhiteSpace(profile.AlignmentModel) ||
+            profile.AppliedCorrections is not {Count:0})return null;
+        var words=new List<Word390>();
+        double end=0;
+        foreach(var w in profile.Words){
+            if(w==null || !w.IsValid || w.StartSeconds<end || w.EndSeconds>duration ||
+                w.AlignmentScore is not double score || !double.IsFinite(score) ||
+                (!string.IsNullOrWhiteSpace(w.Layer) && !string.Equals(w.Layer,"lead",StringComparison.OrdinalIgnoreCase)) ||
+                w.Text.Length>120)return null;
+            words.Add(new Word390(w.StartSeconds,w.EndSeconds,w.Text));
+            end=w.EndSeconds;
+        }
+        return words.ToArray();
+    }
+
+    private static async Task<Proposal390?> BuildLink393(string directory,string app,string id,double duration,
+        string composition,string revision,string[] plain,CancellationToken stop)
+    {
+        if(plain.Length<2 || plain.Length>400)return null;
+        var lyricKey=SyncProfileStore.ComputeLyricsRevision(string.Join("\n",plain));
+        var profiles=await SyncProfileStore.FindCandidatesAsync(directory,composition,stop);
+        var words=LinkWords393(profiles.ToArray(),id,duration,composition,lyricKey);
+        if(words==null)return null;
+        var request=new{video=id,reference=id,duration,targetDuration=duration,revision,plain,
+            cards=Array.Empty<VisibleCard>(),words};
+        // Same-source branch in vocal390.draft never opens a media path.
+        var proposal=await Align390(request,"words-only","words-only",stop,app);
+        if(proposal.video!=id || proposal.reference!=id || proposal.revision!=revision ||
+           proposal.duration!=duration || proposal.projection_authority || proposal.lines!=plain.Length ||
+           proposal.phrases.Length<2 || proposal.phrases.Length>plain.Length)return null;
+        double previous=0;
+        foreach(var phrase in proposal.phrases){
+            if(!(previous<=phrase.start && phrase.start<phrase.end && phrase.end<=duration) ||
+                !plain.Contains(phrase.text,StringComparer.Ordinal) ||
+                !words.Any(w=>w.start==phrase.start) || !words.Any(w=>w.end==phrase.end))return null;
+            previous=phrase.end;
+        }
+        return proposal with {kind="exact_profile_words_review"};
+    }
+
+    private static Proposal390 SaveLink393(string directory,Proposal390 proposal)
+    {
+        if(!GospelDiscoveryProcess.ValidId(proposal.video) || proposal.video!=proposal.reference ||
+           proposal.projection_authority || proposal.kind!="exact_profile_words_review")throw new InvalidDataException();
+        Directory.CreateDirectory(directory);
+        var path=Path.Combine(directory,proposal.video+".link393.json");
+        var temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+        var bytes=JsonSerializer.SerializeToUtf8Bytes(proposal);
+        try{
+            File.WriteAllBytes(temp,bytes);
+            if(!File.ReadAllBytes(temp).SequenceEqual(bytes))throw new IOException("Divergência no rascunho");
+            File.Move(temp,path,true);
+            var restored=File.ReadAllBytes(path);
+            if(!restored.SequenceEqual(bytes))throw new IOException("Rascunho alterado");
+            return JsonSerializer.Deserialize<Proposal390>(restored)??throw new InvalidDataException();
+        }finally{File.Delete(temp);}
+    }
+
+    private async Task TryLink393(LibraryVideo v,string[] plain,string key,string session,
+        double duration,string revision,bool review,CancellationToken stop)
+    {
+        if(!review && _attemptKey390==key && _count390>0)return;
+        var id=v.VideoId;
+        var held=RecordingLyricsHoldStore.Shared;
+        var epoch=held.ReviewEpoch(id);
+        string Composition()=>SyncProfileStore.BuildCompositionKey(MusicTrackBox.Text,MusicArtistBox.Text,v.Composer);
+        var composition=Composition();
+        bool Current()=>!stop.IsCancellationRequested && session==_playerSessionId && SurfaceAvailable389(v) &&
+            Binding389(v)==key && Math.Abs(duration-_playerDurationSeconds)<.1 &&
+            !CurrentRecordingLyricsHeld && held.ReviewEpoch(id)==epoch && Composition()==composition &&
+            Untimed390(v).SequenceEqual(plain);
+        if(!Current() || plain.Length<2 || string.IsNullOrWhiteSpace(MusicTrackBox.Text) ||
+           string.IsNullOrWhiteSpace(MusicArtistBox.Text)){
+            if(review)StatusText.Text="Aguardando identificação e letra independente para a análise por link.";
+            return;
+        }
+        _attemptKey390=key;_count390=1;
+        _working390=true;
+        try{
+            var result=await Task.Run(()=>BuildLink393(SyncProfileStore.DefaultDirectory,AppContext.BaseDirectory,
+                id,duration,composition,revision,plain,stop),stop);
+            if(!Current())return;
+            if(result==null){
+                if(review)StatusText.Text="Sem análise vocal compatível com esta gravação e letra. A legenda não define entradas vocais.";
+                return;
+            }
+            var proposal=SaveLink393(VocalFolder390(),result);
+            var summary=$"Análise por link {id} — {proposal.phrases.Length}/{proposal.lines} frases para conferir";
+            AppLog.Info(summary);
+            LinkLyricsStatusText.Text=summary;
+            if(!review)return;
+            var preview=string.Join("\n",proposal.phrases.Take(10).Select(p=>$"{p.start:F2}–{p.end:F2}  {p.text}"));
+            bool Eligible()=>Current() && Reference390(id)==id && _cues.Count==0 && v.Cues.Count==0 &&
+                !_automaticLyricsActive && !_manualProjectionMode && proposal.phrases.Select(p=>p.text).SequenceEqual(plain);
+            if(!Eligible()){
+                System.Windows.MessageBox.Show(this,summary+"\n"+preview+"\nSomente consulta.");
+                return;
+            }
+            if(System.Windows.MessageBox.Show(this,summary+"\n"+preview+"\nAbrir rascunho para revisão?",
+                "Análise por link",System.Windows.MessageBoxButton.YesNo)!=System.Windows.MessageBoxResult.Yes ||
+                !Eligible() || !CanBeginLegacyCueEdit())return;
+            _cues.AddRange(proposal.phrases.Select(p=>new LyricCue{Seconds=p.start,Text=p.text,NeedsReview=true}));
+            RefreshCueList();
+            _lastAutomaticCue=-1;
+            StageLegacyCueChanges("Confira cada entrada vocal antes de salvar.",string.Join("\n",plain));
+            WorkspaceTabs.SelectedItem=ManualSyncTab;
+        }catch(OperationCanceledException){}
+        catch(Exception ex){
+            AppLog.Error("Análise de palavras por link",ex);
+            if(review && Current())StatusText.Text="Não foi possível confirmar as palavras nesta gravação.";
+        }finally{_working390=false;}
+    }
+
     private async void ReviewVocal390(object sender,System.Windows.RoutedEventArgs e)
     {
         try{
             if(_currentVideo is not {} v || !SurfaceAvailable389(v)) {
                 StatusText.Text="Abra a gravação online e aguarde a identificação da duração.";return;
+            }
+            if(Offline390(v.VideoId)==null && Untimed390(v).Length>=2){
+                await PrepareVocal390(v,Array.Empty<VisibleCard>(),true);return;
             }
             var path=Path.Combine(VocalFolder390(),v.VideoId+".json");
             if(!File.Exists(path)){
@@ -184,7 +312,7 @@ public partial class MainWindow
         if(source==null)source=target;
         var backingOnly=candidate!=id && ReferenceEquals(source,target);
         if(target==null || source==null || !LiveAudioTranscriptionService.IsModelInstalled) {
-            if(review)StatusText.Text="Verifique o modelo Whisper e a cópia autorizada do alvo. Alvo "+id+" / referência "+candidate;
+            await TryLink393(v,plain,key,session,duration,revision,review,stop);
             return;
         }
         var reference=source.VideoId;
@@ -245,7 +373,7 @@ public partial class MainWindow
                         _words390=await Transcribe390(a,stop);
                         _speechKey390=speechKey;
                     }
-                    return await Align390(new{video=id,reference,duration,targetDuration,revision,cards,plain,words=_words390},a,b,stop,AppContext.BaseDirectory);
+                    return await Align390(new{video=id,reference,duration,targetDuration,revision,cards,plain,words=_words390,allowSegments=true},a,b,stop,AppContext.BaseDirectory);
                 },stop);
                 if(!Current())return;
                 var previous=Read(path,false);
@@ -258,7 +386,7 @@ public partial class MainWindow
             }
             var proposal=Read(path)??throw new InvalidDataException("Reabertura recusada");
             _fail390=0;
-            var summary=(backingOnly?"Possível voz de apoio, somente consulta. ":"")+$"V390 {id} referência {reference} — {proposal.phrases.Length}/{proposal.lines} frases em revisão";
+            var summary=(proposal.segmented?"Cortes detectados, somente consulta. ":"")+(backingOnly?"Possível voz de apoio, somente consulta. ":"")+$"V390 {id} referência {reference} — {proposal.phrases.Length}/{proposal.lines} frases em revisão";
             AppLog.Info(summary);
             if(!review){LinkLyricsStatusText.Text=summary;return;}
             var preview=string.Join("\n",proposal.phrases.Take(10).Select(p=>$"{p.start:F2}–{p.end:F2}  {p.text}"));
@@ -267,7 +395,7 @@ public partial class MainWindow
             var repair=FillVocalGaps(saved,proposal.phrases);
             var canonical=Untimed390(v);
             bool ExactText()=>canonical.SequenceEqual(proposal.phrases.Select(p=>p.text),StringComparer.Ordinal);
-            bool Eligible()=>Current() && !backingOnly && !CurrentRecordingLyricsHeld &&
+            bool Eligible()=>Current() && !proposal.segmented && !backingOnly && !CurrentRecordingLyricsHeld &&
                 !_automaticLyricsActive && !_manualProjectionMode && proposal.phrases.Length==proposal.lines &&
                 original==JsonSerializer.Serialize(_cues.ToArray()) &&
                 (saved.Length==0 ? v.Cues.Count==0 && (string.IsNullOrWhiteSpace(v.FullLyrics)||ExactText()) :

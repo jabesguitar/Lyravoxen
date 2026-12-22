@@ -15,8 +15,10 @@ class Replay
 {
     static void Check(bool ok,string label){if(!ok)throw new InvalidDataException(label);}
     [STAThread] static void Main(string[] args){
-        var wav="fixture/choir.wav";
-        var lines=JsonSerializer.Deserialize<string[]>(File.ReadAllText("fixture/plain.json"));
+        bool extra=args.Length==2 && args[1]=="independent";
+        var wav=extra?"fixture/song393.mp3":"fixture/choir.wav";
+        var plain=extra?"fixture/plain393.json":"fixture/plain.json";
+        var lines=JsonSerializer.Deserialize<string[]>(File.ReadAllText(plain));
         var input=JsonDocument.Parse(File.ReadAllText(args[0])).RootElement;
         var sha=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(wav))).ToLowerInvariant();
         bool acoustic=input.TryGetProperty("rows",out var rows);
@@ -24,7 +26,7 @@ class Replay
         if(acoustic){
             Check(!input.GetProperty("projection_authority").GetBoolean(),"review only");
             Check(input.GetProperty("textSha256").GetString()==Convert.ToHexString(
-                SHA256.HashData(File.ReadAllBytes("fixture/plain.json"))).ToLowerInvariant(),"wrong lyrics");
+                SHA256.HashData(File.ReadAllBytes(plain))).ToLowerInvariant(),"wrong lyrics");
         }
         var starts=acoustic?rows.EnumerateArray().Select((r,i)=>{
             Check(r.GetProperty("index").GetInt32()==i,"order");
@@ -34,9 +36,9 @@ class Replay
             input.GetProperty("lastVocalEnd").GetDouble();
         var cues=starts.Select((s,i)=>new LyricCue{
             Seconds=s,Text=lines[i],IsManual=!acoustic,NeedsReview=acoustic,SourceLineIndex=i}).ToList();
-        Check(cues.Count==52 && cues.Count==lines.Length,"structure");
+        Check(cues.Count==(extra?42:52) && cues.Count==lines.Length,"structure");
         Directory.CreateDirectory("evidence");
-        var file=acoustic?"evidence/ctc-review.json":"evidence/aural-manual.json";
+        var file=extra?"fixture/independent-cues.json":acoustic?"evidence/ctc-review.json":"evidence/aural-manual.json";
         File.WriteAllText(file,JsonSerializer.Serialize(cues));
         cues=CueTimeline.Normalize(JsonSerializer.Deserialize<List<LyricCue>>(File.ReadAllText(file)));
         Check(cues.Count==lines.Length && cues.Select((c,i)=>c.Text==lines[i] && c.Seconds==starts[i] &&
@@ -64,7 +66,7 @@ class Replay
             Check(Clean(display.Text)==Clean(lines[index]),"projection "+index);
             var bmp=new RenderTargetBitmap(1280,720,96,96,PixelFormats.Pbgra32);
             bmp.Render(display);
-            if(acoustic && index==0){
+            if(acoustic && !extra && index==0){
                 var encoder=new PngBitmapEncoder();
                 encoder.Frames.Add(BitmapFrame.Create(bmp));
                 using var shot=File.Create("evidence/ctc-preview.png");
@@ -79,8 +81,8 @@ class Replay
             prior=index;total++;
         }
         window.Close();
-        Console.WriteLine($"REPLAY392 acousticReview={acoustic} count={total} output=WPF decodedClock=true maxSchedulerDelta={max} realtime=false speakers=false");
-        File.WriteAllText(acoustic?"evidence/replay392.json":"evidence/replay390.json",JsonSerializer.Serialize(new{sha,total,max,manual=!acoustic,projection_authority=false,receipt}));
-        Check(total==52&&max<.08,"clock");
+        Console.WriteLine($"REPLAY392 independent={extra} acousticReview={acoustic} count={total} output=WPF decodedClock=true maxSchedulerDelta={max} realtime=false speakers=false");
+        File.WriteAllText(extra?"evidence/independent393.json":acoustic?"evidence/replay392.json":"evidence/replay390.json",JsonSerializer.Serialize(new{sha,total,max,manual=!acoustic,projection_authority=false,receipt}));
+        Check(total==lines.Length&&max<.08,"clock");
     }
 }

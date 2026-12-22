@@ -1,4 +1,4 @@
-name: V392B candidate voice review, selective repair and dual clock
+name: V393 candidate exact word evidence and independent review
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -2201,6 +2201,12 @@ jobs:
         shell: pwsh
         run: |
           dotnet run --project pbm-overlay/tools/pbm/v390/replay.csproj -c Release -- pbm-overlay/tools/pbm/v390/mec-reference.json
+      - name: Replay sealed independent recording (Cortez, Feel Stripped, CC BY, Jamendo 1481500)
+        shell: pwsh
+        run: |
+          python pbm-overlay/tools/pbm/v393/prepare393.py
+          if($LASTEXITCODE -ne 0){throw "Independent fixture integrity"}
+          dotnet run --project pbm-overlay/tools/pbm/v390/replay.csproj -c Release -- fixture/review393.json independent
       - name: Reuse exact bundled V166 runtime and create one controlled fixture
         shell: pwsh
         run: |
@@ -2385,10 +2391,15 @@ jobs:
           $field='artifacts/field-distribution'
           $sv="$field/ai/acoustic-shadow"
           Copy-Item pbm-overlay/tools/pbm/v390/redist.ps1 "$field/"
+          Copy-Item pbm-overlay/tools/pbm/v390/segments392.py "$sv/"
+          Copy-Item pbm-overlay/tools/pbm/v393/test_link393.py "$sv/"
           Copy-Item pbm-overlay/tools/pbm/v390/vocal390.py "$sv/"
           Copy-Item pbm-overlay/tools/pbm/v390/test_vocal.py "$sv/"
           & "$sv/runtime/python.exe" -E -s -B "$sv/test_vocal.py"
           if($LASTEXITCODE -ne 0){throw 'Vocal equivalence tests'}
+          & "$sv/runtime/python.exe" -E -s -B "$sv/test_link393.py"
+          if($LASTEXITCODE -ne 0){throw 'Segment transfer test'}
+          Remove-Item "$sv/test_link393.py"
           Remove-Item "$sv/test_vocal.py"
           Copy-Item pbm-overlay/tools/pbm/v389/native.ps1 "$field/"
           New-Item -ItemType Directory -Force evidence | Out-Null
@@ -3178,6 +3189,46 @@ jobs:
                           Check("v392_no_drift_repair",Fill392()==null);
                           plan392.SetValue(Card392(4.5,"Outra composição"),2);
                           Check("v392_no_foreign_repair",Fill392()==null);
+                          var linkRoot393=Path.GetFullPath("lab-link393");
+                          Directory.CreateDirectory(linkRoot393);
+                          string[] linkText393={"Uma nova mensagem","Outra palavra cantada"};
+                          var rev393=(string)FieldCall(assembly.GetType("Lyravoxen.Services.SyncProfileStore",true)!,"ComputeLyricsRevision",string.Join("\n",linkText393))!;
+                          var id393="TGT00000001";
+                          var file393=Path.Combine(linkRoot393,"source.sync.json");
+                          string Profile393(string video,double duration,string revision,bool acoustic=true,string layer="lead")=>
+                              JsonSerializer.Serialize(new{ProfileId=Guid.NewGuid().ToString("N"),SourceVideoId=video,
+                                  CompositionKey="artista teste",SourceDurationSeconds=duration,LyricsRevision=revision,
+                                  Status=1,AlignmentModel=acoustic?"fixture-ctc":"",Words=token390.Select((text,i)=>new{
+                                      StartSeconds=3d+i*.5,EndSeconds=3.4+i*.5,Text=text,Layer=layer,AlignmentScore=.6}).ToArray()});
+                          object? Link393(){
+                              var task=(Task)FieldCall(window235,"BuildLink393",linkRoot393,Path.GetFullPath("artifacts/field-distribution"),
+                                  id393,20d,"artista teste","rev393",linkText393,CancellationToken.None)!;
+                              task.GetAwaiter().GetResult();
+                              return task.GetType().GetProperty("Result")!.GetValue(task);
+                          }
+                          Check("link393_absent",Link393()==null);
+                          foreach(var pair393 in new[]{
+                              ("id",Profile393("REF00000001",20,rev393)),
+                              ("duration",Profile393(id393,21,rev393)),
+                              ("revision",Profile393(id393,20,"different")),
+                              ("caption",Profile393(id393,20,rev393,false)),
+                              ("backing",Profile393(id393,20,rev393,true,"backing"))}){
+                              File.WriteAllText(file393,pair393.Item2);
+                              Check("link393_reject_"+pair393.Item1,Link393()==null);
+                          }
+                          File.WriteAllText(file393,Profile393(id393,20,rev393));
+                          var other393=Path.Combine(linkRoot393,"other.sync.json");
+                          File.WriteAllText(other393,Profile393(id393,20,rev393));
+                          Check("link393_ambiguous",Link393()==null);
+                          File.Delete(other393);
+                          var link393=Link393()!;
+                          var opened393=FieldCall(window235,"SaveLink393",linkRoot393,link393)!;
+                          var phrases393=(Array)FieldProp(opened393,"phrases");
+                          Check("link393_reopen",phrases393.Length==2 && !(bool)FieldProp(opened393,"projection_authority"));
+                          Check("link393_word_times",(double)FieldProp(phrases393.GetValue(0)!,"start")==3 &&
+                              (double)FieldProp(phrases393.GetValue(1)!,"start")==4.5);
+                          Check("link393_no_media",!Directory.GetFiles(linkRoot393).Any(f=>!f.EndsWith(".json")));
+                          Console.WriteLine("LINK393 synthetic profile, unvalidated acoustic words -> 2 lines -> reopen, no PCM, model or authority");
                           var lead342=(double)window235.GetField("ProjectionLeadSeconds",BindingFlags.Static|BindingFlags.NonPublic)!.GetRawConstantValue()!;
                           Check("v342_lead_constant",lead342==1d);
                           var arr342=Array.CreateInstance(cueType,23);
@@ -3350,6 +3401,7 @@ jobs:
           path: |
             evidence/replay390.json
             evidence/replay392.json
+            evidence/independent393.json
             evidence/ctc-preview.png
             evidence/ctc-review.json
             evidence/roundtrip390.json
