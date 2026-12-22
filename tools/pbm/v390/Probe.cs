@@ -39,6 +39,14 @@ class Probe
                 !Test(6,6,true,"abc",0)&&!Test(7,7,true,"abc",37,!mute)&&!Test(8,0)&&
                 !Test(8.25,8.27)&&Test(8.5,8.52),"handoff");
         }
+        Check(Handoff390.MovingSeek(4,4.10,4.26),"seek moving");
+        Check(!Handoff390.MovingSeek(4,4,4),"seek frozen");
+        Check(!Handoff390.MovingSeek(4,4.3,4.1),"seek backwards");
+        Check(!Handoff390.MovingSeek(4,0,0.16),"seek zero reset");
+        Check(!Handoff390.MovingSeek(4,4.1,5.3),"seek jump");
+        Check(!Handoff390.MovingSeek(4,double.NaN,4.2),"seek nonfinite");
+        Check(!Handoff390.MovingSeek(.5,0,0),"seek near zero frozen");
+        Console.WriteLine("GATE391 seek progression 7/7");
         Console.WriteLine("GATE390 passed moving/frozen/cancel/id/volume/mute/zero");
         window.Show();timer.Start();p.Source=new Uri(path);p.Play();app.Run();return result;
     }
