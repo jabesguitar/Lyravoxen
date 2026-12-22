@@ -4,11 +4,11 @@ from pathlib import Path
 import unicodedata
 import numpy as np
 
-def align(logp,blank,vocab,lines,*,bounded=True,frame_cost=.08,edge_credit=1):
+def align(logp,blank,vocab,lines,*,bounded=True,frame_cost=.08,edge_credit=1,separator=True):
     if not 2<=len(lines)<=400 or not np.isfinite(logp).all():raise ValueError('input')
     seq=[]; offsets=[]
     for line in lines:
-        if seq:seq.append(vocab['|'])
+        if seq and separator:seq.append(vocab['|'])
         offsets.append(len(seq))
         for word in line.split():
             letters=[]
@@ -60,7 +60,7 @@ def align(logp,blank,vocab,lines,*,bounded=True,frame_cost=.08,edge_credit=1):
     if j or min(first)<0:raise ValueError('trace')
     result=[]
     for i,a in enumerate(offsets):
-        b=offsets[i+1]-1 if i+1<len(offsets) else len(seq)
+        b=offsets[i+1]-int(separator) if i+1<len(offsets) else len(seq)
         result.append(dict(index=i,start=float(first[a]*.02),end=float((last[b-1]+1)*.02),
              support=float(np.mean(peak[a:b])),first=float(peak[a])))
     return result
