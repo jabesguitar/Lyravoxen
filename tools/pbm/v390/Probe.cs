@@ -32,6 +32,39 @@ class Probe
                 Console.WriteLine($"WPF_POSITION target=4 measured={t} next={end} vol={p.Volume} mute={p.IsMuted}");
                 Check(Math.Abs(t-4)<1.25 && end>t+.05 && p.IsMuted && Math.Abs(p.Volume-.37)<.01,"decoder");
                 Check(await Handoff390.Seek(p,0,()=>false)==null,"cancel");
+                // Two WPF clocks on the same fixture. No network, WebView or audio endpoint.
+                var returned=new MediaElement{LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Manual,
+                    Volume=p.Volume,IsMuted=p.IsMuted};
+                var ready=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                returned.MediaOpened+=(_,_)=>ready.TrySetResult(true);
+                returned.MediaFailed+=(_,err)=>ready.TrySetException(err.ErrorException);
+                var other=new Window{Content=returned,Width=80,Height=80};
+                other.Show();
+                var reconnect=System.Diagnostics.Stopwatch.StartNew();
+                returned.Source=new Uri(path);
+                returned.Play();
+                await ready.Task.WaitAsync(TimeSpan.FromSeconds(4));
+                double before=p.Position.TotalSeconds;
+                var synced=await Handoff390.Seek(returned,before,()=>true);
+                Check(synced.HasValue,"second decoder");
+                var gate=new Handoff390();
+                bool accepted=false;
+                double local=0,remote=0;
+                for(int i=0;i<8 && !accepted;i++){
+                    await Task.Delay(100);
+                    local=p.Position.TotalSeconds;
+                    remote=returned.Position.TotalSeconds;
+                    accepted=gate.Accept(true,"fixture","fixture",1,local,remote,p.Volume,p.IsMuted,
+                        returned.Volume*100,returned.IsMuted);
+                }
+                Check(accepted && local>before && returned.IsMuted && Math.Abs(returned.Volume-.37)<.01,"return");
+                p.Pause();
+                await Task.Delay(200);
+                double progressed=returned.Position.TotalSeconds;
+                Check(progressed>remote+.04,"return clock");
+                Console.WriteLine($"CYCLE392 elapsedMs={reconnect.ElapsedMilliseconds} local={local} remote={remote} deltaMs={1000*(remote-local)} next={progressed} volume={returned.Volume} mute={returned.IsMuted} network=false speakers=false");
+                returned.Stop();
+                other.Close();
                 result=0;
             }catch(Exception ex){Console.WriteLine(ex);}
             finally{app.Shutdown();}

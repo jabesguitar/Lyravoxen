@@ -73,7 +73,7 @@ if __name__=='__main__':
         lines=json.loads(Path('fixture/plain.json').read_text())
         rows=align(d['logp'],int(d['blank']),json.loads(str(d['vocab'])),lines)
         baseline=align(d['logp'],int(d['blank']),json.loads(str(d['vocab'])),lines,bounded=False) if '--score' in sys.argv else []
-        out=dict(method='bounded392',wav=str(d['wav']),model=str(d['model']),projection_authority=False,rows=rows)
+        out=dict(method='bounded392',textSha256=hashlib.sha256(Path('fixture/plain.json').read_bytes()).hexdigest(),wav=str(d['wav']),model=str(d['model']),projection_authority=False,rows=rows)
         Path('measured.json').write_text(json.dumps(out))
         print('CTC measured',len(rows),float(np.mean([x['support'] for x in rows])))
     if '--score' in sys.argv:

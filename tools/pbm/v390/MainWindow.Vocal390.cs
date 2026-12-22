@@ -109,6 +109,41 @@ public partial class MainWindow
             plain.Split('\n',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
     }
 
+    // The saved anchors must form a unique subsequence in the proposed text.
+    // Keep every existing cue object, including manual flags and occurrence metadata.
+    private static LyricCue[]? FillVocalGaps(LyricCue[] saved,VisibleCard[] proposal)
+    {
+        if(saved.Length<2 || proposal.Length<=saved.Length || proposal.Length>400)return null;
+        static string Clean(string text)=>string.Join(" ",text.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries));
+        var indexes=new int[saved.Length];
+        int left=0;
+        for(int i=0;i<saved.Length;i++){
+            var cue=saved[i];
+            if(string.IsNullOrWhiteSpace(cue.Text) || !double.IsFinite(cue.Seconds) || cue.Seconds<0 ||
+                (cue.NeedsReview && !cue.IsManual) || (i>0 && saved[i-1].Seconds>=cue.Seconds))return null;
+            while(left<proposal.Length && Clean(proposal[left].text)!=Clean(cue.Text))left++;
+            if(left==proposal.Length || Math.Abs(cue.Seconds-proposal[left].start)>.5)return null;
+            indexes[i]=left++;
+        }
+        int right=proposal.Length-1;
+        for(int i=saved.Length-1;i>=0;i--){
+            while(right>=0 && Clean(proposal[right].text)!=Clean(saved[i].Text))right--;
+            if(right--!=indexes[i])return null;
+        }
+        if(indexes[0]!=0 || indexes[^1]!=proposal.Length-1)return null;
+        var result=new List<LyricCue>();
+        int k=0;
+        for(int j=0;j<proposal.Length;j++){
+            var p=proposal[j];
+            if(string.IsNullOrWhiteSpace(p.text) || !double.IsFinite(p.end) ||
+               !(p.start>=0 && p.start<p.end) || (j>0 && p.start<proposal[j-1].end))return null;
+            var next=indexes[k]==j?saved[k++]:new LyricCue{Seconds=p.start,Text=p.text,NeedsReview=true};
+            if(result.Count>0 && next.Seconds-result[^1].Seconds<.1)return null;
+            result.Add(next);
+        }
+        return result.ToArray();
+    }
+
     private async void ReviewVocal390(object sender,System.Windows.RoutedEventArgs e)
     {
         try{
@@ -144,9 +179,12 @@ public partial class MainWindow
         var candidate=Reference390(id);
         var source=Offline390(candidate);
         // An exact sung local recording may supply its own word evidence.
-        if(source==null && candidate==id)source=target;
+        // If only the target exists, recognize its own words. Backing voices
+        // are evidence for review only and never establish a lead vocal.
+        if(source==null)source=target;
+        var backingOnly=candidate!=id && ReferenceEquals(source,target);
         if(target==null || source==null || !LiveAudioTranscriptionService.IsModelInstalled) {
-            if(review)StatusText.Text="Verifique o modelo Whisper e as cópias locais autorizadas. Alvo "+id+" / referência "+candidate;
+            if(review)StatusText.Text="Verifique o modelo Whisper e a cópia autorizada do alvo. Alvo "+id+" / referência "+candidate;
             return;
         }
         var reference=source.VideoId;
@@ -210,7 +248,8 @@ public partial class MainWindow
                     return await Align390(new{video=id,reference,duration,targetDuration,revision,cards,plain,words=_words390},a,b,stop,AppContext.BaseDirectory);
                 },stop);
                 if(!Current())return;
-                if(Read(path,false) is not {} previous || result.phrases.Length>=previous.phrases.Length){
+                var previous=Read(path,false);
+                if(previous==null || result.phrases.Length>=previous.phrases.Length){
                     var tmp=Path.Combine(scratch,"proposal.json");
                     File.WriteAllText(tmp,JsonSerializer.Serialize(new Receipt390(identity,result,textKey)));
                     if(Read(tmp)==null || !Current())throw new InvalidDataException("Identidade da proposta divergente");
@@ -219,21 +258,32 @@ public partial class MainWindow
             }
             var proposal=Read(path)??throw new InvalidDataException("Reabertura recusada");
             _fail390=0;
-            var summary=$"V390 {id} referência {reference} — {proposal.phrases.Length}/{proposal.lines} frases em revisão";
+            var summary=(backingOnly?"Possível voz de apoio, somente consulta. ":"")+$"V390 {id} referência {reference} — {proposal.phrases.Length}/{proposal.lines} frases em revisão";
             AppLog.Info(summary);
             if(!review){LinkLyricsStatusText.Text=summary;return;}
             var preview=string.Join("\n",proposal.phrases.Take(10).Select(p=>$"{p.start:F2}–{p.end:F2}  {p.text}"));
-            bool Eligible()=>Current() && !CurrentRecordingLyricsHeld && _cues.Count==0 && v.Cues.Count==0 &&
-                string.IsNullOrWhiteSpace(v.FullLyrics) && !_automaticLyricsActive && !_manualProjectionMode &&
-                proposal.phrases.Length==proposal.lines;
+            var saved=_cues.ToArray();
+            var original=JsonSerializer.Serialize(saved);
+            var repair=FillVocalGaps(saved,proposal.phrases);
+            var canonical=Untimed390(v);
+            bool ExactText()=>canonical.SequenceEqual(proposal.phrases.Select(p=>p.text),StringComparer.Ordinal);
+            bool Eligible()=>Current() && !backingOnly && !CurrentRecordingLyricsHeld &&
+                !_automaticLyricsActive && !_manualProjectionMode && proposal.phrases.Length==proposal.lines &&
+                original==JsonSerializer.Serialize(_cues.ToArray()) &&
+                (saved.Length==0 ? v.Cues.Count==0 && (string.IsNullOrWhiteSpace(v.FullLyrics)||ExactText()) :
+                 repair!=null && ExactText() && original==JsonSerializer.Serialize(v.Cues.ToArray()));
             if(!Eligible()){
                 System.Windows.MessageBox.Show(this,summary+"\n"+preview+"\nSomente consulta. Verifique bloqueios, cadastro e cobertura.");
                 return;
             }
+            if(repair!=null)summary+=$" — inserir {repair.Length-saved.Length} lacuna(s) no rascunho, mantendo os tempos salvos";
             if(System.Windows.MessageBox.Show(this,summary+"\n"+preview+"\nAbrir rascunho para conferir? A projeção automática exige validação.",
                 "Tempos vocais estimados",System.Windows.MessageBoxButton.YesNo)!=System.Windows.MessageBoxResult.Yes ||
                 !Eligible() || !CanBeginLegacyCueEdit())return;
-            _cues.AddRange(proposal.phrases.Select(p=>new LyricCue{Seconds=p.start,Text=p.text,NeedsReview=true}));
+            if(repair!=null){
+                _cues.Clear();
+                _cues.AddRange(repair);
+            }else _cues.AddRange(proposal.phrases.Select(p=>new LyricCue{Seconds=p.start,Text=p.text,NeedsReview=true}));
             RefreshCueList();
             _lastAutomaticCue=-1;
             StageLegacyCueChanges("Confira cada entrada vocal antes de salvar.",string.Join("\n",proposal.phrases.Select(p=>p.text)));

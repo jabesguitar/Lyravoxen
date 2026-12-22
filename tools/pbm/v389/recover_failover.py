@@ -54,7 +54,7 @@ replacement='''    private async void LocalAudioPlayer_MediaOpened(object sender
             _audioTimer.Start();
             _lastAutomaticCue = -1;
             UpdateOfflinePlaybackPosition();
-            if (_cues.Count>0 && !_manualProjectionMode && !_automaticLyricsActive && !CurrentRecordingLyricsHeld)
+            if (_cues.Count>0 && !_manualDraftProjectionActive && !_manualProjectionMode && !_automaticLyricsActive && !CurrentRecordingLyricsHeld)
             {
                 var cueIndex = FindActiveCue(actual);
                 _lastAutomaticCue = cueIndex;

@@ -97,3 +97,29 @@ entry='if(seconds==_position389 || _cards389.Count>=300 || _errors389>=3)return;
 edit('MainWindow.LiveVisual.cs',entry,'''if(_cards389.Count==0 && !_working390 && (_attemptKey390!=key || _count390==0) && Untimed390(v).Length>=2)
                 _ = PrepareVocal390(v,Array.Empty<VisibleCard>(),false);
             '''+entry)
+
+# Bound initialization as well as the JS reads. A failed attempt must leave the local player running.
+path=root/'MainWindow.MediaFailover.cs'
+s=path.read_text(encoding='utf-8-sig')
+swap('await YoutubePlayer.EnsureCoreWebView2Async();',
+     'await YoutubePlayer.EnsureCoreWebView2Async().WaitAsync(TimeSpan.FromSeconds(4));')
+swap('        _pendingOnlineResume = true;', '''        _pendingOnlineResume = true;
+            _returnStarted392=Environment.TickCount64;''')
+swap('    private bool _onlineResumeCompleting;', '''    private bool _onlineResumeCompleting;
+    private long _returnStarted392;''')
+swap('Retorno confirmado local=', 'Retorno confirmado elapsedMs={Environment.TickCount64-_returnStarted392} deltaMs={1000*(remoteSeconds-localSeconds):0} local=')
+swap('    private void HandleOnlineResumeFailure(string explanation, bool permanent)\n    {','''    private void HandleOnlineResumeFailure(string explanation, bool permanent)
+    {
+        AppLog.Info($"RETURN392 failed elapsedMs={Environment.TickCount64-_returnStarted392} permanent={permanent} local={LocalAudioPlayer.Position.TotalSeconds}");''')
+path.write_text(s,encoding='utf8')
+# Manual projection and its draft remain manual during a same-recording transition.
+path=root/'MainWindow.xaml.cs'
+s=path.read_text(encoding='utf-8-sig')
+start=s.index('    private void PlayLocalAudio(')
+end=s.index('            SyncLyricsProjectionModeControl();',start)
+part=s[start:end]
+assert part.count('_manualProjectionMode = false;')==1 and part.count('_manualDraftProjectionActive = false;')==1
+part=part.replace('_manualProjectionMode = false;', 'if(!preserveProjection || !keepSameSongDraft)_manualProjectionMode = false;')
+part=part.replace('_manualDraftProjectionActive = false;', 'if(!preserveProjection || !keepSameSongDraft)_manualDraftProjectionActive = false;')
+s=s[:start]+part+s[end:]
+path.write_text(s,encoding='utf8')
