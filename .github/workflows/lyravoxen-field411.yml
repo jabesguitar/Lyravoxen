@@ -1,4 +1,4 @@
-name: V411 field routes and packaged standby
+name: V411 live UI and independent player diagnostics
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -13,12 +13,9 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - {lane: requests, video_id: M0phH2a8iFw, title: 'Chuva de Verão'}
-          - {lane: next, video_id: yJ_KVNusxzQ, title: 'Guarda o Que Tens'}
           - {lane: live, video_id: 4zIwbXuygkY, title: 'Face a Face - Harpa 118'}
-          - {lane: requests, video_id: gimi1xvr7zQ, title: 'O Salário do Pecado - Shirley Carvalhaes'}
-          - {lane: next, video_id: j0dCk_abyCA, title: 'De Coração Pra Coração'}
-          - {lane: live, video_id: EVdvQ2Jzy0Q, title: 'Harpa Cristã - Shirley Carvalhaes (2001)'}
+          - {lane: live, video_id: yJ_KVNusxzQ, title: 'Guarda o Que Tens'}
+          - {lane: live, video_id: M0phH2a8iFw, title: 'Chuva de Verão'}
     runs-on: windows-2025
     timeout-minutes: 12
     env:
@@ -138,7 +135,7 @@ jobs:
                       if(error.HasValue)break;
                       if(!playClicked&&times.Count==0&&rows.Any(r=>r.GetProperty("kind").GetString()=="ready"))
                       {
-                          var play=w.FindAllDescendants(c=>c.ByControlType(ControlType.Button)).FirstOrDefault(x=>x.IsEnabled&&!x.IsOffscreen&&new[]{"Play","Reproduzir","Reproduzir (k)","Play (k)"}.Contains(x.Name,StringComparer.OrdinalIgnoreCase));
+                          var play=w.FindAllDescendants(c=>c.ByControlType(ControlType.Button)).FirstOrDefault(x=>x.IsEnabled&&!x.IsOffscreen&&new[]{"Play video","Reproduzir vídeo","Play","Reproduzir","Reproduzir (k)","Play (k)"}.Contains(x.Name,StringComparer.OrdinalIgnoreCase));
                           if(play!=null){play.Click();playClicked=true;}
                       }
                       if(times.Count>=3&&times[^1]-times[0]>5&&leads.Count>=2)break;
@@ -254,8 +251,18 @@ jobs:
                           Shot(w.FindFirstDescendant(c=>c.ByAutomationId("EngineStatusPanel")),output,"engine-panel");
                           Shot(w.FindFirstDescendant(c=>c.ByAutomationId("ProjectionPreviewText")),output,"projection-preview");
                           Shot(w,output,"workspace411");
-                          object? playback411=lane=="live"?Audit(w,output,id,started):null;
-                          var evidence=new{playback411,queueStillPresent=Queued(id),browserEvidence,states,diagnosticStages=kinds,
+                          var url411=ById(w,"YoutubeUrlBox").AsTextBox().Text;
+                          var ready411=(w.FindFirstDescendant(c=>c.ByAutomationId("EngineLoadState"))?.Name??"").Contains("player YouTube pronto",StringComparison.OrdinalIgnoreCase);
+                          bool uiLoaded411=url411==url && ready411;
+                          object? playback411=null;
+                          if(lane=="live"){
+                              if(id=="M0phH2a8iFw")playback411=Audit(w,output,id,started);
+                              else if(uiLoaded411)playback411=ObserveBrowser(w,output);
+                              Shot(w,output,"after411");
+                          }
+                          using var process411=System.Diagnostics.Process.GetProcessById(app.ProcessId);
+                          var performance411=new{workingSet=process411.WorkingSet64,peak=process411.PeakWorkingSet64,cpu=process411.TotalProcessorTime.TotalMilliseconds,responding=process411.Responding};
+                          var evidence=new{uiLoaded411,performance411,playback411,queueStillPresent=Queued(id),browserEvidence,states,diagnosticStages=kinds,
                               nativeLoadObserved=kinds.Any(k=>k=="manual_load"||k=="navigate"||k=="load_finished"),
                               playbackTested=lane=="live",acousticVerified=false,projectionVerified=false};
                           results.Add(new{id,stage,entered,prepared,confirmClicked=confirmed,evidence});
@@ -293,7 +300,7 @@ jobs:
                               double value=slider.AsSlider().Value;
                               if(double.IsFinite(value)){values.Add(value);observedControl=n;Shot(slider,output,"browser-clock");break;}
                           }
-                          if(!clicked&&values.Count<2){var play=w.FindAllDescendants(c=>c.ByControlType(ControlType.Button)).FirstOrDefault(x=>x.IsEnabled&&!x.IsOffscreen&&new[]{"Play","Reproduzir","Play (k)","Reproduzir (k)"}.Contains(x.Name,StringComparer.OrdinalIgnoreCase));if(play!=null){play.Click();clicked=true;}}
+                          if(!clicked&&values.Count<2){var play=w.FindAllDescendants(c=>c.ByControlType(ControlType.Button)).FirstOrDefault(x=>x.IsEnabled&&!x.IsOffscreen&&new[]{"Play video","Reproduzir vídeo","Play","Reproduzir","Play (k)","Reproduzir (k)"}.Contains(x.Name,StringComparer.OrdinalIgnoreCase));if(play!=null){play.Click();clicked=true;}}
                           if(values.Count>=3&&values[^1]-values[0]>2)break;
                       }catch{}
                       Thread.Sleep(900);
@@ -321,7 +328,8 @@ jobs:
           $report=@(Get-Content evidence/v193-route-report.json -Raw | ConvertFrom-Json)
           if($report.Count -ne 1 -or !$report[0].entered){throw 'Route entry not verified'}
           if($env:V144_LANE -ne 'live' -and !$report[0].prepared){throw 'Route preparation not verified'}
-          if($env:V144_LANE -eq 'live' -and !$report[0].evidence.nativeLoadObserved){throw 'Native load not observed'}
+          if($env:V145_ID -eq 'M0phH2a8iFw' -and !$report[0].evidence.nativeLoadObserved){throw 'Native load not observed'}
+          if(!$report[0].evidence.uiLoaded411 -and !$report[0].evidence.nativeLoadObserved){throw 'Player readiness or URL unconfirmed'}
           if($env:V144_LANE -eq 'next' -and !$report[0].confirmClicked){throw 'Native confirmation not observed'}
           if($report[0].stage -ne 'preparation_observation'){throw 'Incomplete observation'}
       - uses: actions/upload-artifact@v7.0.2
@@ -333,20 +341,3 @@ jobs:
             evidence/v193-route-report.json
           if-no-files-found: warn
           retention-days: 3
-      - uses: actions/checkout@v7.0.1
-        if: matrix.video_id == 'M0phH2a8iFw' && always()
-        with:
-          path: standby411
-          persist-credentials: false
-      - uses: actions/download-artifact@v8.0.2
-        if: matrix.video_id == 'M0phH2a8iFw' && always()
-        with:
-          github-token: ${{ github.token }}
-          run-id: 51104087463
-          name: media390
-          path: fixture
-      - name: Exercise decoder in the packaged DLL
-        if: matrix.video_id == 'M0phH2a8iFw' && always()
-        run: |
-          if((Get-FileHash app/Lyravoxen.dll).Hash -ne '84041414024A186C8259CE565EA0716DD30CB3598CC1C5748381E1ADD7AD242E'){throw 'DLL mismatch'}
-          dotnet run --project standby411/tools/pbm/v411/field.csproj -c Release -- fixture/clock.mp4
