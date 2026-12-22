@@ -38,6 +38,7 @@ def run(track,source,mode):
                          '--channels=1','--latency-msec=60','--device=lyra393'],
                          stdin=sp.PIPE,pipesize=4096,bufsize=0)
         try:
+            written=[]
             for n in range(1100):
                 if n==loss:
                     t=time.perf_counter()
@@ -47,11 +48,11 @@ def run(track,source,mode):
                         reserve=open_at(45+n/100)
                         rescued=True
                 if n==back-100:
-                    online=open_at(45+n/100)
-                x=block(online) if online is not None else None
+                    online=open_at(45+(n+40)/100)
+                x=block(online) if online is not None and (n<loss or n>=back-60) else None
                 y=block(reserve) if reserve.poll() is None else None
                 if n==loss:first=(time.perf_counter()-t)*1000
-                if n>=back-100 and n<=back:
+                if n>=back-60 and n<=back:
                     if x is not None and y is not None and np.max(np.abs(np.frombuffer(x,dtype="<i2").astype(float)-np.frombuffer(y,dtype="<i2")))<3:prior+=1
                     else:prior=0
                 local=n>=loss and (n<back or prior<10)
@@ -60,6 +61,7 @@ def run(track,source,mode):
                 path.append(local)
                 if n==600:
                     for _ in range(12):assert player.stdin.write(bytes(960))==960
+                written.append(b)
                 wave=np.frombuffer(b,dtype='<i2')
                 gain=0 if 800<=n<900 else .37
                 assert player.stdin.write(np.rint(wave*gain).astype('<i2').tobytes())==960
@@ -73,6 +75,10 @@ def run(track,source,mode):
                 if p.poll() is None:p.kill()
                 p.wait(timeout=5)
     y=np.fromfile('cold.pcm',dtype='<i2').astype(float)
+    raw=np.frombuffer(b''.join(written),dtype='<i2')
+    deviation=np.abs(raw.astype(float)-source[:len(raw)])
+    print('WRITER406',mode,'expectedBlocks',back-loss,'observed',sum(path),'maximumDelta',deviation.max(),'first',first,flush=True)
+    assert deviation.max()<3
     delta=evaluate(source,y)
     assert sum(path)==back-loss and rescued==(mode=='failed')
     print('BRIDGE406',mode,loss,back,'fallback',rescued,'firstMs',round(first,3),'deltaMs',delta.tolist(),flush=True)
