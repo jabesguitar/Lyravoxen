@@ -337,7 +337,7 @@ public partial class MainWindow
         if(CurrentRecordingLyricsHeld){
             if(_replacementResults.TryGetValue(id,out var hit) &&
                hit.Key==RecordingLyricsHoldStore.Shared.ReplacementSearchKey(id,v) &&
-               hit.Result.TextAlternatives.Count==1)
+               hit.Result.State!="replacement_incomplete_review" && hit.Result.TextAlternatives.Count==1)
                 plain=hit.Result.TextAlternatives[0].PlainText;
         }else if(!string.IsNullOrWhiteSpace(v.FullLyrics))plain=v.FullLyrics;
         else if(_automaticMusic.TryGetValue(id,out var prepared) && prepared.Result.Text is {} candidate)
@@ -781,7 +781,7 @@ public partial class MainWindow
                 var receipt=JsonSerializer.Deserialize<Receipt390>(File.ReadAllText(file));
                 var r=receipt?.proposal;
                 if(receipt?.identity!=identity || (compareCards && receipt.textKey!=textKey) || r==null || r.video!=id || r.reference!=reference ||
-                    (r.kind!="whisper_words_review" && r.kind!="phonetic_review") || r.projection_authority || r.revision!=revision ||
+                    (r.kind!="whisper_words_review" && r.kind!="phonetic_review" && r.kind!="ctc_review") || r.projection_authority || r.revision!=revision ||
                     Math.Abs(duration-r.duration)>.1 || r.phrases.Length<2 || r.phrases.Length>r.lines || r.lines>400)return null;
                 double last=0;
                 foreach(var p in r.phrases){
@@ -808,17 +808,21 @@ public partial class MainWindow
                 },stop);
                 if(!Current())return;
                 var previous=Read(path,false);
-                if(previous==null || result.phrases.Length>=previous.phrases.Length){
+                if(previous==null || (result.kind=="whisper_words_review" && previous.kind!="whisper_words_review") ||
+                    (previous.kind==result.kind && result.phrases.Length>=previous.phrases.Length)){
                     var tmp=Path.Combine(scratch,"proposal.json");
                     File.WriteAllText(tmp,JsonSerializer.Serialize(new Receipt390(identity,result,textKey)));
                     if(Read(tmp)==null || !Current())throw new InvalidDataException("Identidade da proposta divergente");
                     File.Move(tmp,path,true);
-                }else return;
+                }else{
+                    if(review)StatusText.Text="Proposta anterior preservada. O novo resultado tem cobertura ou origem diferente.";
+                    return;
+                }
             }
             AppLog.Info($"PREP411 route=local reopened={prior!=null} totalMs={prep411.ElapsedMilliseconds} workingSet={Environment.WorkingSet}");
             var proposal=Read(path)??throw new InvalidDataException("Reabertura recusada");
             _fail390=0;
-            var summary=(proposal.kind=="phonetic_review"?"Fonética aproximada, somente consulta. ":"")+(proposal.segmented?"Cortes detectados, somente consulta. ":"")+(backingOnly?"Possível voz de apoio, somente consulta. ":"")+$"V390 {id} referência {reference} — {proposal.phrases.Length}/{proposal.lines} frases em revisão";
+            var summary=(proposal.kind=="ctc_review"?"CTC parcial, somente consulta. ":"")+(proposal.kind=="phonetic_review"?"Fonética aproximada, somente consulta. ":"")+(proposal.segmented?"Cortes detectados, somente consulta. ":"")+(backingOnly?"Possível voz de apoio, somente consulta. ":"")+$"V390 {id} referência {reference} — {proposal.phrases.Length}/{proposal.lines} frases em revisão";
             AppLog.Info(summary);
             if(!review){LinkLyricsStatusText.Text=summary;return;}
             var preview=string.Join("\n",proposal.phrases.Take(10).Select(p=>$"{p.start:F2}–{p.end:F2}  {p.text}"));

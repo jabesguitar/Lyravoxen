@@ -199,20 +199,21 @@ public partial class MainWindow
             if(result.Reason=="local_association_prepared"){job=QueueGospelDiscovery(id);if(job is null)return;result=await job;}if(!Current()||!result.Ready)return;
             var candidates=AutomaticMusicPreparation.TextCandidates(result);
             // Do not silently choose a conflicting composition or omit untested candidates.
-            bool hasCached=_automaticMusic.TryGetValue(id,out var pre)&&DateTime.UtcNow-pre.Created<TimeSpan.FromSeconds(90)&&(pre.Result.Text is not null||pre.Result.TextAlternatives.Count>1);
+            bool hasCached=_automaticMusic.TryGetValue(id,out var pre)&&DateTime.UtcNow-pre.Created<TimeSpan.FromSeconds(90)&&(pre.Result.Text is not null||pre.Result.TextAlternatives.Count>0);
             if(candidates.Count==0&&!hasCached){StatusText.Text="Fontes de letra insuficientes ou ambíguas; confira o catálogo.";return;}
             using var stop=new CancellationTokenSource(TimeSpan.FromSeconds(40));
             IReadOnlyList<LyricsPreview> texts;
             if(_automaticMusic.TryGetValue(id,out var cached)&&DateTime.UtcNow-cached.Created<TimeSpan.FromSeconds(90)&&cached.Result.Text is {} ready)texts=new[]{ready};
-            else if(hasCached&&pre.Result.TextAlternatives.Count>1)texts=pre.Result.TextAlternatives;
+            else if(hasCached&&pre.Result.TextAlternatives.Count>0)texts=pre.Result.TextAlternatives;
             else texts=await AutomaticMusicPreparation.FetchTextSetAsync(candidates,stop.Token);
             if(!Current())return;
             var variants=AutomaticMusicPreparation.TextVariants(texts);
             var selected=variants.Count==1?variants[0]:variants.Count>1?ChooseTextVariant(variants):null;
+            bool incomplete=hasCached?pre.Result.State=="text_fetch_incomplete":texts.Count<candidates.Count;
             if(selected is null||!Current()){
                 StatusText.Text="Texto não confirmado; cadastro e projeção preservados.";return;
             }
-            if(Wpf.MessageBox.Show(this,"Fonte candidata: "+selected.FoundTrack+" — "+selected.FoundArtist+
+            if(Wpf.MessageBox.Show(this,(incomplete?"Consulta parcial. Há registros ainda não verificados.\n":"")+"Fonte candidata: "+selected.FoundTrack+" — "+selected.FoundArtist+
                 "\n\nPreparar somente o texto para revisão? Nenhum tempo será aplicado.","Motor LYRAVOXEN",Wpf.MessageBoxButton.YesNo)!=Wpf.MessageBoxResult.Yes||!Current())return;
             _currentCatalogLyrics=selected;_currentCatalogLyricsVideoId=id;
             UseCatalogLyricsButton.Content="Revisar texto encontrado";UseCatalogLyricsButton.Visibility=Wpf.Visibility.Visible;

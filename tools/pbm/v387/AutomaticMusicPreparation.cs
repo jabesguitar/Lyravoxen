@@ -101,6 +101,26 @@ internal static class AutomaticMusicPreparation
         }
         return groups.AsReadOnly();
     }
+    // OCR may rank conflicting texts for the operator. It supplies no vocal time.
+    internal static LyricsPreview? DistinctVisualText425(IReadOnlyList<LyricsPreview> choices,string[] cards){
+        if(choices.Count is <2 or >12 || cards.Length is <3 or >300)return null;
+        string Norm(string line)=>System.Text.RegularExpressions.Regex.Replace(
+            line.Normalize(System.Text.NormalizationForm.FormC).ToUpperInvariant(),@"[^\p{L}\p{N}]+"," ").Trim();
+        var seen=cards.SelectMany(c=>c.Split('\n')).Select(Norm).Where(x=>x.Length>=14).Distinct().ToArray();
+        if(seen.Length<3 || seen.Length>600)return null;
+        var lines=choices.Select(x=>x.PlainText.Split('\n').Select(Norm).Where(t=>t.Length>=14).ToArray()).ToArray();
+        var indexes=lines.Select(x=>x.ToHashSet(StringComparer.Ordinal)).ToArray();
+        var specific=seen.Where(t=>indexes.Count(x=>x.Contains(t))==1).ToArray();
+        if(specific.Length<2)return null;
+        for(int i=0;i<lines.Length;i++){
+            if(!specific.All(indexes[i].Contains))continue;
+            var matched=seen.Where(indexes[i].Contains).ToArray();
+            if(matched.Length<3 || matched.Length*4<seen.Length*3)continue;
+            int j=0;
+            foreach(var line in lines[i])if(line==matched[j] && ++j==matched.Length)return choices[i];
+        }
+        return null;
+    }
     internal static LyricsPreview? Consensus(IReadOnlyList<LyricsPreview> texts)
     {
         var groups=TextVariants(texts);
@@ -115,8 +135,9 @@ internal static class AutomaticMusicPreparation
         for(int i=0;i<candidates.Count;i+=3){
             deadline.Token.ThrowIfCancellationRequested();
             var batch=await Task.WhenAll(candidates.Skip(i).Take(3).Select(c=>DiscoveredTextReview.FetchAsync(c,deadline.Token)));
-            if(batch.Any(x=>x is null))return Array.Empty<LyricsPreview>();
-            texts.AddRange(batch.Select(x=>x!));
+            // A provider miss cannot invalidate independently verified records.
+            // A partial set must never be interpreted as unanimous below.
+            texts.AddRange(batch.OfType<LyricsPreview>());
         }
         return texts.AsReadOnly();
     }
@@ -172,6 +193,7 @@ internal static class AutomaticMusicPreparation
             var texts=await FetchTextSetAsync(candidates,ct);
             if(ct.IsCancellationRequested||store.ReplacementSearchKey(id,original)!=key)return Done("replacement_stale");
             var choices=ReplacementCandidates(id,rejected,texts);
+            if(texts.Count<candidates.Count)return Done("replacement_incomplete_review",choices);
             return Done(choices.Count==0?"replacement_not_found":choices.Count==1?"replacement_candidate_ready":"replacement_candidates_conflict",choices);
         }catch(OperationCanceledException){return Done("replacement_cancelled");}
         catch(Exception ex) when(ex is IOException or InvalidDataException or InvalidOperationException or ArgumentException or UnauthorizedAccessException){return Done("replacement_unavailable");}
@@ -208,7 +230,9 @@ internal static class AutomaticMusicPreparation
             if(needText){
                 var candidates=TextCandidates(discovered!);
                 var texts=await FetchTextSetAsync(candidates,ct);
-                variants=TextVariants(texts);text=variants.Count==1?variants[0]:null;
+                variants=TextVariants(texts);
+                if(texts.Count<candidates.Count)return Done("text_fetch_incomplete");
+                text=variants.Count==1?variants[0]:null;
                 AppLog.Info("V346 comparação textual "+id+": candidatos="+candidates.Count+"; obtidos="+texts.Count+"; variantes="+variants.Count+"; consenso="+(text is not null?"sim":"nao"));
             }
             ct.ThrowIfCancellationRequested();

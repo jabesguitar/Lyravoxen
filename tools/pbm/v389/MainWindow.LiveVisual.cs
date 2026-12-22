@@ -131,6 +131,16 @@ public partial class MainWindow
                 AppLog.Info("V389 letra suspensa: investigação visual registrada, sem proposta ou autoridade de projeção; gravação="+id);
                 return;
             }
+            if(_cues.Count==0 && v.Cues.Count==0 && string.IsNullOrWhiteSpace(v.FullLyrics) &&
+                _automaticMusic.TryGetValue(id,out var variants425) && variants425.Result.State=="text_review_conflict" &&
+                (_currentCatalogLyrics==null || ReferenceEquals(_currentCatalogLyrics,_offer389)) &&
+                AutomaticMusicPreparation.DistinctVisualText425(variants425.Result.TextAlternatives,cards.Select(c=>c.text).ToArray()) is {} choice425){
+                _offer389=choice425;_currentCatalogLyrics=choice425;_currentCatalogLyricsVideoId=id;
+                UseCatalogLyricsButton.Content="Revisar variante compatível com a tela";
+                UseCatalogLyricsButton.Visibility=System.Windows.Visibility.Visible;
+                LinkLyricsStatusText.Text="Trechos distintos na ordem da tela. Confira a letra antes de usar.";
+                return;
+            }
             if(!string.IsNullOrWhiteSpace(v.FullLyrics)){
                 // A matching excerpt is useful for review but cannot establish a sung onset.
                 var line=cards[^1];

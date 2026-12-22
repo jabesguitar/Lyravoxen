@@ -10,6 +10,7 @@ root=Path('sandbox').resolve()
 os.environ['LOCALAPPDATA']=str(root)
 dest=root/'Lyravoxen'/'Models'/'CTC-PT'
 dest.mkdir(parents=True,exist_ok=True)
+(root/'duration.json').write_text(json.dumps(duration))
 name=hashlib.sha256(wav.read_bytes()).hexdigest()
 shutil.copyfile(cache,dest/(name+'.npz'))
 # Force the insufficiency branch without manufacturing any vocal match.
