@@ -1,4 +1,4 @@
-name: V403 silent standby, concurrent profile protection and runtime identity
+name: V411 profile reuse, review gap repair and silent standby retry
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -3225,6 +3225,7 @@ jobs:
                               task.GetAwaiter().GetResult();
                               return task.GetType().GetProperty("Result")!.GetValue(task);
                           }
+                          Check("v411_cache_identity_eviction",(bool)FieldCall(window235,"CacheTest411")!);
                           Check("profile403_concurrent_session", (bool)FieldCall(window235,"Races403")!);
                           Check("standby403_in_assembly",assembly.GetType("Lyravoxen.Standby402")!=null);
                           Check("link394_events",((Task<bool>)FieldCall(window235,"CheckEvidence394",linkRoot393)!).GetAwaiter().GetResult());
@@ -3409,6 +3410,11 @@ jobs:
           '@ | Set-Content "$test/T1Proof.cs" -Encoding utf8
           dotnet run --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- artifacts/candidate-app/Lyravoxen.exe
           if($LASTEXITCODE -ne 0){throw 'T1 focused tests failed'}
+          $checks411=(Get-Content evidence/v180.json -Raw|ConvertFrom-Json -AsHashtable).checks
+          $baseline411=Get-Content pbm-overlay/tools/pbm/v411/baseline.json -Raw|ConvertFrom-Json
+          if($baseline411.Count -ne 347){throw 'Incomplete V403 baseline'}
+          foreach($key411 in $baseline411){if($checks411[$key411] -ne $true){throw "Missing V403 check $key411"}}
+          Write-Host "V411 baseline 347 preserved by name"
       - name: Validate partial evidence against compiled application DLL
         shell: pwsh
         run: |
@@ -3428,7 +3434,7 @@ jobs:
           $h=(Get-FileHash artifacts/field-distribution/Lyravoxen.dll).Hash
           if($h -ne (Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash){throw 'Distribution DLL mismatch'}
           @'
-          V390 - DIAGNOSTICO, NAO PARA PRODUCAO
+          V411 - DIAGNOSTICO, NAO PARA PRODUCAO
           Usar somente em VM Windows isolada ou conta Windows de teste separada.
           Nao substituir a instalacao atual nem usar perfil/cadastro de producao.
           Nao conectar o site real de Pedidos. Usar apenas fila local de teste.
@@ -3437,13 +3443,18 @@ jobs:
           O iniciador gera native.json para diagnostico de carregamento das DLLs NoAVX.
           Se VCOMP140 estiver ausente, redist.ps1 oferece reparo interativo oficial Microsoft x64.
           Propostas *.vocal390.json usam palavras do Whisper e exigem revisao no menu do motor.
+          Menu do motor > Revisar proposta vocal da gravacao. Conferir antes de salvar.
+          Testar Chuva de Verao (M0phH2a8iFw), Guarda o Que Tens (yJ_KVNusxzQ), Face a Face (4zIwbXuygkY).
+          Verificar em Pedidos isolados, Proxima musica e Ao vivo. Sem envio a servico real.
+          Conferir volume, mudo, retorno da rede, troca, cancelamento e fim da projecao.
+          Registrar native.json e horarios. Para voltar, fechar e abrir a copia anterior em seu perfil original.
           O pacote nao autoriza projeção de tempos candidatos nao verificados.
           '@ | Set-Content artifacts/field-distribution/LEIA-ANTES-DE-TESTAR.txt -Encoding utf8
           Write-Host ("V324_CLEAN_DLL "+$h)
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V390-SUPERVISAO-E-RESULTADOS
+          name: V411-SUPERVISAO-E-RESULTADOS
           path: |
             evidence/replay390.json
             evidence/replay392.json
@@ -3464,7 +3475,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V390-DIAGNOSTICO-NAO-PRODUCAO
+          name: V411-DIAGNOSTICO-NAO-PRODUCAO
           path: artifacts/field-distribution/
           retention-days: 3
           if-no-files-found: error
