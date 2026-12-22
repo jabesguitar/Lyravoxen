@@ -1,4 +1,4 @@
-name: Astra III isolated PCM handoff measurement
+name: Astra III streaming PCM cold start and handoff
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -28,4 +28,4 @@ jobs:
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=lyra393 format=s16le rate=48000 channels=1
           trap 'pulseaudio --kill || true' EXIT
-          python tools/pbm/v393/monitor393.py
+          python tools/pbm/v393/cold393.py
