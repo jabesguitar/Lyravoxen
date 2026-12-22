@@ -9,7 +9,7 @@ internal static class GospelDiscoveryProcess
 {
     internal sealed record Candidate(string Kind,string Title,string Detail)
     {
-        internal int CatalogueId { get; init; }
+        internal long CatalogueId { get; init; }
         internal string Artist { get; init; }="";
         internal bool HasPlain { get; init; }
         internal bool Instrumental { get; init; }
@@ -38,6 +38,7 @@ internal static class GospelDiscoveryProcess
             if(!Unique(r)||(!unified&&schema!="lyravoxen-discovery-v239")||S(r,"playback_id")!=id||
                r.GetProperty("projection_authority").ValueKind!=JsonValueKind.False||r.GetProperty("plan").ValueKind!=JsonValueKind.Null||
                r.GetProperty("composition_id").ValueKind!=JsonValueKind.Null)return Fail(id,"identity_or_authority");
+            int invalidRecords=0;
             var output=new List<Candidate>();
             string Bound(string x)=>x.Length>256?x[..256]:x;
             foreach(var k in new[]{"lyrics_candidates","hymnal_candidates","vocal_ref_candidates"}){
@@ -51,7 +52,12 @@ internal static class GospelDiscoveryProcess
                         "hymnal_candidates"=>Bound(S(row,"hymnal_id"))+" "+row.GetProperty("hymn_number").GetInt32(),
                         _=>"YouTube "+Bound(S(row,"video_id"))};
                     if(k=="lyrics_candidates"){
-                        int rid=row.TryGetProperty("id",out var ridNode)&&ridNode.TryGetInt32(out var rId)?rId:0;
+                        long rid=0;
+                        if(row.TryGetProperty("id",out var ridNode) &&
+                           (ridNode.ValueKind!=JsonValueKind.Number || !ridNode.TryGetInt64(out rid) || rid<=0)){
+                            invalidRecords++;
+                            continue;
+                        }
                         bool instrumental=row.TryGetProperty("instrumental",out var ins)&&ins.ValueKind==JsonValueKind.True;
                         output.Add(new Candidate(k,title,detail){CatalogueId=rid,Artist=Bound(S(row,"artist")),HasPlain=row.GetProperty("has_plain").GetBoolean(),Instrumental=instrumental});
                     }else if(k=="vocal_ref_candidates"){
@@ -70,13 +76,13 @@ internal static class GospelDiscoveryProcess
                    agent.GetProperty("planned_queries").GetArrayLength()>32)return Fail(id,"adaptive_scope");
                 var obs=r.GetProperty("observation_status");
                 if(new[]{"visual","voice","melody"}.Any(k=>S(obs,k)!="unknown")||S(obs,"timing")!="unverified")return Fail(id,"unqualified_observation");
-                var tracks=new Dictionary<int,(int Album,bool Playback,string Title)>();
+                var tracks=new Dictionary<long,(long Album,bool Playback,string Title)>();
                 var inventory=r.GetProperty("discography_candidates");
                 if(inventory.GetArrayLength()>40)return Fail(id,"discography_inventory");
                 foreach(var row in inventory.EnumerateArray()){
                     if(row.GetProperty("content_authorized").ValueKind!=JsonValueKind.False||
                        row.GetProperty("recording_verified").ValueKind!=JsonValueKind.False)return Fail(id,"discography_scope");
-                    int tid=row.GetProperty("track_id").GetInt32(),album=row.GetProperty("collection_id").GetInt32();
+                    long tid=row.GetProperty("track_id").GetInt64(),album=row.GetProperty("collection_id").GetInt64();
                     string title=Bound(S(row,"title"));bool playback=row.GetProperty("playback").GetBoolean();
                     if(tid<=0||album<=0||string.IsNullOrWhiteSpace(title)||!tracks.TryAdd(tid,(album,playback,title)))return Fail(id,"discography_identity");
                     output.Add(new("discography_candidates",title,Bound(S(row,"artist"))+" — "+Bound(S(row,"album"))+(playback?" (playback)":" (referência candidata)")));
@@ -86,9 +92,9 @@ internal static class GospelDiscoveryProcess
                 foreach(var pair in pairs.EnumerateArray()){
                     if(pair.GetProperty("projection_authority").ValueKind!=JsonValueKind.False||
                        pair.GetProperty("recording_verified").ValueKind!=JsonValueKind.False)return Fail(id,"pair_scope");
-                    if(!tracks.TryGetValue(pair.GetProperty("playback_track").GetInt32(),out var p)||
-                       !tracks.TryGetValue(pair.GetProperty("vocal_candidate").GetInt32(),out var v)||
-                       !p.Playback||v.Playback||p.Album!=v.Album||p.Album!=pair.GetProperty("collection_id").GetInt32())return Fail(id,"pair_identity");
+                    if(!tracks.TryGetValue(pair.GetProperty("playback_track").GetInt64(),out var p)||
+                       !tracks.TryGetValue(pair.GetProperty("vocal_candidate").GetInt64(),out var v)||
+                       !p.Playback||v.Playback||p.Album!=v.Album||p.Album!=pair.GetProperty("collection_id").GetInt64())return Fail(id,"pair_identity");
                     int delta=pair.GetProperty("duration_difference_ms").GetInt32();
                     if(delta<0||delta>3600000)return Fail(id,"pair_duration");
                     output.Insert(0,new("discography_pairs",p.Title+" ↔ "+v.Title,"Mesmo álbum; diferença "+(delta/1000.0).ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+" s; não validado acusticamente"));
@@ -133,6 +139,7 @@ internal static class GospelDiscoveryProcess
             }
             var issues=r.TryGetProperty("failure_codes",out var errors)?
                 Bound(string.Join(",",errors.EnumerateArray().Select(x=>x.GetString()))):"";
+            if(invalidRecords>0)issues="invalid_catalogue_id:"+invalidRecords+","+issues;
             var state=output.Any(x=>x.HasPlain&&!x.Instrumental)?"text_candidates":
                 output.Any(x=>x.Kind!="agent_coordination")?"metadata_without_text":"no_text_candidate";
             return new(true,state,id,output.AsReadOnly(),r.GetProperty("cache_hit").GetBoolean(),count+extra)

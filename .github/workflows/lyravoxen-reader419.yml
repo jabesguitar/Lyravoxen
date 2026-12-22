@@ -1,0 +1,73 @@
+name: V419 discovery contract and live advisory lookup
+on:
+  push:
+    branches: [candidate/v388-field-volume]
+    paths: ['.github/workflows/lyravoxen-reader419.yml']
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 05904c61f1aff9054ce5ba4a323db5895f209377
+          path: old
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 9326feefdf879a6d8e7fce41ebb1d1ed3b4efaa9
+          path: visual
+          persist-credentials: false
+      - run: |
+          set -e
+          dotnet new console -o reader
+          cp tools/pbm/v346/GospelDiscoveryProcess.cs reader/Discovery.cs
+          cat >reader/Program.cs <<'CS'
+          using Lyravoxen.Services;
+          using System.Text.Json.Nodes;
+          var json=File.ReadAllText(args[0]);
+          var root=JsonNode.Parse(json)!;
+          JsonNode Track(long t,bool p)=>JsonNode.Parse($"""{"track_id":{{t}},"collection_id":6822066815,"playback":{{(p?"true":"false")}},"title":"T","artist":"A","album":"B","recording_verified":false,"content_authorized":false}""")!;
+          void Check(bool expected,string reason){
+              var x=GospelDiscoveryProcess.Read(root.ToJsonString(),args[1]);
+              if(x.Ready!=expected)throw new Exception(reason+" "+x.Reason);
+          }
+          root["discography_candidates"]=new JsonArray(Track(6822066821,true),Track(long.MaxValue,false));
+          root["discography_pairs"]=JsonNode.Parse("""[{"collection_id":6822066815,"playback_track":6822066821,"vocal_candidate":9223372036854775807,"duration_difference_ms":10,"projection_authority":false,"recording_verified":false}]""");
+          Check(true,"large ids");
+          var pair=root["discography_pairs"]![0]!;
+          pair["collection_id"]=1;Check(false,"foreign");
+          pair["collection_id"]=6822066815L;
+          pair["projection_authority"]=true;Check(false,"authority");
+          pair["projection_authority"]=false;
+          foreach(var bad in new[]{"0","-1","1.5","9223372036854775808","null","true","\"6822066821\""}) {
+              root["discography_candidates"]![0]!["track_id"]=JsonNode.Parse(bad);
+              Check(false,"bad id");
+          }
+          var r=GospelDiscoveryProcess.Read(File.ReadAllText(args[0]),args[1]);
+          Console.WriteLine($"RESULT419 {args[1]} {r.Reason} texts={r.Candidates.Count(x=>x.HasPlain)}");
+          if(!r.Ready || (args[1]=="Ef401t63KpU" && !r.Candidates.Any(x=>x.HasPlain&&x.CatalogueId>0&&!x.Instrumental)))Environment.Exit(1);
+          namespace Lyravoxen.Services {
+            // Neither test ID has a preassigned hint.
+            static class KnownReferenceRecovery {
+              public static object? For(string id)=>null;
+              public static bool Matches(object hint,string title,string artist)=>throw new Exception();
+            }
+            static class LyricsPreviewService {public static string Normalize(string t)=>t.ToLowerInvariant();}
+          }
+          CS
+          dotnet build reader
+          for id in Ef401t63KpU 9v38mP5qBoQ; do
+            python3 tools/pbm/v351/v247_unified_discovery.py --db test.sqlite --video "$id" >reply.json
+            dotnet run --no-build --project reader -- reply.json "$id"
+            python3 tools/pbm/v351/v247_unified_discovery.py --db test.sqlite --video "$id" >cached.json
+            python3 -c "import json; d=json.load(open('cached.json')); assert d['cache_hit'] and not(d['requests'] or d['text_requests'])"
+            dotnet run --no-build --project reader -- cached.json "$id"
+          done
+        env:
+          PYTHONPATH: tools/pbm/v351:tools/pbm/v346:tools/pbm/v345:old/tools/jabesengine/candidates:visual/tools/jabesengine/candidates
