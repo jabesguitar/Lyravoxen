@@ -1,4 +1,4 @@
-name: V412 field text recovery, screen drafts, NoAVX proof and compact controls
+name: V412B metadata-bound field text recovery, screen drafts, NoAVX proof and compact controls
 on:
   push:
     branches: [candidate/v388-field-volume]

@@ -3,7 +3,7 @@ extra free catalogue calls only when no reviewable text candidate was found.
 No extra YouTube search, audio, lyrics payload or authority.
 """
 from v345_text_first import hypotheses
-from v238_gospel_discovery import query,row_candidate
+from v238_gospel_discovery import query,row_candidate,clean,norm
 from v246_adaptive_search import discover as legacy
 
 def discover(value,net,key=None):
@@ -17,7 +17,9 @@ def discover(value,net,key=None):
     # timings, accept an uploader as singer, or release a rejected association.
     known={"M0phH2a8iFw":[("Chuva de Verão","Cícero Nogueira"),("Chuvas de Verão","Cícero Nogueira")],
            "4zIwbXuygkY":[("Face a Face","Harpa Cristã"),("Face a Face","Coral Orlando")]}
-    hs=known.get(value,hs)
+    raw=norm(a.get("metadata",{}).get("title"))
+    if value in known and (not raw or any(norm(t) in raw for t,_ in known[value])):
+        hs=known[value]
     if not hs:return a
     found={}
     # Allocate only this bounded supplement, not more calls to earlier agents.
@@ -30,7 +32,6 @@ def discover(value,net,key=None):
                 rows=net.get("lrclib",query("https://lrclib.net/api/search",track_name=t,artist_name=artist))
                 if not isinstance(rows,list):continue
                 for row in rows[:20]:
-                    from v238_gospel_discovery import clean
                     c=row_candidate(row,[clean(t)],clean(artist))
                     if c and c["has_plain"] and not c["instrumental"]:found[c["id"]]=c
                 if found:break
