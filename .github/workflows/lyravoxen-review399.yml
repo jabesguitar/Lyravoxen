@@ -1,0 +1,44 @@
+name: V399 rehearse the real MEC instrumental with a sealed candidate DLL
+on:
+  push:
+    branches: [candidate/v388-field-volume]
+    paths: [.github/workflows/lyravoxen-review399.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  rehearsal:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51088569539
+          name: V390-DIAGNOSTICO-NAO-PRODUCAO
+          path: artifacts/candidate-assembly
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51088569539
+          name: choir390
+          path: fixture
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - run: |
+          if((Get-FileHash artifacts/candidate-assembly/Lyravoxen.dll).Hash -ne '000D0D7BD3F6359B736998DB9AFF8380848D95AD0074D207F4CCA9430A8A699E'){throw 'Wrong candidate'}
+          python -m pip install -q numpy soundfile
+          python tools/pbm/v394/render399.py
+          if($LASTEXITCODE -ne 0){throw 'MEC fixture or cut control'}
+          dotnet run --project tools/pbm/v394/Instrumental.csproj -c Release -- fixture/review399.json
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: review399
+          path: |
+            evidence/review399.json
+            evidence/preview399.png
+          retention-days: 3
