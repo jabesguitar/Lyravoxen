@@ -43,10 +43,10 @@ def identify(samples,index):
         return float(scores[best]),t-best
     ranked=sorted([(match(cuts[0],b),k) for k,b in index.items()],reverse=True)
     (top,offset),k=ranked[0]
-    if len(ranked)<2 or top<.55 or top-ranked[1][0]<.22:return None
+    if len(ranked)<2 or top<.55 or top-ranked[1][0][0]<.22:return None
     rest=[match(t,index[k]) for t in cuts[1:]]
     if any(q<.55 or abs(d-offset)>1 for q,d in rest):return None
-    return dict(id=k,margin=top-ranked[1][0],minimum=min([top]+[x[0] for x in rest]),offset=offset*.04)
+    return dict(id=k,margin=top-ranked[1][0][0],minimum=min([top]+[x[0] for x in rest]),offset=offset*.04)
 def lines_for(stem):
     return [x.strip() for x in get('lyrics/'+stem+'.txt').read_text(encoding='utf-8-sig').splitlines() if ascii_text(x)]
 def catalog():

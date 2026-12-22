@@ -1,4 +1,4 @@
-name: V416 unknown recording search, held-out verification and initial multilingual alignment, score after sealing
+name: V416B unknown recording search, held-out verification and initial multilingual alignment, score after sealing
 on:
   push:
     branches: [candidate/v388-field-volume]
