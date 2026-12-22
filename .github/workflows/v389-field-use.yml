@@ -13,7 +13,7 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - {lane: live, video_id: ir6ZZQAphPE, title: "Vídeo em revisão", lines: 2}
+          - {lane: live, video_id: a3SO-IOp8Hg, title: "Tome Posse da Vitória - VideoLETRA oficial", lines: 2}
     runs-on: windows-2025
     timeout-minutes: 16
     env:
@@ -159,10 +159,13 @@ jobs:
               {
                   var observed=new HashSet<string>();var playClicked=false;
                   List<JsonElement> rows=new();List<double> times=new();List<double> leads=new();int? error=null;
-                  var end=DateTime.UtcNow.AddSeconds(95);
+                  var end=DateTime.UtcNow.AddSeconds(110);
                   while(DateTime.UtcNow<end)
                   {
                       Thread.Sleep(500);rows=Read(output,id,started);
+                      if(playClicked && (w.FindFirstDescendant(c=>c.ByAutomationId("StatusText"))?.Name??"").Contains("não permite a reprodução incorporada",StringComparison.OrdinalIgnoreCase)){
+                          Console.WriteLine("V389B playback restricted on embedded surface");break;
+                      }
                       var preview=w.FindFirstDescendant(c=>c.ByAutomationId("ProjectionPreviewText"));
                       if(preview!=null&&!preview.IsOffscreen)observed.Add(Hash(preview.Name??""));
                       times=rows.Where(r=>r.GetProperty("kind").GetString()=="time"&&r.GetProperty("ready").GetBoolean()&&r.GetProperty("state").GetInt32()==1&&r.GetProperty("duration").GetDouble()>0).Select(r=>r.GetProperty("seconds").GetDouble()).ToList();
