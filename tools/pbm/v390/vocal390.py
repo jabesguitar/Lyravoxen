@@ -30,6 +30,38 @@ def transfer(source,target):
     require(max(offsets)-min(offsets)<.12,'inconsistent offsets')
     return median(offsets),matches
 
+def consensus(groups, size):
+    """Only matches shared by every maximum-cardinality monotone chain.
+    Each group consumes at most one line. Word spans are half-open.
+    """
+    def ranks(reverse):
+        tree=[0]*(size+2)
+        scores={}
+        for row in (reversed(groups) if reverse else groups):
+            pending=[]
+            for node in row:
+                _,a,b=node
+                if reverse:a,b=size-b,size-a
+                i=a+1
+                rank=1
+                while i:
+                    rank=max(rank,tree[i]+1)
+                    i-=i&-i
+                scores[node]=rank
+                pending.append((b+1,rank))
+            for i,rank in pending:
+                while i<len(tree):
+                    tree[i]=max(tree[i],rank)
+                    i+=i&-i
+        return scores
+    forward,backward=ranks(False),ranks(True)
+    length=max(forward.values(),default=0)
+    levels=[[] for _ in range(length)]
+    for node,r in forward.items():
+        if r+backward[node]-1==length:levels[r-1].append(node)
+    return [level[0] for level in levels if len(level)==1]
+
+
 def draft(req,source,target):
     video,reference=req['video'],req['reference']
     require(all(re.fullmatch('[A-Za-z0-9_-]{11}',s) for s in (video,reference)),'id')
@@ -43,7 +75,10 @@ def draft(req,source,target):
         if k: words.append((''.join(k),a,b))
     require(6<=len(words)<=5000,'missing vocal words')
     lines=[]
+    last_card=-1
     for card in req['cards']:
+        require(card['start']>=last_card,'card order')
+        last_card=card['start']
         require(0<=card['start']<card['end']<=duration+.5,'screen interval')
         for line in card['text'].splitlines():
             key=tokens(line)
@@ -64,11 +99,18 @@ def draft(req,source,target):
         delta,hits=0,[]
     phrases=[]
     keys=[w[0] for w in words]
-    for k,line,left,right in lines:
+    starts={}
+    for i,key in enumerate(keys):starts.setdefault(key,[]).append(i)
+    groups=[]
+    count=0
+    last_unique=0
+    from collections import Counter
+    multiplicity=Counter(tuple(line[0]) for line in lines)
+    for row,(k,line,left,right) in enumerate(lines):
         if not 3<=len(k)<=35: continue
         # OCR bounds disambiguate occurrences only. Both endpoints come from ASR.
         options=[]
-        for i in range(len(keys)-len(k)+1):
+        for i in starts.get(k[0],()):
             if keys[i:i+len(k)]!=k:continue
             a,b=words[i][1],words[i+len(k)-1][2]
             if not .35<=b-a<=18 or not 0<=a+delta<b+delta<=duration:continue
@@ -76,11 +118,15 @@ def draft(req,source,target):
             if not left-6<=a+delta<=right+6:continue
             if hits and any(not any(h['referenceStart']<=t<=h['referenceEnd'] for h in hits)
                             for t in (a,b)):continue
-            options.append((a+delta,b+delta))
-        if len(options)!=1:continue
-        a,b=options[0]
-        require(not phrases or a>=phrases[-1]['end'],'order or reuse')
-        phrases.append(dict(start=a,end=b,text=line))
+            count+=1
+            require(count<=60000,'ambiguous search space')
+            options.append((row,i,i+len(k)))
+        if len(options)==1 and multiplicity[tuple(k)]==1:
+            require(options[0][1]>=last_unique,'order or reuse')
+            last_unique=options[0][2]
+        groups.append(options)
+    for row,i,j in consensus(groups,len(words)):
+        phrases.append(dict(start=words[i][1]+delta,end=words[j-1][2]+delta,text=lines[row][1]))
     require(len(phrases)>=2 and len({tuple(tokens(p['text'])) for p in phrases})>=2,'insufficient unique matches')
     return dict(video=video,reference=reference,duration=duration,revision=req['revision'],
         phrases=phrases,lines=len(lines),anchors=hits,offset=delta,kind='whisper_words_review',

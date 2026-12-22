@@ -9,9 +9,19 @@ def swap(a,b):
     global s
     if s.count(a)!=1: raise ValueError((a,s.count(a)))
     s=s.replace(a,b)
+swap('await YoutubePlayer.CoreWebView2.ExecuteScriptAsync("if(typeof player !== \'undefined\' && player && typeof player.pauseVideo === \'function\') player.pauseVideo();");','await Handoff390.PauseBridge(YoutubePlayer.CoreWebView2.ExecuteScriptAsync("if(typeof player !== \'undefined\' && player && typeof player.pauseVideo === \'function\') player.pauseVideo();"));')
+swap('var switchingSession = _playerSessionId;', '''var switchingSession = _playerSessionId;
+        var bridgeWatch392=System.Diagnostics.Stopwatch.StartNew();''')
+swap('\n        _wasAutomaticallySwitchedToOffline = true;', '''
+        AppLog.Info($"BRIDGE392 pauseMs={bridgeWatch392.ElapsedMilliseconds} position={position}");
+        _wasAutomaticallySwitchedToOffline = true;''')
+swap('var encoded = await YoutubePlayer.CoreWebView2.ExecuteScriptAsync(script);',
+     'var encoded = await YoutubePlayer.CoreWebView2.ExecuteScriptAsync(script).WaitAsync(TimeSpan.FromSeconds(1));')
+
 i=s.index('            // Some decoders')
 j=s.index('            var aligned',i)
-swap(s[i:j],'''            var measured=await Handoff390.Seek(LocalAudioPlayer,target,StillCurrent);
+swap(s[i:j],'''            var measured=await Handoff390.Seek(LocalAudioPlayer,target,StillCurrent,
+                (first,done)=>AppLog.Info($"SEEK392 firstMs={first} confirmedMs={done} observationMs={done-first}"));
             if(!StillCurrent() || !measured.HasValue)return;
             var actual=measured.Value;
 ''')
@@ -38,7 +48,7 @@ swap('for (var attempt = 0; attempt < 8; attempt++)','''var gate=new Handoff390(
         var source=_currentVideo;
         for (var attempt = 0; attempt < 8; attempt++)''')
 swap('var localSeconds = Math.Max(0, LocalAudioPlayer.Position.TotalSeconds);','if(!_isLocalAudioPlaying || !ReferenceEquals(source,_currentVideo))return false;')
-swap('JSON.stringify({state:', 'JSON.stringify({vol:player.getVolume(),muted:player.isMuted(),state:')
+swap('JSON.stringify({state:', 'JSON.stringify({vol:(typeof player!==\\"undefined\\"&&player&&player.getVolume)?player.getVolume():-1,muted:(typeof player!==\\"undefined\\"&&player&&player.isMuted)?player.isMuted():false,state:')
 i=s.index('            if (string.Equals(expectedId, reportedId')
 j=s.index('            // YouTube can acknowledge',i)
 swap(s[i:j],'''            var localSeconds=LocalAudioPlayer.Position.TotalSeconds;

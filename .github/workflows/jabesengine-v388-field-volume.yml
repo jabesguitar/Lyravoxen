@@ -1,4 +1,4 @@
-name: V391 candidate decoder progress confirmation
+name: V392 candidate acoustic alignment and bounded handoff
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -148,6 +148,7 @@ jobs:
           echo "c244caf8395a0c333bdc877e7b62ce5efea12ad8cfec0851c0fe6efb844b834e  pt/pytorch_model.bin" | sha256sum -c -
           python -m pip install -q torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -q numpy==1.26.4 transformers==4.57.6
+          python tools/pbm/v390/test_consensus.py
           python tools/pbm/v390/test_ctc.py
           python tools/pbm/v390/pt_emissions.py fixture/choir.wav pt emissions.npz
           python tools/pbm/v390/ctc390.py --score

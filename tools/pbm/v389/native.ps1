@@ -127,7 +127,20 @@ $results = foreach ($test in 'sequence','direct') {
             ready=(!$timeout -and $proc.ExitCode -eq 0 -and $lines.Result -match '(?m)^pt=[0-9]+\s*$')}
     } finally { $proc.Dispose() }
 }
+# Record only metadata for the official system runtime. No installation or DLL copying.
+$openMpPath=Join-Path ([Environment]::SystemDirectory) 'vcomp140.dll'
+$openMp=[ordered]@{system32=(Test-Path -LiteralPath $openMpPath -PathType Leaf)
+    besideNoAvx=(Test-Path -LiteralPath (Join-Path $dir 'vcomp140.dll') -PathType Leaf)
+    version=$null;sha256=$null;metadataError=$false}
+if($openMp.system32){
+    try {
+        $openMp.version=(Get-Item -LiteralPath $openMpPath).VersionInfo.FileVersion
+        $openMp.sha256=(Get-FileHash -LiteralPath $openMpPath -Algorithm SHA256).Hash
+    } catch { $openMp.metadataError=$true }
+}
 $receipt=[ordered]@{
+    openMp=$openMp
+    logicalProcessors=[Environment]::ProcessorCount
     os=[Environment]::OSVersion.Version.ToString()
     powershell=$PSVersionTable.PSVersion.ToString()
     x64=$true

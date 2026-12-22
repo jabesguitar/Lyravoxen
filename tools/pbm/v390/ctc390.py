@@ -4,7 +4,7 @@ from pathlib import Path
 import unicodedata
 import numpy as np
 
-def align(logp,blank,vocab,lines):
+def align(logp,blank,vocab,lines,*,bounded=True):
     if not 2<=len(lines)<=400 or not np.isfinite(logp).all():raise ValueError('input')
     seq=[]; offsets=[]
     for line in lines:
@@ -29,6 +29,11 @@ def align(logp,blank,vocab,lines):
     can_skip[2:]=(ids[2:]!=blank)&(ids[:-2]!=ids[2:])
     route=np.zeros((T,n),np.uint8)
     best=np.full(n,-np.inf,dtype=np.float32);best[0]=0
+    # Free leading/trailing non-lyric frames and inter-line blanks.
+    # Discourage stretching a syllable over an instrumental break.
+    penalty=np.full(n,.08 if bounded else 0,dtype=np.float32)
+    penalty[np.array(offsets)*2]=0
+    penalty[-1]=0
     for t,x in enumerate(logp):
         nxt=best.copy()
         take=best[:-1]>best[1:]
@@ -37,7 +42,11 @@ def align(logp,blank,vocab,lines):
         jump=can_skip[2:]&(best[:-2]>nxt[2:])
         nxt[2:]=np.where(jump,best[:-2],nxt[2:])
         route[t,2:][jump]=2
-        best=nxt+x[ids]
+        best=nxt+x[ids]-penalty
+        if bounded:
+            bonus=x.max()-x[blank]
+            best[0]+=bonus
+            best[-1]+=bonus
     j=n-1 if best[-1]>=best[-2] else n-2
     if not np.isfinite(best[j]):raise ValueError('unreachable')
     first=np.full(len(seq),-1);last=first.copy();peak=np.zeros(len(seq))
@@ -63,11 +72,14 @@ if __name__=='__main__':
         assert str(d['wav'])==hashlib.sha256(p.read_bytes()).hexdigest()
         lines=json.loads(Path('fixture/plain.json').read_text())
         rows=align(d['logp'],int(d['blank']),json.loads(str(d['vocab'])),lines)
-        out=dict(wav=str(d['wav']),model=str(d['model']),projection_authority=False,rows=rows)
+        baseline=align(d['logp'],int(d['blank']),json.loads(str(d['vocab'])),lines,bounded=False) if '--score' in sys.argv else []
+        out=dict(method='bounded392',wav=str(d['wav']),model=str(d['model']),projection_authority=False,rows=rows)
         Path('measured.json').write_text(json.dumps(out))
         print('CTC measured',len(rows),float(np.mean([x['support'] for x in rows])))
     if '--score' in sys.argv:
         ref=json.loads(Path(__file__).with_name('mec-reference.json').read_text())
         assert out['wav']==ref['wavSha256'] and len(rows)==len(ref['starts'])
         errors=np.abs(np.array([x['start'] for x in rows])-ref['starts'])
-        print('AURAL390',len(errors),'median',np.median(errors),'p90',np.percentile(errors,90),'max',max(errors),'within500',int(sum(errors<=.50)))
+        before=np.abs(np.array([x['start'] for x in baseline])-ref['starts'])
+        print('BASE390',sum(before<=.50),np.median(before),np.percentile(before,90),max(before))
+        print('AURAL392',len(errors),'median',np.median(errors),'p90',np.percentile(errors,90),'max',max(errors),'within500',int(sum(errors<=.50)))

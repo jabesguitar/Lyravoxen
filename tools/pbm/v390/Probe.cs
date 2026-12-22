@@ -20,7 +20,13 @@ class Probe
         p.MediaFailed+=(_,e)=>{Console.WriteLine("WPF_FAILED "+e.ErrorException);app.Shutdown();};
         p.MediaOpened+=async (_,_)=>{
             try{
-                double t=(await Handoff390.Seek(p,4,()=>true))??-1;
+                var stalled=new TaskCompletionSource<bool>();
+                var watch=System.Diagnostics.Stopwatch.StartNew();
+                try{await Handoff390.PauseBridge(stalled.Task);throw new Exception("missing timeout");}
+                catch(TimeoutException){Console.WriteLine($"BRIDGE392 stalledMs={watch.ElapsedMilliseconds}");}
+                await Handoff390.PauseBridge(Task.CompletedTask);
+                double t=(await Handoff390.Seek(p,4,()=>true,(first,done)=>
+                    Console.WriteLine($"SEEK392 firstMs={first} confirmedMs={done} observationMs={done-first}")))??-1;
                 await Task.Delay(350);
                 double end=p.Position.TotalSeconds;
                 Console.WriteLine($"WPF_POSITION target=4 measured={t} next={end} vol={p.Volume} mute={p.IsMuted}");

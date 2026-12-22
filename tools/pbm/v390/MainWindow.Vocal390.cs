@@ -12,7 +12,7 @@ public partial class MainWindow
     private sealed record Word390(double start,double end,string text);
     private sealed record Proposal390(string video,string reference,double duration,string revision,
         VisibleCard[] phrases,int lines,string kind,bool projection_authority);
-    private sealed record Receipt390(string identity,Proposal390 proposal);
+    private sealed record Receipt390(string identity,Proposal390 proposal,string? textKey=null);
     private bool _working390;
     private string _speechKey390="";
     private Word390[] _words390=Array.Empty<Word390>();
@@ -23,7 +23,7 @@ public partial class MainWindow
         Environment.SpecialFolder.LocalApplicationData),"Lyravoxen","VisualReview");
 
     private static string Reference390(string id)=>id switch {
-        "yJ_KVNusxzQ"=>"uI9k8WQ98TY", "M0phH2a8iFw"=>"VCYKcIphGb4", _=>id
+        "yJ_KVNusxzQ"=>"uI9k8WQ98TY", "M0phH2a8iFw"=>"VCYKcIphGb4", "4zIwbXuygkY"=>"safY_Kko1tY", _=>id
     };
 
     private LibraryVideo? Offline390(string id)
@@ -136,6 +136,7 @@ public partial class MainWindow
         if(cards.Length<2 && plain.Length<2)return;
         var id=v.VideoId;
         var key=Binding389(v);
+        var session=_playerSessionId;
         var revision=StructuralEditorDraftAdapter.Revision(v,_maxProjectionLines);
         var duration=_playerDurationSeconds;
         var stop=_gospelStop.Token;
@@ -143,7 +144,7 @@ public partial class MainWindow
         var candidate=Reference390(id);
         var source=Offline390(candidate);
         // An exact sung local recording may supply its own word evidence.
-        if(source==null && id!="M0phH2a8iFw")source=target;
+        if(source==null && candidate==id)source=target;
         if(target==null || source==null || !LiveAudioTranscriptionService.IsModelInstalled) {
             if(review)StatusText.Text="Verifique o modelo Whisper e as cópias locais autorizadas. Alvo "+id+" / referência "+candidate;
             return;
@@ -154,7 +155,7 @@ public partial class MainWindow
         var held=RecordingLyricsHoldStore.Shared;
         var epoch=held.ReviewEpoch(id);
         var referenceEpoch=held.ReviewEpoch(reference);
-        bool Current()=>!stop.IsCancellationRequested && SurfaceAvailable389(v) && key==Binding389(v) &&
+        bool Current()=>session==_playerSessionId && !stop.IsCancellationRequested && SurfaceAvailable389(v) && key==Binding389(v) &&
             Math.Abs(duration-_playerDurationSeconds)<.1 && held.ReviewEpoch(id)==epoch && held.ReviewEpoch(reference)==referenceEpoch &&
             ReferenceEquals(target,Offline390(id)) && ReferenceEquals(source,Offline390(reference)) &&
             source.LocalPath==sourcePath && target.LocalPath==targetPath && (id==reference||!held.IsHeld(reference));
@@ -169,15 +170,22 @@ public partial class MainWindow
             Directory.CreateDirectory(scratch);
             using var targetFile=File.OpenRead(targetPath);
             using var sourceFile=File.OpenRead(sourcePath);
-            var identity=await Task.Run(()=>Convert.ToHexString(SHA256.HashData(targetFile))+
-                Convert.ToHexString(SHA256.HashData(sourceFile)),stop);
+            var hashes=await Task.Run(()=>{
+                var targetHash=Convert.ToHexString(SHA256.HashData(targetFile));
+                var sourceHash=id==reference?targetHash:Convert.ToHexString(SHA256.HashData(sourceFile));
+                return (targetHash,sourceHash);
+            },stop);
+            var identity=hashes.targetHash+hashes.sourceHash;
+            var speechKey=reference+":"+hashes.sourceHash;
+            var textKey=Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
+                JsonSerializer.Serialize(new {plain,cards}))));
             if(!Current())return;
             var path=Path.Combine(folder,id+".vocal390.json");
-            Proposal390? Read(string file){
+            Proposal390? Read(string file,bool compareCards=true){
                 if(!File.Exists(file))return null;
                 var receipt=JsonSerializer.Deserialize<Receipt390>(File.ReadAllText(file));
                 var r=receipt?.proposal;
-                if(receipt?.identity!=identity || r==null || r.video!=id || r.reference!=reference ||
+                if(receipt?.identity!=identity || (compareCards && receipt.textKey!=textKey) || r==null || r.video!=id || r.reference!=reference ||
                     r.kind!="whisper_words_review" || r.projection_authority || r.revision!=revision ||
                     Math.Abs(duration-r.duration)>.1 || r.phrases.Length<2 || r.phrases.Length>r.lines || r.lines>400)return null;
                 double last=0;
@@ -188,26 +196,26 @@ public partial class MainWindow
                 return r;
             }
             var prior=Read(path);
-            if(!review || prior==null) {
+            if(prior==null) {
                 var result=await Task.Run(async ()=>{
                     var a=Path.Combine(scratch,"source.wav");
                     var b=id==reference?a:Path.Combine(scratch,"target.wav");
                     var targetDuration=Decode390(targetPath,b);
                     if(Math.Abs(targetDuration-duration)>=.75)throw new InvalidDataException("Duração do alvo divergente");
                     if(a!=b)Decode390(sourcePath,a);
-                    if(_speechKey390!=identity){
+                    if(_speechKey390!=speechKey){
                         _words390=await Transcribe390(a,stop);
-                        _speechKey390=identity;
+                        _speechKey390=speechKey;
                     }
                     return await Align390(new{video=id,reference,duration,targetDuration,revision,cards,plain,words=_words390},a,b,stop,AppContext.BaseDirectory);
                 },stop);
                 if(!Current())return;
-                if(prior==null || result.phrases.Length>=prior.phrases.Length){
+                if(Read(path,false) is not {} previous || result.phrases.Length>=previous.phrases.Length){
                     var tmp=Path.Combine(scratch,"proposal.json");
-                    File.WriteAllText(tmp,JsonSerializer.Serialize(new Receipt390(identity,result)));
+                    File.WriteAllText(tmp,JsonSerializer.Serialize(new Receipt390(identity,result,textKey)));
                     if(Read(tmp)==null || !Current())throw new InvalidDataException("Identidade da proposta divergente");
                     File.Move(tmp,path,true);
-                }
+                }else return;
             }
             var proposal=Read(path)??throw new InvalidDataException("Reabertura recusada");
             _fail390=0;
