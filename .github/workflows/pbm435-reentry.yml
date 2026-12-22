@@ -45,6 +45,13 @@ jobs:
           & $py -E -s -B tools/pbm/v434/evaluate.py generate --pause-review
           if($LASTEXITCODE){throw 'Recovery review'}
           $proj=(Resolve-Path tools/pbm/v390/replay.csproj).Path
+          # This focal checkout lives one directory higher than pbm-overlay in the full build.
+          $assembly=(Resolve-Path 'artifacts/candidate-assembly/Lyravoxen.dll').Path
+          $xml=[xml](Get-Content $proj -Raw)
+          $node=$xml.SelectSingleNode('//Reference[@Include="Lyravoxen"]/HintPath')
+          if(!$node){throw 'No assembly anchor'}
+          $node.InnerText=$assembly
+          $xml.Save($proj)
           Push-Location session434
           try {
               dotnet run --project $proj -c Release -- estimate.json fresh
