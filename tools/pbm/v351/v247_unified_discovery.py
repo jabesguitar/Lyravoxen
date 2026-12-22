@@ -38,7 +38,8 @@ class Cache:
         s=json.dumps(validate(a,v),ensure_ascii=True,allow_nan=False,separators=(",",":"))
         if len(s)>500000:raise ValueError("size")
         # Keep partial/failed searches short-lived, especially when API unavailable.
-        ttl=600 if a["discography_candidates"] or a["lyrics_candidates"] or a["vocal_ref_candidates"] else 120
+        usable=any(r.get("has_plain") and not r.get("instrumental") for r in a["lyrics_candidates"])
+        ttl=600 if usable and not a.get("failure_codes") else 120
         with sqlite3.connect(self.path,timeout=5) as c:
             c.execute("insert or replace into discovery_v351 values(?,?,?,?,?)",(v,mode,int(time.time()+ttl),s,hashlib.sha256(s.encode()).hexdigest()))
 def run(value,net,cache,key=None):

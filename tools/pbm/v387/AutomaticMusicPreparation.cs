@@ -34,6 +34,8 @@ internal static class AutomaticMusicPreparation
                 return true;
             }
         }
+        // Metadata confidence alone cannot supply missing words.
+        if(string.IsNullOrWhiteSpace(preview.PlainText) && preview.CueCount==0)return true;
         return !LyricsPreviewService.IsExactSavedTimelineForVideo(preview,id)&&
                !LyricsPreviewService.IsSafeAutomaticMatch(preview,id);
     }

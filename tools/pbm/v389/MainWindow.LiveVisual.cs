@@ -27,7 +27,7 @@ public partial class MainWindow
         _recover412=key; _lookup412=Environment.TickCount64+125000;
         if(RecordingLyricsHoldStore.Shared.ReplacementSearchKey(video.VideoId,video)!=null){
             _=QueueReplacementDiscovery(video.VideoId,video);
-        }else if(!CurrentRecordingLyricsHeld && Untimed390(video).Length<2 && _cues.Count==0){
+        }else if(!CurrentRecordingLyricsHeld && Untimed390(video).Length<2 && (_cues.Count==0 || _cues.Any(c=>c.NeedsReview && !c.IsManual))){
             QueueAutomaticMusic(video.VideoId,new LyricsPreview{FoundTrack=video.TrackName??"",
                 FoundArtist=video.Artist??""},_library);
         }

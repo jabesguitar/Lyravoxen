@@ -62,6 +62,46 @@ def consensus(groups, size):
     return [level[0] for level in levels if len(level)==1]
 
 
+def phonetic420(word):
+    # PT-BR conservative spelling equivalences. No edit-distance guessing.
+    s=re.sub('qu(?=[ei])','k',word)
+    s=re.sub('c(?=[ei])','s',s).replace('ch','x').replace('c','k')
+    s=re.sub('^h','',s).replace('ss','s')
+    s=re.sub('e$','i',s)
+    return re.sub('o$','u',s)
+
+def secondary420(lines,words,duration):
+    # Same local recording only. Preserve actual token endpoints and gaps.
+    # Two independent long lines with unique, ordered spans are mandatory.
+    index={}
+    for i,(word,a,b) in enumerate(words):
+        index.setdefault(word[:1],[]).append(i)
+    groups=[];budget=0
+    for row,(key,text,left,right) in enumerate(lines):
+        joined=''.join(key)
+        if not 3<=len(key)<=35 or not 12<=len(joined)<=220:continue
+        wanted=''.join(map(phonetic420,key))
+        if len(wanted)<11:continue
+        options=[]
+        for i in sorted(set(index.get(key[0][:1],[])+index.get('h',[])+index.get(wanted[:1],[]))):
+            raw=phon=''
+            a=words[i][1]
+            if not left-6<=a<=right+6:continue
+            for j in range(i,min(i+40,len(words))):
+                budget+=1
+                if budget>400000:raise ValueError('secondary budget')
+                w,t,b=words[j]
+                if b-a>18 or b>duration or (j>i and t-words[j-1][2]>2.5):break
+                raw+=w;phon+=phonetic420(w)
+                if not joined.startswith(raw) and not wanted.startswith(phon):break
+                if j-i>=2 and b-a>=.35 and (raw==joined or phon==wanted):
+                    options.append((row,i,j+1))
+        groups.append(options)
+    chain=consensus(groups,len(words))
+    phrases=[dict(text=lines[r][1],start=words[i][1],end=words[j-1][2]) for r,i,j in chain]
+    require(len({''.join(map(phonetic420,tokens(p['text']))) for p in phrases})>=2,'insufficient unique matches')
+    return phrases
+
 def draft(req,source,target):
     video,reference=req['video'],req['reference']
     require(all(re.fullmatch('[A-Za-z0-9_-]{11}',s) for s in (video,reference)),'id')
@@ -159,9 +199,13 @@ def draft(req,source,target):
         shift=offset(a,b)
         require(not phrases or phrases[-1]['end']<=a+shift,'target overlap')
         phrases.append(dict(start=a+shift,end=b+shift,text=lines[row][1]))
+    secondary=False
+    if req.get('localReview420') is True and video==reference and registered and len({tuple(tokens(p['text'])) for p in phrases})<2:
+        phrases=secondary420(lines,words,duration)
+        secondary=True
     require(len(phrases)>=2 and len({tuple(tokens(p['text'])) for p in phrases})>=2,'insufficient unique matches')
     return dict(video=video,reference=reference,duration=duration,revision=req['revision'],
-        phrases=phrases,lines=len(lines),anchors=hits,regions=regions,offset=delta,segmented=bool(regions),kind='whisper_words_review',
+        phrases=phrases,lines=len(lines),anchors=hits,regions=regions,offset=delta,segmented=bool(regions),kind='phonetic_review' if secondary else 'whisper_words_review',
         projection_authority=False)
 
 if __name__=='__main__':

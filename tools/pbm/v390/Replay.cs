@@ -15,7 +15,8 @@ class Replay
 {
     static void Check(bool ok,string label){if(!ok)throw new InvalidDataException(label);}
     [STAThread] static void Main(string[] args){
-        bool fresh=args.Length==2 && args[1]=="fresh";
+        bool realtime=args.Length==2 && args[1]=="reopen421";
+        bool fresh=realtime || args.Length==2 && args[1]=="fresh";
         bool crowd=args.Length==2 && args[1]=="crowd";
         bool extra=fresh || crowd || args.Length==2 && args[1]=="independent";
         var wav=crowd?"fixture/song396.mp3":extra?"fixture/song393.mp3":"fixture/choir.wav";
@@ -41,7 +42,7 @@ class Replay
         Check(cues.Count==(fresh?lines.Length:crowd?82:extra?42:52) && cues.Count==lines.Length,"structure");
         Directory.CreateDirectory("evidence");
         var file=crowd?"fixture/crowd396-cues.json":extra?"fixture/independent-cues.json":acoustic?"evidence/ctc-review.json":"evidence/aural-manual.json";
-        File.WriteAllText(file,JsonSerializer.Serialize(cues));
+        if(!realtime)File.WriteAllText(file,JsonSerializer.Serialize(cues));
         cues=CueTimeline.Normalize(JsonSerializer.Deserialize<List<LyricCue>>(File.ReadAllText(file)));
         Check(cues.Count==lines.Length && cues.Select((c,i)=>c.Text==lines[i] && c.Seconds==starts[i] &&
             (!acoustic || (c.NeedsReview && !c.IsManual && !CueTimeline.IsAutomaticProjectionEligible(c)))).All(x=>x),"reopen");
@@ -82,8 +83,16 @@ class Replay
         double max=0;
         var receipt=new List<object>();
         string Clean(string text)=>Regex.Replace(text,@"\s+"," ").Trim();
+        var watch=System.Diagnostics.Stopwatch.StartNew();
         while(stream.Read(buf,0,buf.Length)>0){
             double time=stream.CurrentTime.TotalSeconds;
+            if(realtime){
+                while(watch.Elapsed.TotalSeconds<time){
+                    System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(
+                        System.Windows.Threading.DispatcherPriority.Background,new Action(()=>{}));
+                    System.Threading.Thread.Sleep(2);
+                }
+            }
             if(time>=finish){
                 window.ShowLyric("");Check(display.Text.Length==0,"end");break;
             }
@@ -104,14 +113,14 @@ class Replay
             byte[] pixels=new byte[1280*720*4];
             bmp.CopyPixels(pixels,1280*4,0);
             Check(pixels.Any(x=>x>160),"empty frame");
-            var diff=Math.Abs(time+1-cues[index].Seconds);
+            var diff=Math.Abs((realtime?watch.Elapsed.TotalSeconds:time)+1-cues[index].Seconds);
             max=Math.Max(max,diff);
             receipt.Add(new{index,time,delta=diff,pixels=Convert.ToHexString(SHA256.HashData(pixels))});
             prior=index;total++;
         }
         window.Close();
-        Console.WriteLine($"REPLAY392 independent={extra} acousticReview={acoustic} count={total} output=WPF decodedClock=true maxSchedulerDelta={max} realtime=false speakers=false");
-        File.WriteAllText(crowd?"evidence/crowd396.json":extra?"evidence/independent393.json":acoustic?"evidence/replay392.json":"evidence/replay390.json",JsonSerializer.Serialize(new{sha,total,max,manual=!acoustic,projection_authority=false,receipt}));
-        Check(total==lines.Length&&max<.08,"clock");
+        Console.WriteLine($"REPLAY392 independent={extra} acousticReview={acoustic} count={total} output=WPF decodedClock=true maxSchedulerDelta={max} realtime={realtime} speakers=false");
+        File.WriteAllText(realtime?"evidence/wall421.json":crowd?"evidence/crowd396.json":extra?"evidence/independent393.json":acoustic?"evidence/replay392.json":"evidence/replay390.json",JsonSerializer.Serialize(new{sha,total,max,manual=!acoustic,projection_authority=false,receipt}));
+        Check(total==lines.Length&&max<(realtime ? .15:.08),"clock");
     }
 }

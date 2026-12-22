@@ -105,7 +105,7 @@ public partial class MainWindow
         }catch(OperationCanceledException){}
         catch(Exception ex){AppLog.Error("Falha ao retomar preparação após salvar letra.",ex);}
     }
-    private void StopGospelDiscovery(){var old=_gospelStop;_gospelStop=new();old.Cancel();old.Dispose();_automaticMusic.Clear();_automaticInputs.Clear();_replacementResults.Clear();}
+    private void StopGospelDiscovery(){var old=_gospelStop;_gospelStop=new();old.Cancel();old.Dispose();_vocalHints421.Clear();_automaticMusic.Clear();_automaticInputs.Clear();_replacementResults.Clear();}
     private Task<GospelDiscoveryProcess.Result>? QueueGospelDiscovery(string id,bool allowLocal=false)
     {
         if(_aiPreparationMode==AiPreparationMode.Offline||!GospelDiscoveryProcess.ValidId(id)||RecordingLyricsHoldStore.Shared.IsHeld(id))return null;
@@ -137,6 +137,12 @@ public partial class MainWindow
                     _automaticRunning.Remove(id);
                 }
                 var result=await GospelDiscoveryProcess.RunAsync(AppContext.BaseDirectory,dir,id,ct);
+                if(result.Ready && result.VideoId==id && !ct.IsCancellationRequested){
+                    if(_vocalHints421.Count>=24)_vocalHints421.Remove(_vocalHints421.Keys.First());
+                    _vocalHints421[id]=result.Candidates.Where(x=>x.Kind=="vocal_ref_candidates" &&
+                        GospelDiscoveryProcess.ValidId(x.ReferenceId) && x.ReferenceId!=id)
+                        .OrderBy(x=>x.Difference??int.MaxValue).Select(x=>x.ReferenceId).Distinct().Take(8).ToArray();
+                }
                 AppLog.Info("Descoberta musical "+id+": "+result.Reason+"; candidatos="+result.Candidates.Count(x=>x.Kind!="agent_coordination")+"; textos="+AutomaticMusicPreparation.TextCandidates(result).Count+"; consultas="+result.Requests+"; cache="+result.CacheHit+"; falhasOrigem="+result.Issues);
                 if(_automaticInputs.Remove(id,out var input)&&!ct.IsCancellationRequested){
                     _automaticRunning.Add(id);

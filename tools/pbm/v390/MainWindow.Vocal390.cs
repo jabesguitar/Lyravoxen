@@ -218,20 +218,73 @@ public partial class MainWindow
         return matches.Length==1?matches[0]:null;
     }
 
-    private static double Decode390(string path,string output)
+    private readonly Dictionary<string,string[]> _vocalHints421=new(StringComparer.Ordinal);
+    private string _bank421="";
+    private string? _nominee421;
+    // Only local, current, unexpired copies. Metadata ranks candidates, never verifies them.
+    private async Task<string?> Nominate421(LibraryVideo video,LibraryVideo target,string key,CancellationToken stop){
+        var id=video.VideoId;
+        var held=RecordingLyricsHoldStore.Shared;
+        var hints=_vocalHints421.GetValueOrDefault(id)??Array.Empty<string>();
+        var pool=hints.Concat(_library.SelectMany(f=>f.Videos).Where(x=>x.IsOffline)
+            .Select(x=>x.VideoId)).Where(x=>x!=id && GospelDiscoveryProcess.ValidId(x) && !held.IsHeld(x))
+            .Distinct().Take(32).Select(x=>Offline390(x)).OfType<LibraryVideo>()
+            .Where(x=>!held.IsRecordBlocked(x)).Prepend(target)
+            .Where(x=>!string.IsNullOrEmpty(x.LocalPath) && Path.IsPathFullyQualified(x.LocalPath) &&
+                !x.LocalPath.StartsWith(@"\\") && new DriveInfo(Path.GetPathRoot(x.LocalPath)!).DriveType==DriveType.Fixed)
+            .Take(5).ToArray();
+        if(pool.Length<3 || pool[0]!=target)return null;
+        var files=pool.Select(x=>x.LocalPath!).ToArray();
+        string Stamp()=>JsonSerializer.Serialize(new{key,items=pool.Select(x=>new{x.VideoId,x.LocalPath,
+            epoch=held.ReviewEpoch(x.VideoId),time=File.GetLastWriteTimeUtc(x.LocalPath!),size=new FileInfo(x.LocalPath!).Length})});
+        var stamp=Stamp();
+        if(stamp==_bank421)return _nominee421;
+        _bank421=stamp;_nominee421=null;
+        var dir=Path.Combine(AppContext.BaseDirectory,"ai","acoustic-shadow");
+        var scratch=Path.Combine(VocalFolder390(),Guid.NewGuid().ToString("N"));
+        try{
+            Directory.CreateDirectory(scratch);
+            var psi=new ProcessStartInfo(Path.Combine(dir,"runtime","python.exe")){
+                WorkingDirectory=dir,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
+            foreach(var arg in new[]{"-E","-s","-B","nominate421.py"})psi.ArgumentList.Add(arg);
+            await Task.Run(()=>{
+                foreach(var path in files){
+                    stop.ThrowIfCancellationRequested();
+                    var output=Path.Combine(scratch,Guid.NewGuid().ToString("N")+".wav");
+                    DecodePcm421(path,output,2);
+                    psi.ArgumentList.Add(output);
+                }
+            },stop);
+            using var timeout=CancellationTokenSource.CreateLinkedTokenSource(stop);
+            timeout.CancelAfter(TimeSpan.FromSeconds(65));
+            using var p=Process.Start(psi)??throw new IOException("worker421");
+            using var reg=timeout.Token.Register(()=>{try{p.Kill(true);}catch{}});
+            var outputTask=p.StandardOutput.ReadToEndAsync();
+            var err=p.StandardError.ReadToEndAsync();
+            await p.WaitForExitAsync(timeout.Token);
+            await err;
+            if(p.ExitCode!=0 || !int.TryParse(await outputTask,out int n) || n<0 || n>=pool.Length-1)return null;
+            if(stamp!=Stamp() || !SurfaceAvailable389(video) || Binding389(video)!=key ||
+                pool.Any(x=>Offline390(x.VideoId)!=x || held.IsHeld(x.VideoId)))return null;
+            AppLog.Info($"V421 referência acústica candidata; banco={pool.Length-1}; verificação de acompanhamento pendente");
+            return _nominee421=pool[n+1].VideoId;
+        }finally{try{Directory.Delete(scratch,true);}catch(IOException){}}
+    }
+    private static double Decode390(string path,string output)=>DecodePcm421(path,output,1);
+    private static double DecodePcm421(string path,string output,int channels)
     {
         using var reader=new MediaFoundationReader(path);
         if(reader.TotalTime.TotalSeconds is < 3 or > 600)throw new InvalidDataException("Duração inválida");
-        using var converter=new MediaFoundationResampler(reader,new WaveFormat(16000,16,1));
+        using var converter=new MediaFoundationResampler(reader,new WaveFormat(16000,16,channels));
         using var writer=new WaveFileWriter(output,converter.WaveFormat);
         byte[] buffer=new byte[32000];
         int total=0,n;
         while((n=converter.Read(buffer,0,buffer.Length))>0){
             total+=n;
-            if(total>600*32000)throw new InvalidDataException("PCM longo");
+            if(total>600*32000*channels)throw new InvalidDataException("PCM longo");
             writer.Write(buffer,0,n);
         }
-        return total/32000d;
+        return total/(32000d*channels);
     }
 
     private static async Task<Word390[]> Transcribe390(string path,CancellationToken stop)
@@ -654,12 +707,22 @@ public partial class MainWindow
         var stop=_gospelStop.Token;
         var target=Offline390(id);
         var candidate=Reference390(id);
+        if(target!=null && candidate==id && !CurrentRecordingLyricsHeld && LiveAudioTranscriptionService.IsModelInstalled &&
+            duration>=60 && duration<=480 && plain.Length>=2){
+            _working390=true;
+            try{candidate=await Nominate421(v,target,key,stop)??id;}
+            catch(OperationCanceledException){return;}
+            catch(Exception ex){AppLog.Info("V421 sem indicação local: "+ex.GetType().Name);}
+            finally{_working390=false;}
+            if(stop.IsCancellationRequested || !SurfaceAvailable389(v) || Binding389(v)!=key ||
+               CurrentRecordingLyricsHeld || target!=Offline390(id) || !Untimed390(v).SequenceEqual(plain))return;
+        }
         var source=Offline390(candidate);
         // An exact sung local recording may supply its own word evidence.
         // If only the target exists, recognize its own words. Backing voices
         // are evidence for review only and never establish a lead vocal.
         if(source==null)source=target;
-        var backingOnly=candidate!=id && ReferenceEquals(source,target);
+        var backingOnly=candidate!=Reference390(id) || (candidate!=id && ReferenceEquals(source,target));
         if(target==null || source==null || !LiveAudioTranscriptionService.IsModelInstalled) {
             var linked=await TryLink393(v,plain,key,session,duration,revision,review,stop);
             if(!linked && cards.Length>=2 && SurfaceAvailable389(v) && Binding389(v)==key && !CurrentRecordingLyricsHeld){
@@ -685,7 +748,7 @@ public partial class MainWindow
         if(_attemptKey390!=localKey396){_attemptKey390=localKey396;_count390=0;_fail390=0;}
         if(!review && (_fail390>=3 || (_count390!=0 && cards.Length<_count390+4)))return;
         var prep411=Stopwatch.StartNew();
-        if(plain.Length>=2 && !CurrentRecordingLyricsHeld && (id==reference || source!=target) &&
+        if(candidate==Reference390(id) && plain.Length>=2 && !CurrentRecordingLyricsHeld && (id==reference || source!=target) &&
             (id!=reference || !string.IsNullOrWhiteSpace(v.AudioContentHash))){
             if(await TryLink393(v,plain,key,session,duration,revision,review,stop,true)){
                 _count390=Math.Max(1,cards.Length);
@@ -718,7 +781,7 @@ public partial class MainWindow
                 var receipt=JsonSerializer.Deserialize<Receipt390>(File.ReadAllText(file));
                 var r=receipt?.proposal;
                 if(receipt?.identity!=identity || (compareCards && receipt.textKey!=textKey) || r==null || r.video!=id || r.reference!=reference ||
-                    r.kind!="whisper_words_review" || r.projection_authority || r.revision!=revision ||
+                    (r.kind!="whisper_words_review" && r.kind!="phonetic_review") || r.projection_authority || r.revision!=revision ||
                     Math.Abs(duration-r.duration)>.1 || r.phrases.Length<2 || r.phrases.Length>r.lines || r.lines>400)return null;
                 double last=0;
                 foreach(var p in r.phrases){
@@ -741,7 +804,7 @@ public partial class MainWindow
                     stop.ThrowIfCancellationRequested();
                     if(cached==null)_cache411.Put(speechKey,speech);
                     AppLog.Info($"PREP411 cache={cached!=null} inferenceMs={timer.ElapsedMilliseconds}");
-                    return await Align390(new{video=id,reference,duration,targetDuration,revision,cards,plain,words=speech,allowSegments=true},a,b,stop,AppContext.BaseDirectory);
+                    return await Align390(new{video=id,reference,duration,targetDuration,revision,cards,plain,words=speech,allowSegments=true,localReview420=true},a,b,stop,AppContext.BaseDirectory);
                 },stop);
                 if(!Current())return;
                 var previous=Read(path,false);
@@ -755,7 +818,7 @@ public partial class MainWindow
             AppLog.Info($"PREP411 route=local reopened={prior!=null} totalMs={prep411.ElapsedMilliseconds} workingSet={Environment.WorkingSet}");
             var proposal=Read(path)??throw new InvalidDataException("Reabertura recusada");
             _fail390=0;
-            var summary=(proposal.segmented?"Cortes detectados, somente consulta. ":"")+(backingOnly?"Possível voz de apoio, somente consulta. ":"")+$"V390 {id} referência {reference} — {proposal.phrases.Length}/{proposal.lines} frases em revisão";
+            var summary=(proposal.kind=="phonetic_review"?"Fonética aproximada, somente consulta. ":"")+(proposal.segmented?"Cortes detectados, somente consulta. ":"")+(backingOnly?"Possível voz de apoio, somente consulta. ":"")+$"V390 {id} referência {reference} — {proposal.phrases.Length}/{proposal.lines} frases em revisão";
             AppLog.Info(summary);
             if(!review){LinkLyricsStatusText.Text=summary;return;}
             var preview=string.Join("\n",proposal.phrases.Take(10).Select(p=>$"{p.start:F2}–{p.end:F2}  {p.text}"));
@@ -764,7 +827,7 @@ public partial class MainWindow
             var repair=FillVocalGaps(saved,proposal.phrases)??RepairDrift415(saved,proposal.phrases);
             var canonical=Untimed390(v);
             bool ExactText()=>canonical.SequenceEqual(proposal.phrases.Select(p=>p.text),StringComparer.Ordinal);
-            bool Eligible()=>Current() && !proposal.segmented && !backingOnly && !CurrentRecordingLyricsHeld &&
+            bool Eligible()=>Current() && proposal.kind=="whisper_words_review" && !proposal.segmented && !backingOnly && !CurrentRecordingLyricsHeld &&
                 !_automaticLyricsActive && !_manualProjectionMode && proposal.phrases.Length==proposal.lines &&
                 original==JsonSerializer.Serialize(_cues.ToArray()) &&
                 (saved.Length==0 ? v.Cues.Count==0 && (string.IsNullOrWhiteSpace(v.FullLyrics)||ExactText()) :

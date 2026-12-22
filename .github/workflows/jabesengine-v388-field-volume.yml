@@ -1,4 +1,4 @@
-name: V415 independent OCR recovery and verified recording credit lookup, selective timing repair
+name: V421 local acoustic nomination, discovery recovery and review-only phonetics
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -2120,7 +2120,7 @@ jobs:
           Copy-Item pbm-overlay/tools/pbm/v346/GospelDiscoveryProcess.cs "$src/Services/" -Force
           Copy-Item "$visual/VisualSupervisorProcess.cs" "$src/Services/" -Force
           Copy-Item "$visual/MainWindow.VisualSupervisor.cs" "$src/" -Force
-          Copy-Item "$base/DiscoveredTextReview.cs" "$src/Services/" -Force
+          Copy-Item pbm-overlay/tools/pbm/v419/DiscoveredTextReview.cs "$src/Services/" -Force
           Copy-Item pbm-overlay/tools/pbm/v387/AutomaticMusicPreparation.cs "$src/Services/" -Force
           Copy-Item pbm-overlay/tools/pbm/v387/MainWindow.GospelDiscovery.cs "$src/" -Force
           $gp="$src/MainWindow.AiPreparationIntegration.cs"
@@ -2419,6 +2419,11 @@ jobs:
           Copy-Item pbm-overlay/tools/pbm/v390/segments392.py "$sv/"
           Copy-Item pbm-overlay/tools/pbm/v393/test_link393.py "$sv/"
           Copy-Item pbm-overlay/tools/pbm/v390/vocal390.py "$sv/"
+          Copy-Item pbm-overlay/tools/pbm/v390/nominate421.py "$sv/"
+          Copy-Item pbm-overlay/tools/pbm/v390/test421.py "$sv/"
+          & "$sv/runtime/python.exe" -E -s -B "$sv/test421.py"
+          if($LASTEXITCODE -ne 0){throw 'V421 retrieval tests'}
+          Remove-Item "$sv/test421.py"
           Copy-Item pbm-overlay/tools/pbm/v390/test_vocal.py "$sv/"
           & "$sv/runtime/python.exe" -E -s -B "$sv/test_vocal.py"
           if($LASTEXITCODE -ne 0){throw 'Vocal equivalence tests'}
@@ -2961,6 +2966,10 @@ jobs:
                           var fake260=System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(new{id=42,trackName="Original Lab",artistName="Fixture",instrumental=false,plainLyrics="Uma frase original para o teste\nOutra frase criada no laboratorio\nTerceira frase da nossa prova\nQuarta frase para finalizar",syncedLyrics="[00:01.00] Fake"}))!;
                           object? Parse260()=>FieldCall(text260,"Parse",fake260.ToJsonString(),42,"Original Lab","Fixture");
                           var v260=Parse260();
+                          fake260["id"]=6822066821L;
+                          Check("v421_long_catalogue",FieldCall(text260,"Parse",fake260.ToJsonString(),6822066821L,"Original Lab","Fixture")!=null);
+                          Check("v421_no_truncation",Parse260()==null);
+                          fake260["id"]=42;
                           Check("v260_text_only_no_cues",v260!=null&&(int)FieldProp(v260,"CueCount")==0&&(string)FieldProp(v260,"SourceVideoId")==""&&!(bool)FieldProp(v260,"ArtistMatches"));
                           fake260["artistName"]="Other";
                           Check("v260_wrong_artist_rejected",Parse260()==null);
@@ -3438,7 +3447,7 @@ jobs:
                       File.WriteAllText("evidence/v180.json",JsonSerializer.Serialize(r));
                       Console.WriteLine("V180_RESULT "+JsonSerializer.Serialize(r));
                   }
-                  return error==null&&checks.Count>=294&&checks.Values.All(x=>x)?0:1;
+                  return error==null&&checks.Count>=357&&checks.Values.All(x=>x)?0:1;
               }
           }
           '@ | Set-Content "$test/T1Proof.cs" -Encoding utf8
@@ -3449,6 +3458,10 @@ jobs:
           if($baseline411.Count -ne 347){throw 'Incomplete V403 baseline'}
           foreach($key411 in $baseline411){if($checks411[$key411] -ne $true){throw "Missing V403 check $key411"}}
           Write-Host "V411 baseline 347 preserved by name"
+          $required421=Get-Content pbm-overlay/tools/pbm/v419/controls415.txt
+          if($required421.Count -ne 355){throw 'Incomplete V415 baseline'}
+          foreach($key421 in $required421){if($checks411[$key421] -ne $true){throw "Missing V415 check $key421"}}
+          Write-Host "V421 baseline 355 preserved by name"
       - name: Validate partial evidence against compiled application DLL
         shell: pwsh
         run: |
@@ -3469,6 +3482,8 @@ jobs:
           dotnet run --project pbm-overlay/tools/pbm/v390/replay.csproj -c Release -- fixture/review.json fresh
           if($LASTEXITCODE -ne 0){throw 'V415 review'}
           Move-Item evidence/independent393.json evidence/replay415.json
+          dotnet run --no-build --project pbm-overlay/tools/pbm/v390/replay.csproj -c Release -- fixture/review.json reopen421
+          if($LASTEXITCODE -ne 0){throw 'V421 WPF clock after process restart'}
           Move-Item evidence/old393.json evidence/independent393.json
       - name: Record clean diagnostic package identity and field safety instructions
         shell: pwsh
@@ -3483,7 +3498,7 @@ jobs:
           $h=(Get-FileHash artifacts/field-distribution/Lyravoxen.dll).Hash
           if($h -ne (Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash){throw 'Distribution DLL mismatch'}
           @'
-          V415 - DIAGNOSTICO, NAO PARA PRODUCAO
+          V421 - DIAGNOSTICO, NAO PARA PRODUCAO
           Usar somente em VM Windows isolada ou conta Windows de teste separada.
           Nao substituir a instalacao atual nem usar perfil/cadastro de producao.
           Nao conectar o site real de Pedidos. Usar apenas fila local de teste.
@@ -3505,7 +3520,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V415-SUPERVISAO-E-RESULTADOS
+          name: V421-SUPERVISAO-E-RESULTADOS
           path: |
             evidence/replay390.json
             evidence/replay392.json
@@ -3527,7 +3542,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V415-DIAGNOSTICO-NAO-PRODUCAO
+          name: V421-DIAGNOSTICO-NAO-PRODUCAO
           path: artifacts/field-distribution/
           retention-days: 3
           if-no-files-found: error
