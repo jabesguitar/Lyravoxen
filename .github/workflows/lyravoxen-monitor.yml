@@ -1,4 +1,4 @@
-name: Astra III streaming PCM cold start and handoff
+name: V398 compare bridge and file preparation at PCM monitor, score recovery
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -6,6 +6,20 @@ on:
 permissions:
   contents: read
 jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: python tools/pbm/v394/gate398.py predict
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: recovery398
+          path: '*.results'
+          retention-days: 3
+      - run: python tools/pbm/v394/gate398.py score
   monitor:
     runs-on: ubuntu-latest
     timeout-minutes: 7
@@ -28,4 +42,4 @@ jobs:
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=lyra393 format=s16le rate=48000 channels=1
           trap 'pulseaudio --kill || true' EXIT
-          python tools/pbm/v393/cold393.py
+          python tools/pbm/v393/compare398.py
