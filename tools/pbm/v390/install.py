@@ -68,3 +68,18 @@ swap('private void OfflinePlaybackToggle_Click(object sender, RoutedEventArgs e)
             YoutubePlayer.Visibility=Visibility.Collapsed;
         }''')
 path.write_text(s,encoding='utf8')
+shutil.copy(here/'MainWindow.Vocal390.cs',root)
+def edit(file,needle,value):
+    global s
+    p=root/file
+    s=p.read_text(encoding='utf-8-sig')
+    swap(needle,value)
+    p.write_text(s,encoding='utf-8')
+edit('Services/LiveAudioTranscriptionService.cs','private static IReadOnlyList<WordCue> BuildWordCues','internal static IReadOnlyList<WordCue> BuildWordCues')
+edit('MainWindow.LiveVisual.cs','// A suspended association','_ = PrepareVocal390(v,cards,false);\n            // A suspended association')
+menu='AutomationProperties.AutomationId="VisualSupervisorReview"/>'
+edit('MainWindow.xaml',menu,menu+'<MenuItem Header="Revisar proposta vocal da gravação" Click="ReviewVocal390" AutomationProperties.AutomationId="Vocal390"/>')
+edit('Services/WhisperDiagnostics.cs','throw new InvalidOperationException(Explain(), ex);','''var missingOpenMp=!File.Exists(Path.Combine(Environment.SystemDirectory,"vcomp140.dll")) &&
+                !File.Exists(Path.Combine(AppContext.BaseDirectory,"runtimes","noavx","win-x64","vcomp140.dll"));
+            throw new InvalidOperationException(Explain()+(missingOpenMp?
+                " VCOMP140.dll ausente nos diretórios de carga. Verifique o Microsoft Visual C++ v14 x64 em https://aka.ms/vc14/vc_redist.x64.exe e execute o diagnóstico após o reparo.":""), ex);''')

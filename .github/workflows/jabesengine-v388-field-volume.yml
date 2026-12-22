@@ -62,7 +62,21 @@ jobs:
         with:
           node-version: 22
       - run: node tools/pbm/v388/test-volume.cjs tools/pbm/v388/YouTubePlayerPage.cs
+      - name: Generate synthetic PT speech and video without audio output dependency
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng ffmpeg
+          mkdir fixture
+          espeak-ng -v pt-br -s 135 -w pt.wav "Bom dia meus amigos. Hoje começa a viagem. Outra estrada nos espera. Vamos abrir a janela da casa e olhar a cidade."
+          ffmpeg -loglevel error -i pt.wav -ar 16000 -ac 1 fixture/pt.wav
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=160x120:rate=25 -t 10 -an -c:v libx264 -g 10 fixture/clock.mp4
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: media390
+          path: fixture/
+          retention-days: 1
   decoder:
+    needs: volume-matrix
     runs-on: windows-2025
     timeout-minutes: 5
     steps:
@@ -72,7 +86,21 @@ jobs:
       - uses: actions/setup-dotnet@v6.1.0
         with:
           dotnet-version: 8.0.x
-      - run: dotnet run --project tools/pbm/v390/probe.csproj -c Release
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: media390
+          path: fixture
+      - run: dotnet run --project tools/pbm/v390/probe.csproj -c Release -- fixture/clock.mp4
+      - name: Verify actual PT inference forced NoAVX
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $omp=Join-Path ([Environment]::SystemDirectory) 'vcomp140.dll'
+          Write-Host 'VCOMP390' (Get-AuthenticodeSignature $omp).Status (Get-FileHash $omp).Hash
+          Invoke-WebRequest 'https://huggingface.co/sandrohanea/whisper.net/resolve/v4/classic/ggml-base.bin' -OutFile model.bin
+          if((Get-FileHash model.bin).Hash -ne '60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe'){throw 'Model hash'}
+          dotnet run --project tools/pbm/v390/speech.csproj -c Release -- fixture/pt.wav model.bin
   build:
     needs: [continuity, preflight, volume-matrix]
     name: full-app (${{ matrix.os }})
@@ -2279,6 +2307,12 @@ jobs:
           if($LASTEXITCODE -ne 0){throw 'fixture dependency'}
           $field='artifacts/field-distribution'
           $sv="$field/ai/acoustic-shadow"
+          Copy-Item pbm-overlay/tools/pbm/v390/redist.ps1 "$field/"
+          Copy-Item pbm-overlay/tools/pbm/v390/vocal390.py "$sv/"
+          Copy-Item pbm-overlay/tools/pbm/v390/test_vocal.py "$sv/"
+          & "$sv/runtime/python.exe" -E -s -B "$sv/test_vocal.py"
+          if($LASTEXITCODE -ne 0){throw 'Vocal equivalence tests'}
+          Remove-Item "$sv/test_vocal.py"
           Copy-Item pbm-overlay/tools/pbm/v389/native.ps1 "$field/"
           New-Item -ItemType Directory -Force evidence | Out-Null
           & "./$field/native.ps1" -Report evidence/native.json
@@ -3168,20 +3202,22 @@ jobs:
           $h=(Get-FileHash artifacts/field-distribution/Lyravoxen.dll).Hash
           if($h -ne (Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash){throw 'Distribution DLL mismatch'}
           @'
-          V389B - DIAGNOSTICO, NAO PARA PRODUCAO
+          V390 - DIAGNOSTICO, NAO PARA PRODUCAO
           Usar somente em VM Windows isolada ou conta Windows de teste separada.
           Nao substituir a instalacao atual nem usar perfil/cadastro de producao.
           Nao conectar o site real de Pedidos. Usar apenas fila local de teste.
           O OCR da superficie usa Tesseract por incluso. FFmpeg e ffprobe continuam externos para arquivos locais.
           Revise os cartoes em %LOCALAPPDATA%\Lyravoxen\VisualReview. Sao tempos de tela, sem prova vocal.
           O iniciador gera native.json para diagnostico de carregamento das DLLs NoAVX.
+          Se VCOMP140 estiver ausente, redist.ps1 oferece reparo interativo oficial Microsoft x64.
+          Propostas *.vocal390.json usam palavras do Whisper e exigem revisao no menu do motor.
           O pacote nao autoriza projeção de tempos candidatos nao verificados.
           '@ | Set-Content artifacts/field-distribution/LEIA-ANTES-DE-TESTAR.txt -Encoding utf8
           Write-Host ("V324_CLEAN_DLL "+$h)
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V389B-SUPERVISAO-E-RESULTADOS
+          name: V390-SUPERVISAO-E-RESULTADOS
           path: |
             evidence/native.json
             evidence/V180-panel.png
@@ -3195,7 +3231,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V389B-DIAGNOSTICO-NAO-PRODUCAO
+          name: V390-DIAGNOSTICO-NAO-PRODUCAO
           path: artifacts/field-distribution/
           retention-days: 3
           if-no-files-found: error

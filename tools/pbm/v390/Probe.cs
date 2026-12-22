@@ -9,18 +9,12 @@ using Lyravoxen;
 class Probe
 {
     static void Check(bool ok,string label){if(!ok)throw new Exception(label);}
-    [STAThread] static int Main(){
+    [STAThread] static int Main(string[] args){
         int result=1;
         var app=new Application();
         var p=new MediaElement{LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Manual,Volume=.37,IsMuted=true};
         var window=new Window{Content=p,Width=80,Height=80};
-        var path=Path.GetTempFileName()+".wav";
-        using(var w=new BinaryWriter(File.Create(path))){
-            w.Write("RIFF".ToCharArray());w.Write(320036);w.Write("WAVEfmt ".ToCharArray());w.Write(16);
-            w.Write((short)1);w.Write((short)1);w.Write(16000);w.Write(32000);w.Write((short)2);w.Write((short)16);
-            w.Write("data".ToCharArray());w.Write(320000);
-            for(int i=0;i<160000;i++)w.Write((short)(1800*Math.Sin(i*.1)));
-        }
+        var path=Path.GetFullPath(args[0]);
         var timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(15)};
         timer.Tick+=(_,_)=>{Console.WriteLine("WPF_TIMEOUT");app.Shutdown();};
         p.MediaFailed+=(_,e)=>{Console.WriteLine("WPF_FAILED "+e.ErrorException);app.Shutdown();};
