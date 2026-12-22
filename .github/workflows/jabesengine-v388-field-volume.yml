@@ -1,4 +1,4 @@
-name: V412B metadata-bound field text recovery, screen drafts, NoAVX proof and compact controls
+name: V415 independent OCR recovery and verified recording credit lookup, selective timing repair
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -3052,7 +3052,7 @@ jobs:
 
                           Check("v346_selective_worker_packaged",File.Exists(Path.Combine(fieldApp,"ai","acoustic-shadow","v346_selective_text.py")));
                           Console.WriteLine("V346_VARIANTS "+JsonSerializer.Serialize(new{duplicates=Groups346(TextSet346(6)),conflict=Groups346(TextSet346(8,true)),projectionAuthority=false,synthetic=true}));
-                          foreach(var case346 in new[]{(Id:"M0phH2a8iFw",Name:"Chuva de Verão"),(Id:"4zIwbXuygkY",Name:"Face a Face"),(Id:"yJ_KVNusxzQ",Name:"Guarda o Que Tens"),(Id:"PtJRxq4-0o0",Name:"Faraó ou Deus"),(Id:"q7aXxZZ-jQQ",Name:"Deixa"),(Id:"b2J_R3rIarY",Name:"Mar Bravio"),(Id:"NSeFBGOv_X8",Name:"Plena Paz"),(Id:"awD0R5YION8",Name:"Campeões da Luz"),(Id:"nSy4aH6PPG8",Name:"A Face Adorada de Jesus")}){
+                          foreach(var case346 in new[]{(Id:"M0phH2a8iFw",Name:"Chuva de Verão"),(Id:"4zIwbXuygkY",Name:"Face a Face"),(Id:"yJ_KVNusxzQ",Name:"Guarda o Que Tens"),(Id:"PtJRxq4-0o0",Name:"Faraó ou Deus"),(Id:"q7aXxZZ-jQQ",Name:"Deixa"),(Id:"b2J_R3rIarY",Name:"Mar Bravio"),(Id:"NSeFBGOv_X8",Name:"Plena Paz"),(Id:"awD0R5YION8",Name:"Campeões da Luz"),(Id:"nSy4aH6PPG8",Name:"A Face Adorada de Jesus"),(Id:"VtyFk53KwKU",Name:"Não Me Deixe Esquecer"),(Id:"Ef401t63KpU",Name:"Autor da Vida"),(Id:"9v38mP5qBoQ",Name:"Fidelidade")}){
                               var discovery346=Run240(case346.Id);
                               var work346=(Task)FieldCall(auto265,"RunAsync",fieldApp,db240,case346.Id,discovery346,null,1,true,CancellationToken.None)!;
                               work346.GetAwaiter().GetResult();
@@ -3139,6 +3139,12 @@ jobs:
                           worker389.GetAwaiter().GetResult();
                           var cards389=(Array)worker389.GetType().GetProperty("Result")!.GetValue(worker389)!;
                           Check("v389_compiled_surface_worker",cards389.Length==2);
+                          var direct415=(Task)FieldCall(window235,"Direct415",batch389,batch389.GetProperty("binding"),
+                              CancellationToken.None,Path.GetFullPath("artifacts/field-distribution"))!;
+                          direct415.GetAwaiter().GetResult();
+                          var directCards415=(Array)direct415.GetType().GetProperty("Result")!.GetValue(direct415)!;
+                          Check("v415_ocr_without_python",directCards415.Length==2 &&
+                              JsonSerializer.Serialize(directCards415)==JsonSerializer.Serialize(cards389));
                           Console.WriteLine("V389 COMPILED fixture only: 4x3 policy + isolated PT OCR + official description gates; no operator video or vocal proof");
                           var page388=assembly.GetType("Lyravoxen.YouTubePlayerPage",true)!;
                           string Html388(double v,bool muted,bool auto)=>(string)FieldCall(page388,"Build","ABCDEFGHIJK","v388-test",0d,auto,v,muted)!;
@@ -3207,6 +3213,19 @@ jobs:
                           Check("v392_anchors_unchanged",ReferenceEquals(sequence390.GetValue(0),fill392!.GetValue(0)) &&
                               ReferenceEquals(sequence390.GetValue(1),fill392.GetValue(2)) && sequence390.Length==2);
                           Check("v392_insert_review_only",!(bool)FieldCall(clock342,"IsAutomaticProjectionEligible",fill392.GetValue(1))!);
+                          var mid415=fill392.GetValue(1)!;
+                          cueType.GetProperty("Seconds")!.SetValue(mid415,4.1d);
+                          var adjusted415=(Array?)FieldCall(window235,"RepairDrift415",fill392,plan392);
+                          Check("v415_drift_review",adjusted415?.Length==3 &&
+                              (double)FieldProp(adjusted415.GetValue(1)!,"Seconds")==3.7 &&
+                              (double)FieldProp(mid415,"Seconds")==4.1 &&
+                              ReferenceEquals(adjusted415.GetValue(0),fill392.GetValue(0)) &&
+                              ReferenceEquals(adjusted415.GetValue(2),fill392.GetValue(2)));
+                          cueType.GetProperty("IsManual")!.SetValue(mid415,true);
+                          Check("v415_manual_untouched",FieldCall(window235,"RepairDrift415",fill392,plan392)==null);
+                          var full415=new[]{"Uma nova mensagem","Uma frase perdida","Outra palavra cantada"};
+                          Check("v415_screen_draft",((Array)FieldCall(window235,"ScreenDraft412",full415,plan392,9d)!).Length==3);
+                          Check("v415_screen_text_mismatch",((Array)FieldCall(window235,"ScreenDraft412",full415.Reverse().ToArray(),plan392,9d)!).Length==0);
                           plan392.SetValue(Card392(3.7,"Uma nova mensagem"),1);
                           Check("v392_no_ambiguous_repair",Fill392()==null);
                           plan392.SetValue(Card392(3.7,"Uma frase perdida"),1);
@@ -3441,6 +3460,16 @@ jobs:
         run: |
           Get-Content candidate-identity.json -Raw
           Get-Content evidence/v288-partial.json -Raw
+      - name: Validate blind estimates on new compiled projection window
+        shell: pwsh
+        run: |
+          Move-Item evidence/independent393.json evidence/old393.json
+          python pbm-overlay/tools/pbm/v412/reopen.py pbm-overlay/tools/pbm/v412/1468287.json
+          if($LASTEXITCODE -ne 0){throw 'V415 identity'}
+          dotnet run --project pbm-overlay/tools/pbm/v390/replay.csproj -c Release -- fixture/review.json fresh
+          if($LASTEXITCODE -ne 0){throw 'V415 review'}
+          Move-Item evidence/independent393.json evidence/replay415.json
+          Move-Item evidence/old393.json evidence/independent393.json
       - name: Record clean diagnostic package identity and field safety instructions
         shell: pwsh
         run: |
@@ -3454,7 +3483,7 @@ jobs:
           $h=(Get-FileHash artifacts/field-distribution/Lyravoxen.dll).Hash
           if($h -ne (Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash){throw 'Distribution DLL mismatch'}
           @'
-          V412 - DIAGNOSTICO, NAO PARA PRODUCAO
+          V415 - DIAGNOSTICO, NAO PARA PRODUCAO
           Usar somente em VM Windows isolada ou conta Windows de teste separada.
           Nao substituir a instalacao atual nem usar perfil/cadastro de producao.
           Nao conectar o site real de Pedidos. Usar apenas fila local de teste.
@@ -3476,10 +3505,11 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V412-SUPERVISAO-E-RESULTADOS
+          name: V415-SUPERVISAO-E-RESULTADOS
           path: |
             evidence/replay390.json
             evidence/replay392.json
+            evidence/replay415.json
             evidence/independent393.json
             evidence/crowd396.json
             evidence/ctc-preview.png
@@ -3497,7 +3527,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V412-DIAGNOSTICO-NAO-PRODUCAO
+          name: V415-DIAGNOSTICO-NAO-PRODUCAO
           path: artifacts/field-distribution/
           retention-days: 3
           if-no-files-found: error
