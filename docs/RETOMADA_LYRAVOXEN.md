@@ -1,5 +1,14 @@
 # LYRAVOXEN — ponto único de retomada auditada (PRA-L)
 
+## V411 • 22/12/2026 • Windows diagnóstico • 5/9
+
+Branch candidate/v388-field-volume. [Build Windows](https://github.com/jabesguitar/Lyravoxen/actions/runs/51104087463) 55967e6be308686de4c82e5773cad9b0b8f121ed 7/7. DLL 84041414024A186C8259CE565EA0716DD30CB3598CC1C5748381E1ADD7AD242E. Artefato 17567392127 até 25/12 13h12 Fortaleza. 348/348 com as 347 verificações anteriores por nome e suíte parcial 27/27. Compilar pelo workflow V388 com overlays. Perfil completo antes do reconhecimento local em casos elegíveis, cache limitado de palavras por fonte, reparo de lacuna por link em revisão e nova tentativa de reserva. Sem publicação ou instalação.
+
+- [CPU](https://github.com/jabesguitar/Lyravoxen/actions/runs/51104863260) 3c97f31f8bf99554d999119590bbaf0c5521bcf1 janelas CTC por conteúdo e contexto, INT8 em avaliação fora da DLL. Não reutilizar memória de pico cumulativa como consumo isolado.
+- [Medidor](https://github.com/jabesguitar/Lyravoxen/actions/runs/51105402766) 2a058e18331465390b91de8ddf7f023764ea955a opcional. WASAPI local, sem gravação de áudio, não identifica fonte.
+- [Três abas](https://github.com/jabesguitar/Lyravoxen/actions/runs/51106378351) 7b9593edca580f0975bcd5b455a613d89c8691d7 5/6. Pedidos e Próxima 4/4 até fila. Falha da observação de Face a Face fora da lista IsYouTubeLabVideo. Standby na DLL 236 ms para confirmar posição, mídia sem áudio.
+- [Reteste de interface](https://github.com/jabesguitar/Lyravoxen/actions/runs/51107669084) 3e8ac3fd8b3e1e371e8b66507a0841e9d35c0960 3/3 URLs com player pronto. Após Play as VMs pediram login. Nenhum relógio em reprodução validado. Não repetir essa sondagem sem nova condição. Conferir JABESMEMORY, native.json e reprodução física em Windows 10 AVX sem AVX2/FMA antes de promover. Sem gabarito independente novo ou prova física.
+
 ## V400 • 22/12/2026 • ASTRA IV • 5/9
 
 Branch candidate/v388-field-volume. Início ba59adb1e75cff43cf922c368d05eb231762d094. Aplicativo montado pelos overlays da V388. Base 339/339 preservada como referência. Não usar checkout Desktop isolado. Nada foi entregue à produção.
