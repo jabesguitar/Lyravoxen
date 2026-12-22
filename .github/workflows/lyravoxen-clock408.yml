@@ -1,4 +1,4 @@
-name: V408 local tonal clock on edited real instrumental with negative control
+name: V409 unique chain of local tonal clock on edited real instrumental with negative control
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -37,10 +37,10 @@ jobs:
         run: python historical-input/tools/jabesengine/candidates/v278_fetch.py mec
       - run: |
           export PYTHONPATH="$PWD/candidate-tooling/tools/jabesengine/candidates"
-          python tools/pbm/v394/local408.py
+          python tools/pbm/v394/chain409.py
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: local408
+          name: chain409
           path: local.json
           retention-days: 3
