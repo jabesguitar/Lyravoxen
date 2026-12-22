@@ -201,8 +201,16 @@ def draft(req,source,target):
         phrases.append(dict(start=a+shift,end=b+shift,text=lines[row][1]))
     secondary=False
     if req.get('localReview420') is True and video==reference and registered and len({tuple(tokens(p['text'])) for p in phrases})<2:
-        phrases=secondary420(lines,words,duration)
-        secondary=True
+        try:
+            phrases=secondary420(lines,words,duration)
+            secondary=True
+        except ValueError as exc:
+            if str(exc)!='insufficient unique matches' or not isinstance(source,Path) or not source.is_file():raise
+            from ctc424 import local
+            rows=local(source,[line[1] for line in lines],duration)
+            if not rows:raise
+            return dict(video=video,reference=reference,duration=duration,revision=req['revision'],
+                phrases=rows,lines=len(lines),kind='ctc_review',segmented=False,projection_authority=False)
     require(len(phrases)>=2 and len({tuple(tokens(p['text'])) for p in phrases})>=2,'insufficient unique matches')
     return dict(video=video,reference=reference,duration=duration,revision=req['revision'],
         phrases=phrases,lines=len(lines),anchors=hits,regions=regions,offset=delta,segmented=bool(regions),kind='phonetic_review' if secondary else 'whisper_words_review',

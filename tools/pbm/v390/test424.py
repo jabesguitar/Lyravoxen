@@ -1,0 +1,36 @@
+from pathlib import Path
+from vocal390 import draft
+import hashlib,json,os,wave,shutil
+from ctc424 import evidence
+wav=Path('fixture/choir.wav')
+plain=json.loads(Path('fixture/plain.json').read_bytes())
+cache=Path('blind/emissions.npz')
+with wave.open(str(wav)) as f:duration=f.getnframes()/16000
+root=Path('sandbox').resolve()
+os.environ['LOCALAPPDATA']=str(root)
+dest=root/'Lyravoxen'/'Models'/'CTC-PT'
+dest.mkdir(parents=True,exist_ok=True)
+name=hashlib.sha256(wav.read_bytes()).hexdigest()
+shutil.copyfile(cache,dest/(name+'.npz'))
+# Force the insufficiency branch without manufacturing any vocal match.
+req=dict(video='MECchoir001',reference='MECchoir001',duration=duration,targetDuration=duration,
+    cards=[],plain=plain,localReview420=True,revision='test',
+    words=[dict(start=i,end=i+.1,text='zzzzz') for i in range(6)])
+r=draft(req,wav,wav)
+assert r['kind']=='ctc_review' and not r['projection_authority']
+path=root/'sealed.json'
+path.write_text(json.dumps(r,allow_nan=False))
+sealed=json.loads(path.read_bytes())
+assert sealed==r
+try:evidence(wav,cache,plain[::-1],duration)
+except ValueError as e:assert str(e)=='weak identity contrast'
+else:raise AssertionError('reversed')
+altered=root/'changed.wav'
+b=bytearray(wav.read_bytes());b[-10]^=1;altered.write_bytes(b)
+try:evidence(altered,cache,plain,duration)
+except ValueError as e:assert str(e)=='wrong signal'
+else:raise AssertionError('wrong recording')
+ref=json.loads(Path(__file__).with_name('mec-reference.json').read_bytes())
+assert ref['wavSha256']==name
+errors=[abs(x['start']-ref['starts'][x['index']]) for x in sealed['phrases']]
+print('SELECT424',len(errors),'within500',sum(e<=.5 for e in errors),'max',max(errors),'reversed=false altered=false forcedAsrMiss=true')
