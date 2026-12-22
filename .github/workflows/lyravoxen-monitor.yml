@@ -1,0 +1,31 @@
+name: Astra III isolated PCM handoff measurement
+on:
+  push:
+    branches: [candidate/v388-field-volume]
+    paths: ['.github/workflows/lyravoxen-monitor.yml']
+permissions:
+  contents: read
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    env:
+      PYTHONPATH: tools/pbm/v348:tools/pbm/v390
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Monitor only an ephemeral null sink with CC BY source Cortez 1481500
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends pulseaudio pulseaudio-utils ffmpeg
+          python -m pip install -q numpy==2.3.5 scipy==1.17.0
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=lyra393 format=s16le rate=48000 channels=1
+          trap 'pulseaudio --kill || true' EXIT
+          python tools/pbm/v393/monitor393.py
