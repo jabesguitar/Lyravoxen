@@ -160,6 +160,10 @@ internal static class GospelDiscoveryProcess
             Directory.CreateDirectory(root);
             var start=new ProcessStartInfo(python){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,WorkingDirectory=worker};
             foreach(var arg in new[]{"-E","-s","-B",script,"--video",id,"--db",Path.Combine(root,"discovery.sqlite"),"--budget","8"})start.ArgumentList.Add(arg);
+            if(LyricsPreviewService.DiscoveryMetadata432(id) is {} meta){
+                start.ArgumentList.Add("--metadata");
+                start.ArgumentList.Add(JsonSerializer.Serialize(new{video=id,title=meta.Title,author_name=meta.Channel}));
+            }
             using var p=new Process{StartInfo=start};using var limit=CancellationTokenSource.CreateLinkedTokenSource(ct);
             limit.CancelAfter(TimeSpan.FromSeconds(80));ct.ThrowIfCancellationRequested();
             if(!p.Start())return Fail(id,"start");

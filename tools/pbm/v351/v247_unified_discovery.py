@@ -3,7 +3,7 @@ Discovery only; V242/V243 acoustic observations must be qualified separately.
 No media extraction, lyrics payload, automatic plan or projection authority.
 """
 import argparse,json,sqlite3,hashlib,time,os
-from v238_gospel_discovery import Network,video_id
+from v238_gospel_discovery import Network,video_id,query
 from source_guided_text import discover
 from v248_visual_supervisor import coordinate,Binding
 SCHEMA="lyravoxen-discovery-v247"
@@ -45,6 +45,8 @@ class Cache:
 def run(value,net,cache,key=None):
     v=video_id(value);mode="api" if key else "public"
     mode+=":412"
+    if getattr(net,"metadata_id",None)==v:
+        mode+=":432:"+hashlib.sha256(json.dumps(net.metadata,sort_keys=True).encode()).hexdigest()
     a=cache.get(v,mode)
     if a is not None:
         a["cache_hit"]=True;a["requests"]=0;a["text_requests"]=0
@@ -65,9 +67,21 @@ def run(value,net,cache,key=None):
     validate(a,v);cache.put(v,mode,a)
     return a
 class FieldNetwork(Network):
+    def bind(self,v,raw):
+        if not raw:return
+        data=json.loads(raw)
+        if not isinstance(data,dict) or data.get("video")!=v or video_id(v)!=v:raise ValueError("metadata binding")
+        meta={k:data.get(k) for k in ("title","author_name")}
+        if not all(isinstance(s,str) and len(s)<=512 for s in meta.values()) or not meta["title"].strip():raise ValueError("metadata")
+        self.metadata_id=v
+        self.metadata=meta
+
     # Keep the same atomic daily charge and circuit breaker across restarts.
     def get(self,provider,url):
         try:
+            v=getattr(self,"metadata_id",None)
+            if v and provider=="youtube_oembed" and url==query("https://www.youtube.com/oembed",url="https://www.youtube.com/watch?v="+v,format="json"):
+                return self.metadata.copy()
             return super().get(provider,url)
         except Exception as e:
             reason=str(e) if str(e) in ("local_daily_budget","budget_or_circuit") else type(e).__name__
@@ -76,7 +90,8 @@ class FieldNetwork(Network):
             raise
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--video",required=True);p.add_argument("--db",required=True);p.add_argument("--budget",type=int,default=8);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--video",required=True);p.add_argument("--db",required=True);p.add_argument("--budget",type=int,default=8);p.add_argument("--metadata");a=p.parse_args()
+    net=FieldNetwork(a.db,a.budget);net.bind(video_id(a.video),a.metadata)
     key=os.environ.get("LYRAVOXEN_YOUTUBE_API_KEY") or os.environ.get("YOUTUBE_API_KEY")
-    print(json.dumps(run(a.video,FieldNetwork(a.db,a.budget),Cache(a.db),key),ensure_ascii=True,allow_nan=False))
+    print(json.dumps(run(a.video,net,Cache(a.db),key),ensure_ascii=True,allow_nan=False))
 if __name__=="__main__":main()

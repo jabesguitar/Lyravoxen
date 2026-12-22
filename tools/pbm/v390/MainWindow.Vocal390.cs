@@ -818,11 +818,24 @@ public partial class MainWindow
                     if(a!=b)Decode390(sourcePath,a);
                     var cached=_cache411.Read(speechKey);
                     var timer=Stopwatch.StartNew();
-                    var speech=cached??await Transcribe390(a,stop);
+                    Word390[] speech;
+                    bool nativeFailed=false;
+                    try { speech=cached??await Transcribe390(a,stop); }
+                    catch(InvalidOperationException ex) when(a==b && id==reference && ex.InnerException!=null &&
+                        WhisperDiagnostics.IsNativeLoadFailure(ex.InnerException)){
+                        stop.ThrowIfCancellationRequested();
+                        AppLog.Error("V432 Whisper nativo indisponível. Verificando CTC local da própria gravação.",ex);
+                        nativeFailed=true;
+                        speech=Array.Empty<Word390>();
+                    }
                     stop.ThrowIfCancellationRequested();
-                    if(cached==null)_cache411.Put(speechKey,speech);
+                    if(cached==null && !nativeFailed && speech.Length>0)_cache411.Put(speechKey,speech);
                     AppLog.Info($"PREP411 cache={cached!=null} inferenceMs={timer.ElapsedMilliseconds}");
-                    return await AlignWithResidual429(new{video=id,reference,duration,targetDuration,revision,cards,plain,words=speech,allowSegments=true,localReview420=true},a,b,sourcePath,stop,AppContext.BaseDirectory);
+                    try{
+                        return await AlignWithResidual429(new{video=id,reference,duration,targetDuration,revision,cards,plain,words=speech,allowSegments=true,localReview420=true},a,b,sourcePath,stop,AppContext.BaseDirectory);
+                    }catch(InvalidDataException ex) when(nativeFailed && ex.Message.Contains("missing vocal words",StringComparison.Ordinal)){
+                        throw new InvalidDataException("Whisper nativo indisponível e CTC local sem evidência suficiente para esta gravação.",ex);
+                    }
                 },stop);
                 if(!Current())return;
                 var previous=Read(path,false);

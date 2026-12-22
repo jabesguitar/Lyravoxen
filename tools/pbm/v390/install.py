@@ -150,3 +150,18 @@ for name,kind in [('MediaFailed','ExceptionRoutedEventArgs'),('MediaEnded','Rout
             return;
         }''')
 path.write_text(s,encoding='utf8')
+
+# Share only the actual oEmbed response, never a library title or operator label.
+edit('Services/LyricsPreviewService.cs','    public static async Task<LyricsVideoMetadata?> ResolveVideoMetadataAsync(','''    internal static (string Title,string Channel)? DiscoveryMetadata432(string id)
+    {
+        lock(VideoMetadataCache)
+            if(VideoMetadataCache.TryGetValue(id,out var entry) &&
+               !string.IsNullOrWhiteSpace(entry.Title) && entry.Title.Length<=512 && entry.AuthorName.Length<=512)
+                return (entry.Title,entry.AuthorName);
+        return null;
+    }
+
+    public static async Task<LyricsVideoMetadata?> ResolveVideoMetadataAsync(''')
+edit('Services/LyricsPreviewService.cs','            author = json.RootElement.TryGetProperty("author_name", out var a) ? a.GetString() ?? "" : "";','''            author = json.RootElement.TryGetProperty("author_name", out var a) ? a.GetString() ?? "" : "";
+            if(!string.IsNullOrWhiteSpace(title)) lock(VideoMetadataCache) VideoMetadataCache[videoId]=(title,author);''')
+edit('Services/WhisperDiagnostics.cs','private static bool IsNativeLoadFailure(', 'internal static bool IsNativeLoadFailure(')
