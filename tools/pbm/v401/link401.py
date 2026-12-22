@@ -12,17 +12,15 @@ def fetch(url,p):
     subprocess.run(['curl','-fsSL','--proto','=https','--max-time','45','--retry','1','--max-filesize','6000000','-A','LyraVoxenReview/1.0 (https://github.com/jabesguitar/Lyravoxen)',url,'-o',p],check=True)
 def lines_from(s):
     # Extract only text from numbered captions. Boundaries never reach acoustic scoring.
-    s=html.unescape(re.sub('<[^>]*>','',s)).replace('\r','')
+    body=html.unescape(re.sub('<[^>]*>','',s)).replace('\r','').splitlines()
     lines=[]
-    for i,t in enumerate(s.splitlines()):
+    for i,t in enumerate(body):
         if re.match(r'\s*\d+:\d\d:\d\d[,.]\d+\s*-->',t):
-            body=[]
-            for v in s.splitlines()[i+1:]:
-                v=v.strip()
-                if not v or v.isdecimal() or '-->' in v:break
-                body.append(v)
-            text=' '.join(body).strip()
-            if text and len(text)<=220 and any(c.isalpha() for c in text):lines.append(text)
+            if body[i-1].strip()!=str(len(lines)+1):raise ValueError('caption sequence')
+            lines.append(body[i+1].strip())
+    # Restrict to the checked one-line text structure and exact lyrics revision.
+    if hashlib.sha256(json.dumps(lines).encode()).hexdigest()!='2b290562063251f06c9ebcd31836d3db8b0f72d909747e322847b6aba0df14b3':
+        raise ValueError('unknown text revision')
     return lines
 def acquire(url):
     if url not in (SOURCE,'https://www.youtube.com/watch?v=EM_uuPvWSQU'):raise ValueError('no authorized mapping')
@@ -35,7 +33,7 @@ def acquire(url):
     if len(lines)!=36:raise ValueError('text structure changed')
     Path('plain.json').write_text(json.dumps(lines))
     fetch(AUDIO,'source.ogg')
-    assert Path('source.ogg').read_bytes()[:4]==b'OggS'
+    assert sha('source.ogg')=='505df9660c145abd8b412e77e3818ab19f0b5ead3eba45374f681f8da7507037'
     subprocess.run(['ffmpeg','-v','error','-i','source.ogg','-t','330','-ar','16000','-ac','1','-c:a','pcm_s16le','source.wav'],check=True)
     assert 321<len(Path('source.wav').read_bytes())/32000<325
     print('ACQUIRED401',sha('source.ogg'),sha('source.wav'),sha('plain.json'),flush=True)
