@@ -1,0 +1,57 @@
+name: V389 NoAVX dependency differential
+on:
+  push:
+    branches: [candidate/v388-field-volume]
+    paths: ['.github/workflows/v389-noavx.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  differential:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/pbm/v389
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50952497158
+          artifact-ids: 17502787309
+          path: diag
+      - name: Same four DLLs in isolated child loaders with and without OpenMP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if((Get-FileHash diag/Lyravoxen.dll).Hash -ne 'E8619EAB2F2419DA60C9B1A008588FA67F4FCD94CD02431CF3C0F7F499F760EE'){throw 'identity'}
+          $rel='runtimes/noavx/win-x64'
+          $d=New-Item -Type Directory -Path "probe/$rel" -Force
+          foreach($file in @('ggml-base-whisper.dll','ggml-cpu-whisper.dll','ggml-whisper.dll','whisper.dll')){
+            Copy-Item "diag/$rel/$file" $d
+          }
+          foreach($file in @('MSVCP140.dll','VCRUNTIME140.dll','VCRUNTIME140_1.dll')){
+            Copy-Item "$env:SystemRoot/System32/$file" $d
+          }
+          $source=Get-Content tools/pbm/v389/native.ps1 -Raw
+          if(!$source.Contains('siblingSearch ? 0x900u : 0x800u')){throw 'missing flags'}
+          # Restrict dependency resolution to the test directory, not System32.
+          $source.Replace('siblingSearch ? 0x900u : 0x800u','0x100u') | Set-Content probe/native.ps1
+          & ./probe/native.ps1 -Report without.json
+          $vcomp="$env:SystemRoot/System32/VCOMP140.DLL"
+          Write-Host "OpenMP $((Get-FileHash $vcomp).Hash)"
+          Copy-Item $vcomp $d
+          & ./probe/native.ps1 -Report with.json
+          $a=(Get-Content without.json -Raw|ConvertFrom-Json).probes[0]
+          $b=(Get-Content with.json -Raw|ConvertFrom-Json).probes[0]
+          if($a.trace -notmatch 'ggml-base-whisper.dll Win32=0' -or $a.trace -notmatch 'ggml-cpu-whisper.dll Win32=126' -or !$b.ready){throw 'Differential inconclusive; inspect traces'}
+          Write-Host 'V389 isolated base OK, CPU missing dependency 126, restored OpenMP pt OK. Not operator proof.'
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: V389-native-differential
+          path: |
+            without.json
+            with.json
+          retention-days: 5
