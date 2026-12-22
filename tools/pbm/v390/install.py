@@ -1,0 +1,70 @@
+from pathlib import Path
+import sys,shutil
+root=Path(sys.argv[1])
+here=Path(__file__).parent
+shutil.copy(here/'Handoff.cs',root)
+path=root/'MainWindow.MediaFailover.cs'
+s=path.read_text(encoding='utf-8-sig')
+def swap(a,b):
+    global s
+    if s.count(a)!=1: raise ValueError((a,s.count(a)))
+    s=s.replace(a,b)
+i=s.index('            // Some decoders')
+j=s.index('            var aligned',i)
+swap(s[i:j],'''            var measured=await Handoff390.Seek(LocalAudioPlayer,target,StillCurrent);
+            if(!StillCurrent() || !measured.HasValue)return;
+            var actual=measured.Value;
+''')
+swap('var requested = _pendingLocalPlaybackStartSeconds;', '''var requested = _pendingLocalPlaybackStartSeconds;
+        var openingToken=_linkCheckToken;''')
+swap('bool StillCurrent() => _pendingLocalSeek', 'bool StillCurrent() => openingToken==_linkCheckToken && _pendingLocalSeek')
+swap('_lastKnownPlaybackSeconds = actual;', '''if(!aligned) {
+                LocalAudioPlayer.Pause();
+                AppLog.Info($"Seek recusado requested={requested} target={target} actual={actual}");
+                throw new InvalidOperationException("Decodificador fora do ponto. Posição anterior preservada.");
+            }
+            _lastKnownPlaybackSeconds = actual;''')
+swap('var checkReturn = _wasAutomaticallySwitchedToOffline && _isLocalAudioPlaying;', 'var checkReturn = _wasAutomaticallySwitchedToOffline && _isLocalAudioPlaying && !_pendingOnlineResume && !_pendingLocalSeek;')
+swap('if (_consecutiveNetworkFailures >= 2)','if (_consecutiveNetworkFailures >= 2 || _youtubePlaybackHealth.IsStalled(DateTime.UtcNow))')
+swap('YoutubePlayer.CoreWebView2.Navigate("https://lyravoxen.local/index.html");','''YoutubePlayer.CoreWebView2.IsMuted=true;
+            YoutubePlayer.CoreWebView2.Navigate("https://lyravoxen.local/index.html?resume="+resumeSession);''')
+swap('private void CancelPendingOnlineResume()\n    {','''private void CancelPendingOnlineResume()
+    {
+        if(_pendingOnlineResume) StopYoutubeBridgeForLocalPlayback();''')
+swap('        LocalAudioPlayer.Pause();\n        _isLocalAudioPlaying = false;', '''        YoutubePlayer.CoreWebView2.IsMuted=false;
+        LocalAudioPlayer.Pause();
+        _isLocalAudioPlaying = false;''')
+swap('for (var attempt = 0; attempt < 8; attempt++)','''var gate=new Handoff390();
+        var source=_currentVideo;
+        for (var attempt = 0; attempt < 8; attempt++)''')
+swap('var localSeconds = Math.Max(0, LocalAudioPlayer.Position.TotalSeconds);','if(!_isLocalAudioPlaying || !ReferenceEquals(source,_currentVideo))return false;')
+swap('JSON.stringify({state:', 'JSON.stringify({vol:player.getVolume(),muted:player.isMuted(),state:')
+i=s.index('            if (string.Equals(expectedId, reportedId')
+j=s.index('            // YouTube can acknowledge',i)
+swap(s[i:j],'''            var localSeconds=LocalAudioPlayer.Position.TotalSeconds;
+            var vol=root.GetProperty("vol").GetDouble();
+            var muted=root.GetProperty("muted").GetBoolean();
+            if(gate.Accept(_isLocalAudioPlaying && ReferenceEquals(source,_currentVideo),expectedId,reportedId,state,
+                localSeconds,remoteSeconds,LocalAudioPlayer.Volume,LocalAudioPlayer.IsMuted,vol,muted)) {
+                AppLog.Info($"Retorno confirmado local={localSeconds} remoto={remoteSeconds} volume={vol} mudo={muted} frases={_cues.Count}");
+                return true;
+            }
+''')
+swap('"player.setVolume(" + volumePercent + ");player.seekTo(" + latest', '''"player.setVolume(" + ((int)Math.Round(LocalAudioPlayer.Volume*100)) + ");" +
+                    (LocalAudioPlayer.IsMuted?"player.mute();":"player.unMute();")+"player.seekTo(" + latest''')
+swap('if (_lastAutomaticCue >= 0) PublishCueBlock(_lastAutomaticCue);','''if (!_manualProjectionMode && !_manualDraftProjectionActive && !_automaticLyricsActive && !CurrentRecordingLyricsHeld) {
+            if (_lastAutomaticCue >= 0) PublishCueBlock(_lastAutomaticCue);
+            else PublishProjectionOnly("");
+        }''')
+path.write_text(s,encoding='utf8')
+path=root/'MainWindow.xaml.cs'
+s=path.read_text(encoding='utf-8-sig')
+swap('var html = YouTubePlayerPage.Build(videoId, loadingPlayerSession,','''YoutubePlayer.CoreWebView2.IsMuted=false;
+            var html = YouTubePlayerPage.Build(videoId, loadingPlayerSession,''')
+swap('private void OfflinePlaybackToggle_Click(object sender, RoutedEventArgs e)\n    {','''private void OfflinePlaybackToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if(_pendingOnlineResume) {
+            CancelPendingOnlineResume();
+            YoutubePlayer.Visibility=Visibility.Collapsed;
+        }''')
+path.write_text(s,encoding='utf8')

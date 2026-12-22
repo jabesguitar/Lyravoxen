@@ -1,4 +1,4 @@
-name: V389B official clip recovery - visual preparation and phrase clock
+name: V390 decoder clock and vocal evidence
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -62,6 +62,17 @@ jobs:
         with:
           node-version: 22
       - run: node tools/pbm/v388/test-volume.cjs tools/pbm/v388/YouTubePlayerPage.cs
+  decoder:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet run --project tools/pbm/v390/probe.csproj -c Release
   build:
     needs: [continuity, preflight, volume-matrix]
     name: full-app (${{ matrix.os }})
@@ -2071,6 +2082,8 @@ jobs:
           }
           python pbm-overlay/tools/pbm/v389/recover_failover.py "$src"
           if($LASTEXITCODE -ne 0){throw "Decoder seek recovery integration failed"}
+          python pbm-overlay/tools/pbm/v390/install.py "$src"
+          if($LASTEXITCODE -ne 0){throw 'V390 failed'}
           # The generated C# must compile; do not mistake a Python patch success for product validation.
           if(-not (Select-String -Path "$src/MainWindow.MediaFailover.cs" -Pattern "Failover decoder seek:" -Quiet)){throw "Decoder seek receipt missing"}
           python pbm-overlay/tools/pbm/v389/youtube389.py "$src" --test
