@@ -1,0 +1,45 @@
+name: Astra III independent line generation
+on:
+  push:
+    branches: [candidate/v388-field-volume]
+    paths: ['.github/workflows/lyravoxen-independent.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      PYTHONPATH: tools/pbm/v348:tools/pbm/v390
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check frozen algorithms before any access to music
+        run: |
+          cd tools/pbm/v390
+          sha256sum -c <<'EOF'
+          37639d7732fb26d9df2140b53eb6cc8421a1ebb2f7f97c007797112506732e2b  ctc390.py
+          4f9fbffa107c4b3f831d6217490c73cafadb2ef38fd328a93c221b2ca5df25f8  repeat392.py
+          233b0ab80b072100895b853a8324ea204ba2e2edba28be0aa028bbc4669e0fbf  segments392.py
+          EOF
+      - name: Independent English front end and blind generation
+        run: |
+          python -m pip install -q numpy==2.3.5 scipy==1.17.0 soundfile==0.13.1
+          python -m pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python tools/pbm/v393/independent.py predict
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: blind-lines
+          path: |
+            results/
+            hidden/
+          retention-days: 3
+          if-no-files-found: warn
+      - name: Fetch human reference after sealing results
+        run: python tools/pbm/v393/independent.py score
