@@ -1,0 +1,27 @@
+{
+  "module": "JABESENGINE Web API Lab",
+  "schema": 1,
+  "enabled_by_default": false,
+  "automatic_network": false,
+  "automatic_install": false,
+  "music_projection_authority": false,
+  "scope": "Owned or explicitly authorized APIs only",
+  "primary": {
+    "name": "reverse-api-engineer",
+    "repository": "https://github.com/kalil0321/reverse-api-engineer",
+    "revision": "2fdabfae9fa7bd3ac85d8f502f8a91ac22ffc639",
+    "version": "0.19.0",
+    "license": "MIT",
+    "python": ">=3.11",
+    "role": "Optional browser capture and typed API client generation",
+    "install": "optional-requirements.txt",
+    "execution_verified": false,
+    "upstream_code_pinned": true
+  },
+  "alternatives": [
+    {"name": "Playwright", "repository": "https://github.com/microsoft/playwright", "license": "Apache-2.0", "role": "Isolated browser capture, API tests and HAR replay", "priority": "first for capture"},
+    {"name": "mitmproxy2swagger", "repository": "https://github.com/alufers/mitmproxy2swagger", "license": "MIT", "role": "HAR to OpenAPI draft without an LLM", "priority": "first for contract reconstruction with rich captures"},
+    {"name": "OpenAPI Generator", "repository": "https://github.com/OpenAPITools/openapi-generator", "license": "Apache-2.0", "role": "Generate SDKs from a reviewed OpenAPI specification", "priority": "first for code generation from a known contract"},
+    {"name": "mitmproxy", "repository": "https://github.com/mitmproxy/mitmproxy", "license": "MIT", "role": "Complex diagnostic in an explicitly approved test environment", "priority": "only when necessary"}
+  ]
+}

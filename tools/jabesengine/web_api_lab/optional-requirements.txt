@@ -1,0 +1,3 @@
+# Explicit opt-in only; not part of desktop or musical runtime dependencies.
+# Re-audit the pinned revision, lockfile and dependencies before installing.
+reverse-api-engineer @ git+https://github.com/kalil0321/reverse-api-engineer.git@2fdabfae9fa7bd3ac85d8f502f8a91ac22ffc639

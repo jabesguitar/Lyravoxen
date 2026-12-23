@@ -78,9 +78,13 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--project",type=Path)
     parser.add_argument("--local-webui-port",type=int)
+    parser.add_argument("--web-api",action="store_true",help="Include passive, optional Web API lab inventory")
     opts=parser.parse_args()
     result=inventory(opts.project)
     if opts.local_webui_port is not None:
         result["webui"]=webui_models(opts.local_webui_port)
+    if opts.web_api:
+        from web_api_lab import passive_status
+        result["webApi"] = passive_status()
     print(json.dumps(result))
 
