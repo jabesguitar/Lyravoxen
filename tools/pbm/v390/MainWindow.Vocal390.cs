@@ -214,7 +214,12 @@ public partial class MainWindow
     private static string CtcStamp437(string directory){
         if(!Directory.Exists(directory))return "absent";
         try{
-            return string.Join("|",Directory.GetLastWriteTimeUtc(directory).Ticks,
+            // Ignore transient inference directories: our own temporary work must
+            // never reset the three-attempt budget. Only bounded, real cache files count.
+            var files=Directory.EnumerateFiles(directory,"*.npz",SearchOption.TopDirectoryOnly).Take(13).ToArray();
+            var cache=files.Length>12?"inventory_limit":string.Join(";",files.OrderBy(x=>x,StringComparer.Ordinal)
+                .Select(x=>Path.GetFileName(x)+":"+FileStamp437(x)));
+            return string.Join("|",cache,
                 FileStamp437(Path.Combine(directory,"pytorch_model.bin")),
                 FileStamp437(Path.Combine(directory,"config.json")),
                 FileStamp437(Path.Combine(directory,"vocab.json")),
@@ -244,11 +249,20 @@ public partial class MainWindow
             var model=Path.Combine(dir,"pytorch_model.bin");
             File.WriteAllText(model,"model");
             var provisioned=CtcStamp437(dir);
+            var temporary=Path.Combine(dir,"inference-temp");
+            Directory.CreateDirectory(temporary);
+            File.WriteAllText(Path.Combine(temporary,"new.npz"),"not a persistent cache");
+            var during=CtcStamp437(dir);
+            Directory.Delete(temporary,true);
+            var after=CtcStamp437(dir);
             var before=FileStamp437(model);
             File.AppendAllText(model,"changed");
+            var changed=CtcStamp437(dir);
+            File.WriteAllText(Path.Combine(dir,"persistent.npz"),"cache");
             return absent!=empty && empty!=provisioned &&
-                before!=FileStamp437(model) && provisioned!=CtcStamp437(dir) &&
-                CtcStamp437(dir)==CtcStamp437(dir);
+                during==provisioned && after==provisioned &&
+                before!=FileStamp437(model) && provisioned!=changed &&
+                changed!=CtcStamp437(dir) && CtcStamp437(dir)==CtcStamp437(dir);
         }finally{if(Directory.Exists(dir))Directory.Delete(dir,true);}
     }
 
