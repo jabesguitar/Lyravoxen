@@ -201,6 +201,56 @@ public partial class MainWindow
     }
     private string _attemptKey390="";
     private int _count390, _fail390;
+    private long _retryVocal437;
+    // Metadata only; no audio is read and no cache is accepted as evidence here.
+    // A new model, runtime or local copy makes a failed attempt eligible again.
+    private static string FileStamp437(string path){
+        try{
+            var f=new FileInfo(path);
+            return f.Exists?f.Length+":"+f.LastWriteTimeUtc.Ticks:"missing";
+        }catch(IOException){return "io";}
+        catch(UnauthorizedAccessException){return "access";}
+    }
+    private static string CtcStamp437(string directory){
+        if(!Directory.Exists(directory))return "absent";
+        try{
+            return string.Join("|",Directory.GetLastWriteTimeUtc(directory).Ticks,
+                FileStamp437(Path.Combine(directory,"pytorch_model.bin")),
+                FileStamp437(Path.Combine(directory,"config.json")),
+                FileStamp437(Path.Combine(directory,"vocab.json")),
+                FileStamp437(Path.Combine(directory,"enabled434")),
+                FileStamp437(Path.Combine(directory,"runtime434","Scripts","python.exe")));
+        }catch(IOException){return "io";}
+        catch(UnauthorizedAccessException){return "access";}
+    }
+    private static bool RetryVocal437(bool review,int failures,int previous,int cards,long now,long retryAt) =>
+        review || (failures<3 && (failures>0?now>=retryAt:previous==0 || cards>=previous+4));
+    private static bool RetryTest437(){
+        return RetryVocal437(false,0,0,0,0,0) &&
+            !RetryVocal437(false,0,1,0,100,0) &&
+            RetryVocal437(false,0,1,5,100,0) &&
+            !RetryVocal437(false,1,1,0,14999,15000) &&
+            RetryVocal437(false,1,1,0,15000,15000) &&
+            RetryVocal437(false,2,1,0,45000,45000) &&
+            !RetryVocal437(false,3,1,100,99999,0) &&
+            RetryVocal437(true,3,1,0,0,99999);
+    }
+    private static bool StampTest437(){
+        var dir=Path.Combine(Path.GetTempPath(),"lyravoxen-stamp-"+Guid.NewGuid().ToString("N"));
+        try{
+            var absent=CtcStamp437(dir);
+            Directory.CreateDirectory(dir);
+            var empty=CtcStamp437(dir);
+            var model=Path.Combine(dir,"pytorch_model.bin");
+            File.WriteAllText(model,"model");
+            var provisioned=CtcStamp437(dir);
+            var before=FileStamp437(model);
+            File.AppendAllText(model,"changed");
+            return absent!=empty && empty!=provisioned &&
+                before!=FileStamp437(model) && provisioned!=CtcStamp437(dir) &&
+                CtcStamp437(dir)==CtcStamp437(dir);
+        }finally{if(Directory.Exists(dir))Directory.Delete(dir,true);}
+    }
 
     private static string VocalFolder390()=>Path.Combine(Environment.GetFolderPath(
         Environment.SpecialFolder.LocalApplicationData),"Lyravoxen","VisualReview");
@@ -860,9 +910,11 @@ public partial class MainWindow
             ReferenceEquals(target,Offline390(id)) && ReferenceEquals(source,Offline390(reference)) &&
             source.LocalPath==sourcePath && target.LocalPath==targetPath && (id==reference||!held.IsHeld(reference));
         if(!Current())return;
-        var localKey396=JsonSerializer.Serialize(new{session,key,plain,revision,reference,sourcePath,targetPath,epoch,referenceEpoch,whisper,ctcPossible});
-        if(_attemptKey390!=localKey396){_attemptKey390=localKey396;_count390=0;_fail390=0;}
-        if(!review && (_fail390>=3 || (_count390!=0 && cards.Length<_count390+4)))return;
+        var localKey396=JsonSerializer.Serialize(new{session,key,plain,revision,reference,sourcePath,targetPath,epoch,referenceEpoch,whisper,ctcPossible,
+            sourceStamp=FileStamp437(sourcePath),targetStamp=FileStamp437(targetPath),
+            ctcStamp=ctcPossible?CtcStamp437(ctcDir):""});
+        if(_attemptKey390!=localKey396){_attemptKey390=localKey396;_count390=0;_fail390=0;_retryVocal437=0;}
+        if(!RetryVocal437(review,_fail390,_count390,cards.Length,Environment.TickCount64,_retryVocal437))return;
         var prep411=Stopwatch.StartNew();
         if(candidate==Reference390(id) && plain.Length>=2 && !CurrentRecordingLyricsHeld && (id==reference || source!=target) &&
             (id!=reference || !string.IsNullOrWhiteSpace(v.AudioContentHash))){
@@ -950,7 +1002,7 @@ public partial class MainWindow
             }
             AppLog.Info($"PREP411 route=local reopened={prior!=null} totalMs={prep411.ElapsedMilliseconds} workingSet={Environment.WorkingSet}");
             var proposal=Read(path)??throw new InvalidDataException("Reabertura recusada");
-            _fail390=0;
+            _fail390=0;_retryVocal437=0;
             var summary=(proposal.kind=="residual_review"?"Acompanhamento residual, somente consulta. ":"")+(proposal.kind=="ctc_review"?"CTC parcial, somente consulta. ":"")+(proposal.kind=="phonetic_review"?"Fonética aproximada, somente consulta. ":"")+(proposal.segmented?"Cortes detectados, somente consulta. ":"")+(backingOnly?"Possível voz de apoio, somente consulta. ":"")+$"V390 {id} referência {reference} — {proposal.phrases.Length}/{proposal.lines} frases em revisão";
             AppLog.Info(summary);
             if(!review){LinkLyricsStatusText.Text=summary;return;}
@@ -985,6 +1037,7 @@ public partial class MainWindow
         }catch(OperationCanceledException){}
         catch(Exception ex){
             _fail390++;
+            _retryVocal437=Environment.TickCount64+15000L*Math.Min(3,_fail390);
             AppLog.Error("V390 proposta vocal sem promoção",ex);
             if(Current()){
                 if(review)StatusText.Text="V390 "+ex.Message;

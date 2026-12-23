@@ -1,4 +1,4 @@
-name: V434 late text validation, optional local CTC and independent WPF evaluation
+name: V437 bounded recovery on changed evidence and request hover
 on:
   push:
     branches: [candidate/v388-field-volume]
@@ -3345,6 +3345,8 @@ jobs:
                               return task.GetType().GetProperty("Result")!.GetValue(task);
                           }
                           Check("v411_cache_identity_eviction",(bool)FieldCall(window235,"CacheTest411")!);
+                          Check("v437_retry_backoff_and_success_guard",(bool)FieldCall(window235,"RetryTest437")!);
+                          Check("v437_new_evidence_stamp",(bool)FieldCall(window235,"StampTest437")!);
                           Check("profile403_concurrent_session", (bool)FieldCall(window235,"Races403")!);
                           Check("standby403_in_assembly",assembly.GetType("Lyravoxen.Standby402")!=null);
                           Check("link394_events",((Task<bool>)FieldCall(window235,"CheckEvidence394",linkRoot393)!).GetAwaiter().GetResult());
@@ -3601,7 +3603,7 @@ jobs:
           $h=(Get-FileHash artifacts/field-distribution/Lyravoxen.dll).Hash
           if($h -ne (Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash){throw 'Distribution DLL mismatch'}
           @'
-          V434 - DIAGNOSTICO, NAO PARA PRODUCAO
+          V437 - DIAGNOSTICO, NAO PARA PRODUCAO
           Usar somente em VM Windows isolada ou conta Windows de teste separada.
           Nao substituir a instalacao atual nem usar perfil/cadastro de producao.
           Nao conectar o site real de Pedidos. Usar apenas fila local de teste.
@@ -3626,7 +3628,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: V434-SUPERVISAO-E-RESULTADOS
+          name: V437-SUPERVISAO-E-RESULTADOS
           path: |
             evidence/replay390.json
             evidence/replay392.json
@@ -3652,7 +3654,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: success()
         with:
-          name: V434-DIAGNOSTICO-NAO-PRODUCAO
+          name: V437-DIAGNOSTICO-NAO-PRODUCAO
           path: artifacts/field-distribution/
           retention-days: 3
           if-no-files-found: error

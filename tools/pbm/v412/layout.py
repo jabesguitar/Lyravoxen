@@ -62,6 +62,19 @@ edit('card.Margin = new Thickness(4, 7, 4, 7);','card.Margin = new Thickness(3);
 a=s.index('    private System.Windows.Controls.Border BuildRequestCard')
 b=s.index('return card;',a)
 block=s[a:b]
+# Hover uses brush-only triggers, preserving card geometry, actions and status colors.
+hover_anchor='                    var content = new System.Windows.Controls.StackPanel();'
+assert block.count(hover_anchor)==1
+hover_code='''                    var normalBackground437=card.Background;
+                    var normalBorder437=card.BorderBrush;
+                    var hoverBackground437=Hex("#153E62");
+                    var hoverBorder437=Hex("#59C9EF");
+                    card.MouseEnter+=(_,_)=>{card.Background=hoverBackground437;card.BorderBrush=hoverBorder437;};
+                    card.MouseLeave+=(_,_)=>{card.Background=normalBackground437;card.BorderBrush=normalBorder437;};
+'''
+s=s[:a]+block.replace(hover_anchor,hover_code+hover_anchor)+s[b:]
+b=s.index('return card;',a)
+block=s[a:b]
 edit(block,block.replace('Thickness(15)','Thickness(7)').replace('Thickness(0, 7, 0, 7)','Thickness(3)').replace('Thickness(8)','Thickness(3)').replace('TextWrapping = TextWrapping.Wrap,','TextWrapping = TextWrapping.NoWrap,').replace('var item = request;', 'var item = request;').replace('content.Children.Add(buttons);','''foreach(var control412 in buttons.Children.OfType<System.Windows.Controls.Button>()){
                         control412.MinHeight=27;control412.Padding=new Thickness(5,2,5,2);
                         control412.Margin=new Thickness(1);control412.FontSize=11;
