@@ -1961,6 +1961,8 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
+          $src='src/Lyravoxen.Desktop'
+          if (!(Test-Path "$src/Services/VisualSupervisorProcess.cs")) { throw "V302 source root invalid: $src" }
           $worker=Join-Path $PWD 'artifacts/candidate-app/ai/acoustic-shadow'
           $dest=Join-Path $worker 'runtime'
           $basePrefix=(& python -c "import sys;print(sys.base_prefix)").Trim()
