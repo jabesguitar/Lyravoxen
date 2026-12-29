@@ -10,15 +10,37 @@ const page_html=fs.readFileSync('./phone_page.html','utf8');
 const S={pin:'1234',now:null,next:null,manual:false,lib:[{id:'LIB00000001',title:'Santo — Fernandinho',lyrics:'sync'},{id:'LIB00000002',title:'Reconstrução — Eliã Oliveira',lyrics:'none'}],
  requests:[{id:'r1',name:'Grande é o Senhor',group:'Jovens',videoId:'REQ00000001',lyrics:'✅ Letra sincronizada no catálogo: Grande é o Senhor — Adhemar.'},
            {id:'r2',name:'<img src=x onerror="window.__xss=1">',group:'<b>x</b>',videoId:'REQ00000002',lyrics:'❌ Letra não encontrada no catálogo. Será preciso cadastrar.'}],
- log:[],checkingUntil:0,tap:{active:false,marked:0,total:0,nextLine:''},recent:[{id:'REC00000001',title:'Aleluia <b>x</b> — Coral',lyrics:'sync'}],hasText:false,hasCues:true,namesRev:0,queue:[],autoAdvance:false,canFetchText:false};
+ log:[],checkingUntil:0,lyricsState:{track:'Canção de teste',title:'Canção de teste',composer:'Autor teste',artist:'Grupo teste',playing:true,mode:'manual',selected:0,canMark:true,hasSourceText:true,synchronized:false,preview:'Verso de teste',unsaved:true,items:[{index:0,section:'Verso 1 · ocorrência 1',text:'Verso de teste',time:'00:10',status:'Marcado',selected:true},{index:1,section:'Coro · ocorrência 1',text:'Coro de teste',time:'--:--',status:'Pendente',selected:false}]},tap:{active:false,marked:0,total:0,nextLine:''},recent:[{id:'REC00000001',title:'Aleluia <b>x</b> — Coral',lyrics:'sync'}],hasText:false,hasCues:true,namesRev:0,queue:[],autoAdvance:false,canFetchText:false};
 const live=()=>({queue:S.queue.map((q,i)=>({i,id:q.id,title:q.title,lyrics:'🔎 Verificando se tem letra…'})),autoAdvance:S.autoAdvance,canFetchText:S.canFetchText,now:{title:S.now?S.now.title:'',state:S.now?S.now.state:'parada',line:S.now?S.now.line:'',next:S.now?S.now.nextLine:'',manual:!!(S.now&&S.manual),cues:S.now?12:0,hasCues:S.hasCues,hasText:S.hasText},tap:S.tap,recent:S.recent,
- next:S.next?{videoId:S.next.videoId,title:S.next.title,status:Date.now()<S.checkingUntil?'checking':S.next.status,headline:Date.now()<S.checkingUntil?'🔎 Verificando se tem letra…':S.next.headline,preview:Date.now()<S.checkingUntil?[]:S.next.preview,track:S.next.track,artist:S.next.artist,canConfirm:Date.now()>=S.checkingUntil&&S.next.status==='synced'&&!S.next.rejected,rejected:!!S.next.rejected,namesRev:S.namesRev,warning:S.next.warning}:null,
+ next:S.next?{videoId:S.next.videoId,title:S.next.title,status:Date.now()<S.checkingUntil?'checking':S.next.status,headline:Date.now()<S.checkingUntil?'🔎 Verificando se tem letra…':S.next.headline,preview:Date.now()<S.checkingUntil?[]:S.next.preview,track:S.next.track,artist:S.next.artist,autoSync:!!S.next.autoSync,canConfirm:Date.now()>=S.checkingUntil&&S.next.status==='synced'&&!S.next.rejected&&!S.next.autoSync,rejected:!!S.next.rejected,namesRev:S.namesRev,warning:S.next.warning}:null,
  requestCount:S.requests.length,requests:S.requests.map(r=>({id:r.id,name:r.name,group:r.group,lyrics:r.lyrics}))});
-const mkNext=(videoId,title,status)=>({videoId,title,status,headline:status==='synced'?'✅ Letra sincronizada no catálogo: Grande é o Senhor — Adhemar.':status==='library'?'✅ Letra já cadastrada na sua biblioteca (12 frases sincronizadas).':'❌ Letra não encontrada no catálogo. Será preciso cadastrar.',
+const mkNext=(videoId,title,status)=>({videoId,title,status,autoSync:false,headline:status==='synced'?'✅ Letra sincronizada no catálogo: Grande é o Senhor — Adhemar.':status==='library'?'✅ Letra já cadastrada na sua biblioteca (12 frases sincronizadas).':'❌ Letra não encontrada no catálogo. Será preciso cadastrar.',
   preview:status==='notfound'?[]:['Grande é o Senhor','E digno de louvor','Na cidade do nosso Deus','Seu santo monte'],track:status==='notfound'?'':'Grande é o Senhor',artist:status==='notfound'?'':'Adhemar',warning:status==='notfound'?'sem letra cadastrada: não vai projetar':''});
 function handle(c,a){
   S.log.push([c,a]);
   switch(c){
+   case 'lyricsstate':return JSON.stringify(S.lyricsState);
+   case 'lyricsbuild':S.lyricsBuildRequested=true;return '2 cartões atualizados no computador.';
+   case 'lyricssearch':S.lyricsSearchArgument=a;return JSON.stringify({query:'Canção de teste Grupo teste',message:'2 versões encontradas.',results:[{index:0,title:'Canção de teste',artist:'Grupo teste',album:'Ao Vivo',duration:'03:20',timedCount:12,hasTimed:true,preview:'Primeira linha\\nSegunda linha'},{index:1,title:'Canção de teste (estúdio)',artist:'Grupo teste',album:'Estúdio',duration:'03:18',timedCount:0,hasTimed:false,preview:'Letra sem tempos'}]});
+   case 'lyricsuse':S.lyricsUseArgument=a;S.lyricsState.unsaved=true;return '✅ Letra importada para o rascunho.';
+   case 'lyricspaste':
+    if(a.trim().length<20)return 'O texto é muito curto.';
+    S.lastLyricsPaste=a;S.lyricsState.unsaved=true;S.lyricsState.hasSourceText=true;
+    return '✅ Letra recebida do Controle. 4 cartões gerados no rascunho.';
+   case 'lyricsproject':S.lyricsState.selected=parseInt(a)||0;S.lyricsState.preview=S.lyricsState.items[S.lyricsState.selected]?.text||'';S.log.push(['lyricsproject',a]);return 'Bloco projetado.';
+   case 'lyricsclear':S.lyricsClearRequested=true;S.log.push(['lyricsclear','']);return 'Projeção limpa. A música continua tocando.';
+   case 'lyricsmark':S.lyricsState.unsaved=true;S.log.push(['lyricsmark','']);return 'Início da frase marcado.';
+   case 'lyricsstep':S.lyricsState.selected=Math.max(0,Math.min(S.lyricsState.items.length-1,S.lyricsState.selected+(parseInt(a)||1)));S.log.push(['lyricsstep',a]);return 'Sequência atualizada.';
+   case 'lyricsmode':S.lyricsState.mode=a;S.log.push(['lyricsmode',a]);return 'Modo atualizado.';
+   case 'lyricssave':S.lyricsState.unsaved=false;S.log.push(['lyricssave','']);return 'Cadastro salvo.';
+   case 'lyricsdiscard':S.lyricsState.unsaved=false;S.log.push(['lyricsdiscard','']);return 'Rascunho descartado.';
+   case 'lyricsrepeat':S.lyricsState.unsaved=true;S.log.push(['lyricsrepeat','']);return 'Ocorrência repetida.';
+   case 'lyricsmove':S.lyricsState.selected=Math.max(0,Math.min(S.lyricsState.items.length-1,S.lyricsState.selected+(parseInt(a)||1)));S.lyricsState.unsaved=true;S.log.push(['lyricsmove',a]);return 'Ocorrência movida.';
+   case 'studiostate': return JSON.stringify({active:2,uncertain:1,completed:4,failed:0,cancelled:1});
+   case 'biblestate': return JSON.stringify({selectedSource:S.bibleSource||'holyrics:arc',selectedTitle:S.bibleSource==='local:native:fixture'?'ARC nativa · teste':'ARC — Holyrics',selectedReference:'João 3:16',nativeOutputVisible:false,nativeOutputReference:'',outputNote:'Holyrics — sem retorno visual confirmado',sources:[{id:'holyrics:arc',title:'ARC — Holyrics'},{id:'local:native:fixture',title:'ARC nativa · teste'},{id:'local:unsafe',title:'<img src=x onerror="window.__bibleXss=1">'}]});
+   case 'biblesource': S.bibleSource=a; return 'Edição selecionada. Confira antes de projetar.';
+   case 'syncstatus': return JSON.stringify(S.syncStatus||{Stage:'not_started',OverallProgress:0,StatusCode:'awaiting_desktop_sync_engine',CanProject:false});
+   case 'aiopen': return 'Assistente IA aberto dentro do layout atual do Lyravoxen.';
    case 'state': return 'Bíblia: pronta\n▶ Próxima: '+(S.next?'preparada':'nenhuma preparada')+' · 📥 '+S.requests.length+' pedidos';
    case 'livejson': return JSON.stringify(live());
    case 'reqpick':{const [id,rep]=a.split('|');const r=S.requests.find(x=>x.id===id);if(!r)return 'Esse pedido não está mais na lista.';
@@ -55,8 +77,11 @@ function handle(c,a){
    case 'qadd':{const [kind,...v]=a.split('|');const val=v.join('|');if(kind==='url'&&!/youtu/.test(val))return 'Esse link não é de um vídeo do YouTube.';
      if(!S.next){S.next=mkNext('Q'+Math.random().toString(36).slice(2,12),kind+':'+val,'notfound');return 'Próxima preparada: '+val+'.';}
      S.queue.push({id:'Q'+S.queue.length,title:kind+':'+val});if(kind==='req')S.requests=S.requests.filter(r=>r.id!==val);return 'Na fila, posição '+S.queue.length+': '+val+'.';}
-   case 'qremove':S.queue.splice(parseInt(a),1);return 'Tirada da fila.';
-   case 'qclear':S.queue=[];return 'Fila limpa.';
+   case 'qremove':{const i=S.queue.findIndex(x=>x.id===a);if(i<0)return 'Essa música não está mais na fila.';(S.recovery??=[]).unshift(S.queue.splice(i,1)[0]);return 'Tirada da fila.';}
+   case 'qmove':{const [id,d]=a.split('|'),i=S.queue.findIndex(x=>x.id===id),j=i+Number(d);if(i>=0&&j>=0&&j<S.queue.length)[S.queue[i],S.queue[j]]=[S.queue[j],S.queue[i]];return 'Ordem atualizada.';}
+   case 'qfirst':{const i=S.queue.findIndex(x=>x.id===a);if(i>=0){const item=S.queue.splice(i,1)[0];if(S.next)S.queue.unshift({id:S.next.videoId,title:S.next.title});S.next=mkNext(item.id,item.title,'notfound');}return 'Próxima preparada.';}
+   case 'qclear':S.recovery=[...S.queue,...(S.recovery||[])];S.queue=[];return 'Fila limpa.';
+   case 'qrecover':{const item=S.recovery?.shift();if(item)S.queue.push(item);return 'Música recuperada.';}
    case 'autoadvance':S.autoAdvance=!S.autoAdvance;return S.autoAdvance?'Ligado: a próxima música toca sozinha quando a atual terminar.':'Desligado.';
    case 'lyricsfetch':S.lastFetch=a;return '📝 Texto encontrado no Vagalume: Santo — Fernandinho. ✅ Letra salva (8 linhas).';
    default:return 'Comando desconhecido.';
@@ -92,6 +117,8 @@ const dialogs=[]; page.on('dialog',d=>{dialogs.push(d.message());d.accept();});
 await page.route(/ytimg\.com/,r=>r.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==','base64')}));
 const text=async id=>(await page.textContent('#'+id))||'';
 const lastCall=c=>[...S.log].reverse().find(x=>x[0]===c);
+const liveTab=async key=>page.click('#live-tab-'+key);
+const lyricsTab=async key=>page.click('#lyrics-tab-'+key);
 
 // 1) PIN errado e certo
 await page.goto(base);
@@ -99,11 +126,31 @@ ok(await page.isVisible('#pinbox')&&!(await page.isVisible('#app')),'pede o PIN'
 await page.fill('#pin','9999'); await page.click('text=Entrar'); await page.waitForTimeout(400);
 ok(await page.isVisible('#pinbox'),'PIN errado volta a pedir o PIN');
 await page.fill('#pin','1234'); await page.click('text=Entrar'); await page.waitForSelector('#app',{state:'visible'});
+await page.waitForFunction(()=>document.getElementById('st').textContent.includes('Bíblia'),null,{timeout:6000});
 ok((await text('st')).includes('Bíblia'),'PIN certo mostra o estado da Bíblia');
+
+// Ajuda do controle móvel deve abrir sem comandar player, fila ou sincronização.
+await page.click('#t-help');
+await page.waitForFunction(()=>document.getElementById('p-help').style.display==='block');
+ok((await text('p-help')).includes('O rascunho é isolado pelo vídeo'),'aba Ajuda explica o isolamento dos rascunhos');
+ok((await text('p-help')).includes('correspondência ambígua'),'aba Ajuda explica quando não reaproveitar tempos');
+await page.click('#t-bible');
+await page.waitForFunction(()=>document.getElementById('p-bible').style.display==='block');
+
+await page.waitForFunction(()=>document.getElementById('remoteBibleSource').textContent.includes('ARC'));
+ok((await text('remoteBibleOutput')).includes('sem retorno visual confirmado'),'Bíblia distingue saída Holyrics de retorno visual real');
+const beforeBibleProject=S.log.filter(x=>x[0]==='ref'||x[0]==='project').length;
+await page.selectOption('#remoteBibleVersions','local:native:fixture');
+await page.getByRole('button',{name:'Selecionar versão',exact:true}).click();
+await page.waitForFunction(()=>document.getElementById('remoteBibleSource').textContent.includes('ARC nativa'));
+ok(lastCall('biblesource')?.[1]==='local:native:fixture'&&S.log.filter(x=>x[0]==='ref'||x[0]==='project').length===beforeBibleProject,'seleção remota usa identidade exata e não projeta');
+ok(await page.evaluate(()=>window.__bibleXss===undefined),'nomes de edições são texto, não HTML');
 
 // 2) aba Ao vivo vazia
 await page.click('#t-live'); await page.waitForFunction(()=>document.getElementById('reqhead').textContent.includes('(2)'));
 ok((await text('nowline')).includes('Nenhuma música tocando'),'sem música: mensagem no telão');
+ok((await page.locator('#requestsPanel').getAttribute('open'))===null,'painel de pedidos começa recolhido');
+await page.locator('#requestsPanel summary').click();
 ok(await page.isVisible('#nextempty')&&!(await page.isVisible('#nextbody')),'sem próxima: orienta a escolher um pedido');
 const reqHtml=await page.innerHTML('#reqlist');
 ok(reqHtml.includes('&lt;img')&&!reqHtml.includes('<img src=x'),'nome de pedido malicioso aparece como texto (não vira HTML)');
@@ -162,6 +209,8 @@ await page.click('text=⏯ Pausar / continuar'); await page.waitForFunction(()=>
 ok(true,'pausar atualiza o estado');
 
 // 9) biblioteca: buscar e escolher
+ok((await page.locator('#libraryPanel').getAttribute('open'))===null,'painel da biblioteca começa recolhido');
+await page.locator('#libraryPanel summary').click();
 await page.fill('#lq','santo'); await page.click('text=🔍 Buscar'); await page.waitForSelector('#liblist .item');
 ok((await page.locator('#liblist .item').count())===1&&(await text('liblist')).includes('letra sincronizada'),'busca na biblioteca mostra o resultado e a situação da letra');
 dialogs.length=0; await page.click('#liblist button:has-text("Próxima")'); await page.waitForFunction(()=>document.getElementById('nextbody').style.display==='block');
@@ -186,7 +235,7 @@ ok(lastCall('nextcheck')[1]==='Reconstrução\nEliã Oliveira','verificar envia 
 ok((await text('st')).includes('Procurado: Reconstrução — Eliã Oliveira'),'resposta da verificação aparece');
 
 // 12) bíblia continua funcionando
-await page.click('#t-bible'); await page.fill('#ref','João 3 16'); await page.click('text=Projetar'); await page.waitForTimeout(300);
+await page.click('#t-bible'); await page.fill('#ref','João 3 16'); await page.locator('#p-bible button').filter({hasText:'Projetar'}).click(); await page.waitForTimeout(300);
 ok(lastCall('ref')[1]==='João 3 16','aba Bíblia continua enviando a referência');
 
 
@@ -282,9 +331,21 @@ await page.waitForFunction(()=>document.getElementById('queuehead').textContent.
 await page.click('#liblist button:has-text("Fila")').catch(()=>{});
 await page.fill('#lq','santo'); await page.click('text=🔍 Buscar'); await page.waitForSelector('#liblist .item');
 await page.locator('#liblist button:has-text("Fila")').first().click(); await page.waitForTimeout(400); ok(lastCall('qadd')[1]==='LIB00000001'.replace(/^/,'lib|'),'biblioteca ➕ Fila');
-await page.locator('#queuelist button:has-text("✖")').first().click(); await page.waitForTimeout(500); ok(lastCall('qremove')[1]==='0','✖ tira da fila');
+// Verify controls remain clickable at a narrow mobile width, with a long title.
+await page.setViewportSize({width:320,height:760});
+const queueFirstId=S.queue[0].id;
+await page.locator('#queuelist button[aria-label^="Descer "]').first().click();
+await page.waitForTimeout(500);
+ok(lastCall('qmove')[1]===queueFirstId+'|1'&&S.queue[1].id===queueFirstId,'ordena por identidade estável');
+await page.locator('#queuelist button[aria-label^="Subir "]').nth(1).click();
+await page.waitForTimeout(500);
+ok(S.queue[0].id===queueFirstId,'restaura ordem');
+await page.locator('#queuelist button:has-text("✖")').first().click(); await page.waitForTimeout(500); ok(lastCall('qremove')[1]===queueFirstId,'✖ tira da fila por ID');
+await page.locator('button:has-text("Recuperar música retirada")').click();
+await page.waitForTimeout(500);ok(lastCall('qrecover')!==undefined&&S.queue.some(x=>x.id===queueFirstId),'recupera item removido');
 dialogs.length=0; await page.click('text=🗑 Limpar fila'); await page.waitForTimeout(500); ok(dialogs.some(d=>d.includes('Limpar a fila'))&&lastCall('qclear')!==undefined,'limpar fila pede confirmação');
-await page.waitForFunction(()=>document.getElementById('queuecard').style.display==='none',null,{timeout:6000}); ok(true,'fila vazia some');
+await page.waitForFunction(()=>document.getElementById('queuehead').textContent.includes('(0)'),null,{timeout:6000});
+ok(await page.locator('button:has-text("Recuperar música retirada")').isVisible(),'fila vazia mantém recuperação acessível');
 // tocar a próxima sozinha
 ok((await text('advbtn')).includes('DESLIGADO'),'tocar sozinha começa desligado'); await page.click('#advbtn'); await page.waitForFunction(()=>document.getElementById('advbtn').textContent.includes('LIGADO')&&!document.getElementById('advbtn').textContent.includes('DESLIGADO'),null,{timeout:6000}); ok(true,'ligar tocar sozinha');
 // buscar texto automático (só com chave)
@@ -301,11 +362,10 @@ await page.click('#t-bible'); S.chapter=3;
 await page.click('text=Capítulo ▶'); await page.waitForTimeout(400); ok(lastCall('chnext')!==undefined&&(await text('st')).includes('João 4:1 projetado'),'Capítulo ▶ chega ao computador e mostra o resultado');
 await page.click('text=◀ Capítulo'); await page.waitForTimeout(400); ok(lastCall('chprev')!==undefined&&(await text('st')).includes('João 3:1 projetado'),'◀ Capítulo funciona');
 await page.click('#t-live');
-const order=await page.evaluate(()=>{const a=document.getElementById('liblist'),b=document.getElementById('nowline');return !!(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING);});
-ok(order,'busca na biblioteca fica ACIMA do cartão "No telão agora"');
-const order2=await page.evaluate(()=>{const a=document.getElementById('recentlist'),b=document.getElementById('nowline');return !!(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING);});
-ok(order2,'últimas salvas também ficam no topo');
-ok((await page.locator('#p-live .card').first().textContent()).includes('Buscar na biblioteca'),'a busca é o primeiro cartão da aba Ao vivo');
+const order=await page.evaluate(()=>{const ids=['nowline','audiobtn','nl','nextempty','reqhead','liblist'];return ids.every((id,i)=>ids.slice(i+1).every(next=>!!(document.getElementById(id).compareDocumentPosition(document.getElementById(next))&Node.DOCUMENT_POSITION_FOLLOWING)));});
+ok(order,'ordem: telão, áudio PC, link YouTube, próxima, pedidos e biblioteca');
+ok(await page.locator('#requestsPanel').count()===1&&await page.locator('#libraryPanel').count()===1,'pedidos e biblioteca têm painéis recolhíveis');
+ok((await page.locator('#requestsPanel').getAttribute('open'))!==null&&(await page.locator('#libraryPanel').getAttribute('open'))!==null,'os dois painéis podem ser expandidos');
 dialogs.length=0; await page.click('text=🧹 Limpar telão'); await page.waitForTimeout(400);
 ok(dialogs.some(d=>d.includes('Limpar o telão')),'limpar telão (Ao vivo) continua pedindo confirmação'); ok(lastCall('clearlive')!==undefined,'limpar telão chama o computador');
 await page.click('#autobtn').catch(()=>{});
@@ -316,7 +376,130 @@ await page.waitForFunction(()=>document.getElementById('qrimg').complete&&docume
 await page.click('#qrover'); await page.waitForFunction(()=>document.getElementById('qrover').style.display==='none'); ok(true,'tocar fecha o QR code');
 S.pin='0000'; await page.click('text=📲 QR code dos pedidos online'); await page.waitForTimeout(500); ok((await page.evaluate(()=>document.getElementById('qrover').style.display))!=='block','PIN errado: o QR code NÃO abre (e nada fica por cima da tela)'); S.pin='1234'; await page.evaluate(()=>{localStorage.setItem('lyra-pin','1234');pin='1234';show();});
 
-// 13) PIN trocado no computador: volta a pedir
+// 12f) fluxo completo de letras pelo controle remoto
+S.pin='1234'; S.lyricsState.unsaved=true; S.lyricsState.selected=0;
+await page.click('#t-lyrics');
+await page.waitForSelector('#lyricslist .lyric-block');
+ok(await page.isEnabled('#b-lyrics-build'),'controle remoto mantém ação de regenerar cartões quando há letra-fonte');
+await page.click('#b-lyrics-build'); await page.waitForTimeout(250);
+ok(lastCall('lyricsbuild')!==undefined&&S.lyricsBuildRequested,'celular solicita atualização dos cartões no computador');
+const lyricsGridDisplay=await page.locator('#lyricslist').evaluate(node=>getComputedStyle(node).display);
+ok(lyricsGridDisplay==='grid','controle Letras apresenta os blocos numa grade de cartões');
+ok(await page.isVisible('#b-lyrics-clear'),'controle Letras mostra o botão dedicado para sair da projeção');
+ok((await text('lyricsdetails'))==='Grupo teste'&&!(await text('lyricsdetails')).includes('Autor teste'),'Letras remotas mostram somente o intérprete, sem expor autor/compositor');
+ok((await page.inputValue('#lyrics-search-title'))==='Canção de teste'&&(await page.inputValue('#lyrics-search-artist'))==='Grupo teste','pesquisa remota pré-preenche título e intérprete da música atual');
+await page.fill('#lyrics-search-title','Canção de teste'); await page.fill('#lyrics-search-artist','Grupo teste');
+await page.press('#lyrics-search-title','Enter'); await page.waitForSelector('#lyrics-search-results .lyric-result');
+ok(lastCall('lyricssearch')[1]===JSON.stringify({title:'Canção de teste',artist:'Grupo teste'}),'controle envia título e intérprete à pesquisa online LRCLIB');
+ok(await page.locator('#lyrics-search-results .lyric-result').count()===2&&(await text('lyrics-search-status')).includes('2 versões'),'controle mostra prévias e versões encontradas');
+await page.locator('#lyrics-search-results .lyric-result').first().locator('button:has-text("Importar letra + tempos")').click(); await page.waitForTimeout(250);
+ok(lastCall('lyricsuse')[1]==='0|timed','importar letra com tempos envia a versão escolhida ao computador');
+ok((await text('lyrics-search-status')).includes('✅'),'resultado importado aparece no rascunho');
+await page.click('#b-lyrics-search'); await page.waitForSelector('#lyrics-search-results .lyric-result');
+await page.locator('#lyrics-search-results .lyric-result').nth(1).locator('button:has-text("Importar texto")').click(); await page.waitForTimeout(250);
+ok(lastCall('lyricsuse')[1]==='1|text','importar somente texto envia a versão escolhida ao computador');
+ok((await text('lyricsposition'))==='Bloco 1 de 2 · toque em qualquer cartão para voltar a ele.','Remote mostra a posição do bloco selecionado e a quantidade total');
+ok(await page.isEnabled('#b-lyrics-save')&&await page.isEnabled('#b-lyrics-discard'),'ações salvar e descartar habilitadas quando existe rascunho');
+await page.locator('#lyricslist .lyric-block').first().click(); await page.waitForTimeout(250);
+ok(lastCall('lyricsproject')[1]==='0','tocar num slide projeta o bloco selecionado');
+await page.click('#b-lyrics-clear'); await page.waitForTimeout(250);
+ok(lastCall('lyricsclear')!==undefined&&S.lyricsClearRequested,'sair da projeção limpa o telão sem encerrar a música');
+ok(await page.isEnabled('#b-lyrics-mark'),'bloco selecionado com música tocando habilita marcar início');
+await page.click('#b-lyrics-mark'); await page.waitForTimeout(250);
+ok(lastCall('lyricsmark')!==undefined,'marcar início do bloco envia comando ao computador');
+S.lyricsState.canMark=false; await page.evaluate(()=>pollLive());
+await page.waitForFunction(()=>document.getElementById('b-lyrics-mark').disabled);
+ok(true,'marcar início fica desabilitado quando não há reprodução/bloco marcável');
+S.lyricsState.canMark=true; await page.evaluate(()=>pollLive());
+await page.waitForFunction(()=>!document.getElementById('b-lyrics-mark').disabled);
+await page.click('#b-lyrics-repeat'); await page.waitForTimeout(250);
+ok(lastCall('lyricsrepeat')!==undefined,'repetir bloco envia comando ao computador');
+await page.locator('#lyricslist .lyric-block').nth(1).click(); await page.waitForTimeout(250);
+ok(lastCall('lyricsproject')[1]==='1' && await page.isEnabled('#b-lyrics-up'),'selecionar o segundo bloco habilita mover para cima');
+ok((await text('lyricsposition')).startsWith('Bloco 2 de 2'),'posição remota acompanha a seleção do segundo bloco');
+await page.click('#b-lyrics-up'); await page.waitForTimeout(250);
+ok(lastCall('lyricsmove')[1]==='-1','mover bloco para cima envia comando e atualiza a seleção');
+await page.click('#b-lyrics-down'); await page.waitForTimeout(250);
+ok(lastCall('lyricsmove')[1]==='1','mover bloco para baixo envia comando');
+await page.click('#b-lyrics-save'); await page.waitForTimeout(400);
+ok(lastCall('lyricssave')!==undefined,'salvar cadastro conclui o rascunho no PC');
+await page.waitForFunction(()=>document.getElementById('b-lyrics-save').disabled,null,{timeout:5000});
+S.lyricsState.unsaved=true; await page.evaluate(()=>pollLive());
+await page.waitForFunction(()=>!document.getElementById('b-lyrics-discard').disabled,null,{timeout:5000});
+dialogs.length=0; await page.click('#b-lyrics-discard'); await page.waitForTimeout(400);
+ok(dialogs.some(d=>d.includes('Descartar todas as alterações'))&&lastCall('lyricsdiscard')!==undefined,'descartar rascunho pede confirmação e restaura a versão salva');
+
+// Pesquisa externa abre uma busca no navegador com título e intérprete, sem scraping.
+await page.evaluate(()=>{window.__externalSearchOpened='';window.open=(url)=>{window.__externalSearchOpened=url;return null;};});
+await page.click('#b-lyrics-web-search');
+const externalSearchUrl=await page.evaluate(()=>window.__externalSearchOpened);
+ok(externalSearchUrl.startsWith('https://www.google.com/search?q=')&&decodeURIComponent(externalSearchUrl).includes('Canção de teste')&&decodeURIComponent(externalSearchUrl).includes('Grupo teste'),'pesquisar externamente abre o navegador com título e intérprete');
+ok((await text('lyrics-web-search-status')).includes('Copie a letra'),'controle orienta copiar manualmente a letra e voltar para colar');
+
+// Campo de colagem valida o texto mínimo antes de chamar o computador.
+await page.fill('#lyrics-external-paste','texto curto');
+const pasteCallsBefore=S.log.filter(x=>x[0]==='lyricspaste').length;
+await page.click('#b-lyrics-paste');
+await page.waitForTimeout(150);
+ok(S.log.filter(x=>x[0]==='lyricspaste').length===pasteCallsBefore,'texto curto é recusado no celular sem enviar ao computador');
+
+// Texto completo e quebras de linha chegam intactos ao Estúdio, geram cartões e permanecem como rascunho.
+const externalLyrics='Verso um completo\nlinha dois do verso\n\nRefrão da canção\nlinha seguinte do refrão\n\nPonte final\nmais uma linha da ponte';
+await page.fill('#lyrics-external-paste',externalLyrics);
+await page.click('#b-lyrics-paste');
+await page.waitForFunction(()=>document.getElementById('lyrics-external-paste').value==='',null,{timeout:5000});
+ok(S.lastLyricsPaste===externalLyrics,'letra colada é enviada exatamente com as quebras de linha originais');
+ok((await text('lyrics-paste-status')).includes('4 cartões gerados'),'controle confirma geração dos cartões no computador');
+ok(await page.isEnabled('#b-lyrics-save'),'letra colada permanece como rascunho e pode ser salva após conferência');
+
+S.lyricsState.unsaved=true; await page.evaluate(()=>pollLive());
+
+// 12g) letra sincronizada salva: controle remoto só projeta, não edita
+S.lyricsState.synchronized=true; S.lyricsState.canMark=true; S.lyricsState.unsaved=true;
+await page.evaluate(()=>pollLive());
+await page.waitForFunction(()=>document.getElementById('lyricsstatus').textContent.includes('letra sincronizada salva'));
+ok(await page.isDisabled('#lyrics-search-title')&&await page.isDisabled('#lyrics-search-artist'),'música sincronizada bloqueia pesquisa de letras no celular');
+ok(await page.isDisabled('#lyrics-external-paste')&&await page.isDisabled('#b-lyrics-paste'),'música sincronizada bloqueia colagem/geração de blocos no celular');
+ok(await page.isDisabled('#b-lyrics-search')&&await page.isDisabled('#b-lyrics-web-search'),'música sincronizada bloqueia pesquisa online e externa no celular');
+ok(await page.isDisabled('#b-lyrics-save')&&await page.isDisabled('#b-lyrics-discard'),'música sincronizada bloqueia salvar/descartar rascunhos no celular');
+ok(await page.isDisabled('#b-lyrics-mark')&&await page.isDisabled('#b-lyrics-repeat')&&await page.isDisabled('#b-lyrics-up')&&await page.isDisabled('#b-lyrics-down'),'música sincronizada bloqueia marcação e alteração da sequência no celular');
+ok(await page.isEnabled('#b-lyrics-clear')&&await page.isEnabled('#lyricslist .lyric-block'),'música sincronizada mantém limpeza do telão e cartões de projeção disponíveis');
+const projectCountBeforeLock=S.log.filter(x=>x[0]==='lyricsproject').length;
+await page.locator('#lyricslist .lyric-block').first().click(); await page.waitForTimeout(200);
+ok(S.log.filter(x=>x[0]==='lyricsproject').length>projectCountBeforeLock,'cartão de música sincronizada continua projetando no celular');
+await page.click('#b-lyrics-clear'); await page.waitForTimeout(200);
+ok(lastCall('lyricsclear')!==undefined,'limpar projeção continua disponível quando a letra está protegida');
+S.lyricsState.synchronized=false; await page.evaluate(()=>pollLive());
+await page.waitForFunction(()=>!document.getElementById('lyrics-search-title').disabled);
+
+// 13) O painel remoto de sincronização exibe candidato e preserva bloqueio de projeção.
+ok(page_html.includes('id="remoteSyncState"') && page_html.includes("act('syncstatus')"), 'controle remoto contém o painel de sincronização e consulta o estado do desktop');
+ok(page_html.includes("function renderRemoteSyncStatus(s)") && page_html.includes("candidate_review") && page_html.includes("Candidato pronto para revisão humana"), 'painel mobile apresenta candidato para revisão humana');
+const candidateUi=await page.evaluate(()=>{renderRemoteSyncStatus({Stage:'candidate_review',OverallProgress:100,StatusCode:'candidate_requires_human_review',CanProject:false,IsCandidateForReview:true,PlaybackId:'playback-ui-14g'});return document.getElementById('remoteSyncState').textContent;});
+ok(candidateUi.includes('revisão humana')&&candidateUi.includes('playback-ui-14g')&&candidateUi.includes('projeção bloqueada'), 'candidato móvel mostra playback e mantém projeção bloqueada');
+const prepUi=await page.evaluate(()=>{renderRemoteSyncStatus({Stage:'candidate_review',OverallProgress:100,StatusCode:'candidate_requires_human_review',CanProject:false,IsCandidateForReview:true,PlaybackId:'playback-ui-14g',PreparationSummary:'Ao Vivo: Preparação disponível — confira a validação'});return {preparation:document.getElementById('remotePreparationState').textContent,validation:document.getElementById('remoteSyncState').textContent};});
+ok(prepUi.preparation.includes('Preparação disponível')&&prepUi.validation.includes('projeção bloqueada'), 'preparação disponível não libera projeção no navegador móvel');
+const readyUi=await page.evaluate(()=>{renderRemoteSyncStatus({Stage:'ready',OverallProgress:100,StatusCode:'validated',CanProject:true});return document.getElementById('remoteSyncState').textContent;});
+ok(readyUi.includes('pronta para projeção validada'), 'Ready legado mantém a mensagem de projeção validada');
+
+// 13) A aba de sincronização remota consulta e renderiza o estado do motor desktop.
+ok(page_html.includes('id="t-ai"') && page_html.includes('id="p-ai"') && page_html.includes("refreshRemoteSyncStatus()"), 'controle remoto contém a aba e a consulta de sincronização');
+await page.click('#t-ai');
+await page.waitForFunction(()=>document.getElementById('remoteStudioState').textContent.includes('Envios incertos: 1'));
+ok((await text('remoteStudioState')).includes('Ativas: 2'),'Estúdio IA consulta contagens do histórico sem executar geração');
+await page.waitForFunction(()=>document.getElementById('p-ai').style.display==='block');
+await page.click('#p-ai button'); await page.waitForTimeout(250);
+ok(lastCall('syncstatus')!==undefined, 'aba de sincronização móvel envia syncstatus ao computador');
+const refreshedUi=await page.locator('#remoteSyncState').textContent();
+ok(refreshedUi.includes('Aguardando')||refreshedUi.includes('Etapa:'), 'refresh mostra o estado recebido do motor desktop');
+// Reafirma a sessão do mock antes de iniciar o cenário de troca de PIN;
+// evita que uma resposta 401 de uma requisição anterior deixe a navegação oculta.
+await page.evaluate(()=>{localStorage.setItem('lyra-pin','1234');pin='1234';show();});
+await page.waitForSelector('#app',{state:'visible'});
+await page.click('#t-live');
+await page.waitForTimeout(300); // aguarda o pollLive disparado pela navegação concluir.
+
+// 14) PIN trocado no computador: volta a pedir
 S.pin='7777'; await page.click('#t-live'); await page.waitForFunction(()=>document.getElementById('pinbox').style.display==='block',null,{timeout:6000});
 ok(true,'PIN trocado: celular volta a pedir o PIN');
 await page.screenshot({path:'/tmp/shot_phone_pin.png'});
@@ -324,8 +507,32 @@ ok(errors.length===0,'sem erros de JavaScript: '+errors.join('|'));
 
 // captura bonita da aba ao vivo (estado de exemplo)
 S.pin='1234'; S.now={title:'Grande é o Senhor — Adhemar',state:'tocando',line:'Grande é o Senhor\ne digno de louvor',nextLine:'Na cidade do nosso Deus'};
+S.next=mkNext('FOREIGN00001','Santo — Fernandinho','needsreview');
+S.next.headline='⚠ NEEDS REVIEW: a sincronização de outra gravação não comprova a mesma gravação. Nenhum cue será aplicado automaticamente.';
+S.next.warning='NeedsReview: origem sem VideoId exato';
+S.checkingUntil=0;
+S.requests=[{id:'r9',name:'Reconstrução',group:'Jovens',lyrics:'⚠ NEEDS REVIEW: origem sem VideoId exato; não aplicada automaticamente.'}];
+await page.evaluate(()=>{localStorage.setItem('lyra-pin','1234');}); await page.goto(base); await page.click('#t-live'); await page.waitForSelector('#app',{state:'visible'});
+await page.waitForFunction(()=>document.getElementById('nstatus').textContent.includes('NEEDS REVIEW'));
+ok((await text('nstatus')).includes('NEEDS REVIEW'),'Ao Vivo remoto mostra NeedsReview para origem sem VideoId exato');
+ok((await text('playbtn')).includes('sem letra automática'),'controle remoto não anuncia projeção automática para candidata NeedsReview');
+await page.waitForFunction(()=>document.getElementById('reqlist').textContent.includes('NEEDS REVIEW'));
+ok((await text('reqlist')).includes('NEEDS REVIEW'),'Pedidos remoto mantém visível o aviso NeedsReview');
+S.next=mkNext('EXACT000001','Santo — Fernandinho','synced'); S.next.autoSync=true; S.checkingUntil=0; S.requests=[];
+await page.goto(base); await page.click('#t-live'); await page.waitForSelector('#app',{state:'visible'});
+await page.waitForFunction(()=>document.getElementById('nstatus').textContent.includes('Sincronização salva pronta'),null,{timeout:6000});
+await page.waitForFunction(()=>document.getElementById('confirmbox').style.display==='none');
+ok((await text('nstatus')).includes('Sincronização salva pronta'),'controle remoto indica sincronização de identidade exata pronta');
+ok(await page.locator('#confirmbox').evaluate(el=>getComputedStyle(el).display==='none'),'controle remoto não pede confirmação novamente para identidade exata');
 S.next=mkNext('REQ00000009','Santo — Fernandinho','synced'); S.checkingUntil=0; S.requests=[{id:'r9',name:'Reconstrução',group:'Jovens',lyrics:'🟡 Letra só em texto (sem tempos)'}];
-await page.evaluate(()=>{localStorage.setItem('lyra-pin','1234');}); await page.goto(base); await page.click('#t-live'); await page.waitForSelector('#confirmbox',{state:'visible'});
+await page.goto(base); await page.click('#t-live'); await page.waitForSelector('#confirmbox',{state:'visible'});
 await page.waitForTimeout(500); await page.screenshot({path:'/tmp/shot_phone_live.png',fullPage:true});
 await browser.close(); server.close();
-console.log(`celular: ${pass} ok, ${fail} falhas`); process.exit(fail?1:0);
+console.log(`celular: ${pass} ok, ${fail} falhas`);
+const {verifyYoutubeBridge}=await import('./youtube_bridge.test.mjs'); verifyYoutubeBridge();
+// Independent public-player diagnostic, never a claim of acoustic success.
+if(!fail){
+  try { const {probeRepertoire}=await import('./gospel_player_probe.mjs'); await probeRepertoire(chromium,{cohort:'evaluation'}); }
+  catch(e){ console.log('GOSPEL_PLAYER_BLOCKED '+String(e.message).slice(0,200)); }
+}
+process.exit(fail?1:0);
