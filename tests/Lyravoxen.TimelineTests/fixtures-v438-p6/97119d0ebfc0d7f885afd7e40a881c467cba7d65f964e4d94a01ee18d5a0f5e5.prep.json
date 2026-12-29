@@ -1,0 +1,629 @@
+{
+  "SchemaVersion": 3,
+  "CacheKey": "97119d0ebfc0d7f885afd7e40a881c467cba7d65f964e4d94a01ee18d5a0f5e5",
+  "VideoId": "7tC_Au7901I",
+  "SourceVideoId": "",
+  "Mode": 1,
+  "Source": "hybrid-lookup",
+  "EngineVersion": "lyrics-discovery/3",
+  "CreatedAtUtc": "2026-12-14T16:50:37.5168239Z",
+  "ExpiresAtUtc": "2027-01-13T16:50:37.5168239Z",
+  "Availability": 1,
+  "VideoTitle": "BONDADE DE DEUS - PLAYBACK LEGENDADO (ISAIAS SAAD)",
+  "VideoChannel": "Jerlisson Leocadio",
+  "GuessTrack": "BONDADE DE DEUS",
+  "GuessArtist": "Jerlisson Leocadio",
+  "FoundTrack": "Bondade de Deus",
+  "FoundArtist": "Isaias Saad",
+  "CueCount": 0,
+  "CatalogResults": 20,
+  "PreviewCreatedAt": "2026-12-14T13:50:37.5163418-03:00",
+  "PlainText": "Te amo, Deus\nTua gra\u00E7a nunca falha\nTodos os dias eu estou em Tuas m\u00E3os\nDesde quando me levanto, at\u00E9 eu me deitar\nEu cantarei da bondade de Deus\n\u00C9s fiel a todo tempo\nEm todo tempo Tu \u00E9s t\u00E3o, t\u00E3o bom\nCom todo f\u00F4lego que tenho\nEu cantarei da bondade de Deus\nTua doce voz\nMe guia em meio ao fogo\nNa escurid\u00E3o, Tua presen\u00E7a me conforta\nSei que \u00E9s meu pai, que amigo \u00E9s\nE eu vivo da bondade de Deus\n\u00C9s fiel em todo tempo\nEm todo tempo Tu \u00E9s t\u00E3o, t\u00E3o bom\nCom todo f\u00F4lego que tenho\nEu cantarei da bondade de Deus\nTu \u00E9s fiel, Jesus, Tu \u00E9s fiel\n\u00C9s fiel em todo tempo\nEm todo tempo Tu \u00E9s t\u00E3o, t\u00E3o bom\nCom todo f\u00F4lego que tenho\nEu cantarei da bondade de Deus\n(Tua bondade, Senhor\nNos seguir\u00E1 todos os dias das nossas vidas)\nTua bondade me seguir\u00E1\nMe seguir\u00E1, Senhor\nTua bondade me seguir\u00E1\nMe seguir\u00E1, Senhor\nEu me rendo a Ti, te dou meu ser\nEntrego tudo a Ti\nTua bondade me seguir\u00E1\nMe seguir\u00E1, Senhor\nTua bondade me seguir\u00E1\nMe seguir\u00E1, Senhor\nTua bondade me seguir\u00E1\nMe seguir\u00E1, Senhor\nMe rendo a Ti, te dou meu ser\nEntrego tudo a Ti\nTua bondade me seguir\u00E1\nMe seguir\u00E1, Senhor\n(Tu \u00E9s fiel, Tu \u00E9s t\u00E3o bom, meu Deus)\n\u00C9s fiel em todo tempo\nEm todo tempo Tu \u00E9s t\u00E3o, t\u00E3o bom\nCom todo f\u00F4lego que tenho\nEu cantarei da bondade de Deus\n(Ent\u00E3o cante que Ele \u00E9 fiel)\n\u00C9s fiel em todo tempo\nEm todo tempo Tu \u00E9s t\u00E3o, t\u00E3o bom\nCom todo f\u00F4lego que tenho\nEu cantarei da bondade de Deus\n\u00C9s fiel em todo tempo\nEm todo tempo Tu \u00E9s t\u00E3o, (t\u00E3o bom)\nCom todo f\u00F4lego que tenho (que tenho, que tenho)\nEu cantarei da bondade de Deus\n(Ent\u00E3o cante isso com todo o seu cora\u00E7\u00E3o, Ele \u00E9 fiel)\n(\u00C9s fiel em todo tempo)\n(Em todo tempo Tu \u00E9s t\u00E3o, t\u00E3o bom)\n(Com todo f\u00F4lego que tenho)\nEu cantarei da bondade de Deus",
+  "Preview": "Te amo, Deus\nTua gra\u00E7a nunca falha\nTodos os dias eu estou em Tuas m\u00E3os\nDesde quando me levanto, at\u00E9 eu me deitar\nEu cantarei da bondade de Deus",
+  "Cues": [
+    {
+      "Seconds": 16.4,
+      "Text": "Te amo, Deus",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 21.17,
+      "Text": "Tua gra\u00E7a nunca falha",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 25.07,
+      "Text": "Todos os dias eu estou em Tuas m\u00E3os",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 32.36,
+      "Text": "Desde quando me levanto, at\u00E9 eu me deitar",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 39.84,
+      "Text": "Eu cantarei da bondade de Deus",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 48.42,
+      "Text": "\u00C9s fiel a todo tempo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 55.96,
+      "Text": "Em todo tempo Tu \u00E9s t\u00E3o, t\u00E3o bom",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 62.66,
+      "Text": "Com todo f\u00F4lego que tenho",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 68.16,
+      "Text": "Eu cantarei da bondade de Deus",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 75,
+      "Text": "Tua doce voz",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 79.4,
+      "Text": "Me guia em meio ao fogo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 82.51,
+      "Text": "Na escurid\u00E3o, Tua presen\u00E7a me conforta",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 91.32,
+      "Text": "Sei que \u00E9s meu pai, que amigo \u00E9s",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 97.49000000000001,
+      "Text": "E eu vivo da bondade de Deus",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 106.99000000000001,
+      "Text": "\u00C9s fiel em todo tempo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 113.87,
+      "Text": "Em todo tempo Tu \u00E9s t\u00E3o, t\u00E3o bom",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 121.1,
+      "Text": "Com todo f\u00F4lego que tenho",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 125.63,
+      "Text": "Eu cantarei da bondade de Deus",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 131,
+      "Text": "Tu \u00E9s fiel, Jesus, Tu \u00E9s fiel",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 135.58,
+      "Text": "\u00C9s fiel em todo tempo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 142.37,
+      "Text": "Em todo tempo Tu \u00E9s t\u00E3o, t\u00E3o bom",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 149.6,
+      "Text": "Com todo f\u00F4lego que tenho",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 153.77,
+      "Text": "Eu cantarei da bondade de Deus",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 163,
+      "Text": "(Tua bondade, Senhor",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 164.78,
+      "Text": "Nos seguir\u00E1 todos os dias das nossas vidas)",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 173.02,
+      "Text": "Tua bondade me seguir\u00E1",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 176.21,
+      "Text": "Me seguir\u00E1, Senhor",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 180.19,
+      "Text": "Tua bondade me seguir\u00E1",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 183.41,
+      "Text": "Me seguir\u00E1, Senhor",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 187,
+      "Text": "Eu me rendo a Ti, te dou meu ser",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 190.61,
+      "Text": "Entrego tudo a Ti",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 193.12,
+      "Text": "Tua bondade me seguir\u00E1",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 197.78,
+      "Text": "Me seguir\u00E1, Senhor",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 201.06,
+      "Text": "Tua bondade me seguir\u00E1",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 204.79,
+      "Text": "Me seguir\u00E1, Senhor",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 208.23,
+      "Text": "Tua bondade me seguir\u00E1",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 211.78,
+      "Text": "Me seguir\u00E1, Senhor",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 215.38,
+      "Text": "Me rendo a Ti, te dou meu ser",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 218.95,
+      "Text": "Entrego tudo a Ti",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 222.55,
+      "Text": "Tua bondade me seguir\u00E1",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 226.05,
+      "Text": "Me seguir\u00E1, Senhor",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 232,
+      "Text": "(Tu \u00E9s fiel, Tu \u00E9s t\u00E3o bom, meu Deus)",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 235.72,
+      "Text": "\u00C9s fiel em todo tempo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 242.63,
+      "Text": "Em todo tempo Tu \u00E9s t\u00E3o, t\u00E3o bom",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 249.68,
+      "Text": "Com todo f\u00F4lego que tenho",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 254.81,
+      "Text": "Eu cantarei da bondade de Deus",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 260.18,
+      "Text": "(Ent\u00E3o cante que Ele \u00E9 fiel)",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 263.98,
+      "Text": "\u00C9s fiel em todo tempo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 270.93,
+      "Text": "Em todo tempo Tu \u00E9s t\u00E3o, t\u00E3o bom",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 278.15999999999997,
+      "Text": "Com todo f\u00F4lego que tenho",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 283.38,
+      "Text": "Eu cantarei da bondade de Deus",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 303,
+      "Text": "\u00C9s fiel em todo tempo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 309.77,
+      "Text": "Em todo tempo Tu \u00E9s t\u00E3o, (t\u00E3o bom)",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 316.62,
+      "Text": "Com todo f\u00F4lego que tenho (que tenho, que tenho)",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 321.84,
+      "Text": "Eu cantarei da bondade de Deus",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 326.5,
+      "Text": "(Ent\u00E3o cante isso com todo o seu cora\u00E7\u00E3o, Ele \u00E9 fiel)",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 330.92,
+      "Text": "(\u00C9s fiel em todo tempo)",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 337.71,
+      "Text": "(Em todo tempo Tu \u00E9s t\u00E3o, t\u00E3o bom)",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 344.84000000000003,
+      "Text": "(Com todo f\u00F4lego que tenho)",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 350.01,
+      "Text": "Eu cantarei da bondade de Deus",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    }
+  ],
+  "ArtistMatches": false,
+  "MatchScore": 0,
+  "MatchMargin": 0,
+  "CandidateCount": 0
+}

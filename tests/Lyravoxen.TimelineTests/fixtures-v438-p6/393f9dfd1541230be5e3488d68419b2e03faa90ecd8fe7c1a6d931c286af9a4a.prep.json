@@ -1,0 +1,368 @@
+{
+  "SchemaVersion": 2,
+  "CacheKey": "393f9dfd1541230be5e3488d68419b2e03faa90ecd8fe7c1a6d931c286af9a4a",
+  "VideoId": "M0phH2a8iFw",
+  "Mode": 1,
+  "Source": "hybrid-lookup",
+  "EngineVersion": "lyrics-discovery/3",
+  "CreatedAtUtc": "2026-12-07T15:13:09.5241691Z",
+  "ExpiresAtUtc": "2027-01-06T15:13:09.5241691Z",
+  "Availability": 0,
+  "VideoTitle": "Playback Legendado-  Chuva de Ver\u00E3o   Cicero Nogueira.",
+  "VideoChannel": "",
+  "GuessTrack": "",
+  "GuessArtist": "",
+  "FoundTrack": "Chuva de Ver\u00E3o",
+  "FoundArtist": "Abdias Guilherme",
+  "CueCount": 34,
+  "CatalogResults": 0,
+  "PreviewCreatedAt": "2026-12-07T12:13:09.5238593-03:00",
+  "PlainText": "N\u00E3o quero dormir, meu bem\nMas disso voc\u00EA j\u00E1 sabe\nDia sol e areia quente\nDe noite eu vivo a cidade\nProcuro em voc\u00EA\nUma poesia, me hipnotiza\nSomos s\u00F3 mais um clich\u00EA\nS\u00F3 falta voc\u00EA ver\nQue eu vi (que eu vi)\nQue eu vi de longe\nDivina miopia\nPois, se chegar perto demais tudo perde a magia\nMas voc\u00EA nem me notou\nT\u00E3o bonita essa dor\nQue excita o meu cora\u00E7\u00E3o\nPenso em voc\u00EA, bebo dessa ilus\u00E3o\nDeixa vir chuva de ver\u00E3o\nN\u00E3o, n\u00E3o v\u00E1 embora n\u00E3o\nNoite escura\nDeixa imaginar\nN\u00E3o contente, aguardente \u00E9 o que faz chover\nCamar\u00E1\nVou te convencer\nMinha cidade encanta, oh\nCanto a canto, a rua chama\nE ela n\u00E3o se cansa\nEssa paix\u00E3o de esquina \u00E9 paix\u00E3o dilu\u00EDda\nPois, se chegar perto demais acaba a fantasia\nMas voc\u00EA nem me notou\nT\u00E3o bonita essa dor\nQue excita o meu cora\u00E7\u00E3o\nPenso em voc\u00EA, bebo dessa ilus\u00E3o\nDeixa vir chuva de ver\u00E3o\nN\u00E3o, n\u00E3o vai embora n\u00E3o",
+  "Preview": "N\u00E3o quero dormir, meu bem\nMas disso voc\u00EA j\u00E1 sabe\nDia sol e areia quente\nDe noite eu vivo a cidade\nProcuro em voc\u00EA",
+  "Cues": [
+    {
+      "Seconds": 11.68,
+      "Text": "N\u00E3o quero dormir, meu bem",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 14.58,
+      "Text": "Mas disso voc\u00EA j\u00E1 sabe",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 16.81,
+      "Text": "Dia sol e areia quente",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 19.1,
+      "Text": "De noite eu vivo a cidade",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 25.16,
+      "Text": "Procuro em voc\u00EA",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 26.53,
+      "Text": "Uma poesia, me hipnotiza",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 28.56,
+      "Text": "Somos s\u00F3 mais um clich\u00EA",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 31.12,
+      "Text": "S\u00F3 falta voc\u00EA ver",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 36.25,
+      "Text": "Que eu vi (que eu vi)",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 38.55,
+      "Text": "Que eu vi de longe",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 40.98,
+      "Text": "Divina miopia",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 45.37,
+      "Text": "Pois, se chegar perto demais tudo perde a magia",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 48.76,
+      "Text": "Mas voc\u00EA nem me notou",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 55.07,
+      "Text": "T\u00E3o bonita essa dor",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 59.66,
+      "Text": "Que excita o meu cora\u00E7\u00E3o",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 94.42,
+      "Text": "Penso em voc\u00EA, bebo dessa ilus\u00E3o",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 95.31,
+      "Text": "Deixa vir chuva de ver\u00E3o",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 96.55,
+      "Text": "N\u00E3o, n\u00E3o v\u00E1 embora n\u00E3o",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 97.84,
+      "Text": "Noite escura",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 97.97999999999999,
+      "Text": "Deixa imaginar",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 97.97999999999999,
+      "Text": "N\u00E3o contente, aguardente \u00E9 o que faz chover",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 105.69,
+      "Text": "Camar\u00E1",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 105.69,
+      "Text": "Vou te convencer",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 108.47999999999999,
+      "Text": "Minha cidade encanta, oh",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 111.43,
+      "Text": "Canto a canto, a rua chama",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 114.68,
+      "Text": "E ela n\u00E3o se cansa",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 117.35,
+      "Text": "Essa paix\u00E3o de esquina \u00E9 paix\u00E3o dilu\u00EDda",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 124.23,
+      "Text": "Pois, se chegar perto demais acaba a fantasia",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 127.87,
+      "Text": "Mas voc\u00EA nem me notou",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 134.17,
+      "Text": "T\u00E3o bonita essa dor",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 136.96,
+      "Text": "Que excita o meu cora\u00E7\u00E3o",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 140.16,
+      "Text": "Penso em voc\u00EA, bebo dessa ilus\u00E3o",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 145.76,
+      "Text": "Deixa vir chuva de ver\u00E3o",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 151.15,
+      "Text": "N\u00E3o, n\u00E3o vai embora n\u00E3o",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    }
+  ],
+  "ArtistMatches": true,
+  "MatchScore": 0,
+  "MatchMargin": 0,
+  "CandidateCount": 0
+}

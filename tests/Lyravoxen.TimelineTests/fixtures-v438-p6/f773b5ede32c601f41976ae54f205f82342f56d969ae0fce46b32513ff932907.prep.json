@@ -1,0 +1,629 @@
+{
+  "SchemaVersion": 3,
+  "CacheKey": "f773b5ede32c601f41976ae54f205f82342f56d969ae0fce46b32513ff932907",
+  "VideoId": "k6x4xk2XtsY",
+  "SourceVideoId": "",
+  "Mode": 1,
+  "Source": "hybrid-lookup",
+  "EngineVersion": "lyrics-discovery/3",
+  "CreatedAtUtc": "2026-12-14T16:50:49.1832178Z",
+  "ExpiresAtUtc": "2027-01-13T16:50:49.1832178Z",
+  "Availability": 1,
+  "VideoTitle": "Jeov\u00E1 Jireh - Aline Barros (Playback Oficial Com Letra)",
+  "VideoChannel": "Elias Instrumental",
+  "GuessTrack": "Jeov\u00E1 Jireh",
+  "GuessArtist": "Aline Barros",
+  "FoundTrack": "Jeov\u00E1 Jireh",
+  "FoundArtist": "Aline Barros",
+  "CueCount": 0,
+  "CatalogResults": 42,
+  "PreviewCreatedAt": "2026-12-14T13:50:49.1828742-03:00",
+  "PlainText": "Oh, Deus provedor\nJeov\u00E1 Jireh\nO fogo n\u00E3o me queima\nNas \u00E1guas, n\u00E3o vou afundar\nPois est\u00E1s comigo\nN\u00E3o estou sozinho\nEu estou guardado\nNo esconderijo\nN\u00E3o estou sozinho\nTu est\u00E1s comigo\nTemer por que se eu estou\nGuardado por quem nunca perdeu batalhas?\nSeu nome \u00E9 Jeov\u00E1 Jireh\nIr\u00E1s prover de novo, eu creio em ti\nHaja o que houver, venha o que vier\nIr\u00E1s prover de novo, eu creio em ti\nEu n\u00E3o vivo do que vejo, vivo do que creio\nIr\u00E1s prover de novo, eu creio em ti\nO fogo n\u00E3o me queima\nNas \u00E1guas, n\u00E3o vou afundar\nPois est\u00E1s comigo\nN\u00E3o estou sozinho\nEu estou guardado\nNo esconderijo\nN\u00E3o estou sozinho\nTu est\u00E1s comigo\nTemer por que se eu estou\nGuardado por quem nunca perdeu batalhas?\nSeu nome \u00E9 Jeov\u00E1 Jireh\nIr\u00E1s prover de novo, eu creio em ti\nHaja o que houver (\u00E9), venha o que vier\nIr\u00E1s prover de novo, eu creio em ti\nEu n\u00E3o vivo do que vejo, mas eu vivo do que creio\nIr\u00E1s prover de novo (sim, senhor), eu creio em ti, i\u00EA\nA tempestade e o vento forte\nN\u00E3o v\u00E3o roubar a minha f\u00E9 em ti, meu Deus\nA tempestade e o vento forte\nN\u00E3o v\u00E3o roubar a minha f\u00E9 (n\u00E3o, n\u00E3o, n\u00E3)\nEm ti, meu Deus (n\u00E3o v\u00E3o roubar a minha f\u00E9)\nA tempestade e o vento forte\nN\u00E3o v\u00E3o roubar a minha f\u00E9 em ti, meu Deus\n(A tempestade) oh, a tempestade n\u00E3o vai\n(E o vento forte) o vento forte n\u00E3o vai\nN\u00E3o v\u00E3o roubar a minha f\u00E9 em ti, meu Deus\nEm ti, meu Deus\nEm ti, meu Deus\nTemer por qu\u00EA?\nSe eu estou guardado por quem nunca perdeu batalhas\nSeu nome \u00E9 Jeov\u00E1 Jireh\nIr\u00E1s prover de novo, sim, sim (eu creio em ti)\nHaja o que houver, venha o que vier\nIr\u00E1s prover de novo, eu creio (em ti), eu creio\nEu n\u00E3o vivo do que vejo, vivo do que creio\nIr\u00E1s prover de novo, eu creio em ti\nEu creio em ti\nIr\u00E1s prover de novo\nSim, eu sei, sim, eu sei\nSim, eu sei\nSim, eu sei\nSim, eu sei",
+  "Preview": "Oh, Deus provedor\nJeov\u00E1 Jireh\nO fogo n\u00E3o me queima\nNas \u00E1guas, n\u00E3o vou afundar\nPois est\u00E1s comigo",
+  "Cues": [
+    {
+      "Seconds": 18.57,
+      "Text": "Oh, Deus provedor",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 25.37,
+      "Text": "Jeov\u00E1 Jireh",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 31.15,
+      "Text": "O fogo n\u00E3o me queima",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 34.66,
+      "Text": "Nas \u00E1guas, n\u00E3o vou afundar",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 38.56,
+      "Text": "Pois est\u00E1s comigo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 41.95,
+      "Text": "N\u00E3o estou sozinho",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 45.46,
+      "Text": "Eu estou guardado",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 49.12,
+      "Text": "No esconderijo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 52.69,
+      "Text": "N\u00E3o estou sozinho",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 56.23,
+      "Text": "Tu est\u00E1s comigo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 61.15,
+      "Text": "Temer por que se eu estou",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 68.64,
+      "Text": "Guardado por quem nunca perdeu batalhas?",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 75.58,
+      "Text": "Seu nome \u00E9 Jeov\u00E1 Jireh",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 81.34,
+      "Text": "Ir\u00E1s prover de novo, eu creio em ti",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 89.32,
+      "Text": "Haja o que houver, venha o que vier",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 95.74000000000001,
+      "Text": "Ir\u00E1s prover de novo, eu creio em ti",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 103.1,
+      "Text": "Eu n\u00E3o vivo do que vejo, vivo do que creio",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 110.08,
+      "Text": "Ir\u00E1s prover de novo, eu creio em ti",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 124.27,
+      "Text": "O fogo n\u00E3o me queima",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 127.62,
+      "Text": "Nas \u00E1guas, n\u00E3o vou afundar",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 131.53,
+      "Text": "Pois est\u00E1s comigo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 135.13,
+      "Text": "N\u00E3o estou sozinho",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 138.71,
+      "Text": "Eu estou guardado",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 142.09,
+      "Text": "No esconderijo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 145.81,
+      "Text": "N\u00E3o estou sozinho",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 149.44,
+      "Text": "Tu est\u00E1s comigo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 154.27,
+      "Text": "Temer por que se eu estou",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 157.75,
+      "Text": "Guardado por quem nunca perdeu batalhas?",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 168.52,
+      "Text": "Seu nome \u00E9 Jeov\u00E1 Jireh",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 174.42000000000002,
+      "Text": "Ir\u00E1s prover de novo, eu creio em ti",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 182.48,
+      "Text": "Haja o que houver (\u00E9), venha o que vier",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 188.89,
+      "Text": "Ir\u00E1s prover de novo, eu creio em ti",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 195.9,
+      "Text": "Eu n\u00E3o vivo do que vejo, mas eu vivo do que creio",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 203.03,
+      "Text": "Ir\u00E1s prover de novo (sim, senhor), eu creio em ti, i\u00EA",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 225.86,
+      "Text": "A tempestade e o vento forte",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 233.26,
+      "Text": "N\u00E3o v\u00E3o roubar a minha f\u00E9 em ti, meu Deus",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 240.39,
+      "Text": "A tempestade e o vento forte",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 247.42,
+      "Text": "N\u00E3o v\u00E3o roubar a minha f\u00E9 (n\u00E3o, n\u00E3o, n\u00E3)",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 252.28,
+      "Text": "Em ti, meu Deus (n\u00E3o v\u00E3o roubar a minha f\u00E9)",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 254.78,
+      "Text": "A tempestade e o vento forte",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 261.86,
+      "Text": "N\u00E3o v\u00E3o roubar a minha f\u00E9 em ti, meu Deus",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 268.83,
+      "Text": "(A tempestade) oh, a tempestade n\u00E3o vai",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 272.63,
+      "Text": "(E o vento forte) o vento forte n\u00E3o vai",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 276.04,
+      "Text": "N\u00E3o v\u00E3o roubar a minha f\u00E9 em ti, meu Deus",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 284.27,
+      "Text": "Em ti, meu Deus",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 287.65,
+      "Text": "Em ti, meu Deus",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 297.79,
+      "Text": "Temer por qu\u00EA?",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 301.28,
+      "Text": "Se eu estou guardado por quem nunca perdeu batalhas",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 311.83,
+      "Text": "Seu nome \u00E9 Jeov\u00E1 Jireh",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 317.76,
+      "Text": "Ir\u00E1s prover de novo, sim, sim (eu creio em ti)",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 325.9,
+      "Text": "Haja o que houver, venha o que vier",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 332.07,
+      "Text": "Ir\u00E1s prover de novo, eu creio (em ti), eu creio",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 339.28,
+      "Text": "Eu n\u00E3o vivo do que vejo, vivo do que creio",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 346.40999999999997,
+      "Text": "Ir\u00E1s prover de novo, eu creio em ti",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 356.57,
+      "Text": "Eu creio em ti",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 360.5,
+      "Text": "Ir\u00E1s prover de novo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 364.55,
+      "Text": "Sim, eu sei, sim, eu sei",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 370.44,
+      "Text": "Sim, eu sei",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 379.85,
+      "Text": "Sim, eu sei",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 387.97,
+      "Text": "Sim, eu sei",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    }
+  ],
+  "ArtistMatches": true,
+  "MatchScore": 0,
+  "MatchMargin": 0,
+  "CandidateCount": 0
+}

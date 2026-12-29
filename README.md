@@ -43,3 +43,8 @@ O pacote portátil é publicado como self-contained para .NET 8; o WebView2 Runt
 - O CI valida publicação Windows x64 e testes automatizados da linha do tempo; não substitui teste físico com projetor, WebView2 e Holyrics.
 - Compatibilidade real ainda precisa ser validada nos computadores Intel Core i5-3470 e Xeon E5-2689.
 - APK Android exigiria um projeto separado.
+
+
+## Protocolo obrigatório para agentes e continuidade
+
+Antes de qualquer alteração ou consulta técnica sobre o estado do projeto, leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico do Cadastro de Letras](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo ativo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md). Registre a intenção no GitHub antes de implementar. A Ajuda e a área Letras do controle remoto devem acompanhar as mudanças pertinentes. As outras abas permanecem protegidas.

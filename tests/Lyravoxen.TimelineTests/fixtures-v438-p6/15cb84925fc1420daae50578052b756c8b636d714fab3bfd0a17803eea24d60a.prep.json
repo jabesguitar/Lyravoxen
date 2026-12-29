@@ -1,0 +1,379 @@
+{
+  "SchemaVersion": 3,
+  "CacheKey": "15cb84925fc1420daae50578052b756c8b636d714fab3bfd0a17803eea24d60a",
+  "VideoId": "bykZGja5ugk",
+  "SourceVideoId": "",
+  "Mode": 1,
+  "Source": "hybrid-lookup",
+  "EngineVersion": "lyrics-discovery/3",
+  "CreatedAtUtc": "2026-12-14T16:51:10.8059018Z",
+  "ExpiresAtUtc": "2027-01-13T16:51:10.8059018Z",
+  "Availability": 1,
+  "VideoTitle": "Aline Nascimento | Eu Vou (Playback)",
+  "VideoChannel": "Aline for Kids",
+  "GuessTrack": "Eu Vou",
+  "GuessArtist": "Aline Nascimento",
+  "FoundTrack": "Eu Vou",
+  "FoundArtist": "Feliz7Play",
+  "CueCount": 0,
+  "CatalogResults": 25,
+  "PreviewCreatedAt": "2026-12-14T13:51:10.8055848-03:00",
+  "PlainText": "Eu n\u00E3o serei aquele que ouve apenas por ouvir\nTua palavra, diz: Que o teu amor, est\u00E1 em mim\nO sacerd\u00F3cio \u00E9 meu, desde que pela f\u00E9 eu aceitei\nE a miss\u00E3o recebi\nEu vou, levar teu nome ao mundo inteiro\nEu vou, o teu amor n\u00E3o \u00E9 segredo\nEu vou, pois esse \u00E9 o teu desejo\nQue venha o teu reino, s\u00F3 me resta dizer\nEu vou\nA quem pedir raz\u00E3o da minha f\u00E9, raz\u00E3o darei\nPessoas clamam por amor, amor eu levarei\nNas \u00E1guas eu renasci, recebi o chamado pra servir\nJ\u00E1 pensei, decidi\nEu vou, levar teu nome ao mundo inteiro\nEu vou, o teu amor n\u00E3o \u00E9 segredo\nEu vou, pois esse \u00E9 o teu desejo\nQue venha o teu reino, s\u00F3 me resta dizer\nEu vou\nEu abro m\u00E3o de mim e cumpro teu querer\nO teu esp\u00EDrito em mim, me enche de poder\nEu quero ver tua gl\u00F3ria no c\u00E9u, aparecer\nEu abro m\u00E3o de mim e cumpro teu querer\nO teu esp\u00EDrito em mim, me enche de poder\nEu quero ver tua gl\u00F3ria no c\u00E9u, aparecer\nEu vou, levar teu nome ao mundo inteiro\nEu vou, o teu amor n\u00E3o \u00E9 segredo\nEu vou, pois esse \u00E9 o teu desejo\nQue venha o teu reino, s\u00F3 me resta dizer\nEu vou, levar teu nome ao mundo inteiro\nEu vou, o teu amor n\u00E3o \u00E9 segredo\nEu vou, pois esse \u00E9 o teu desejo\nQue venha o teu reino, s\u00F3 me resta dizer\nEu vou\nS\u00F3 me resta dizer\nEu vou",
+  "Preview": "Eu n\u00E3o serei aquele que ouve apenas por ouvir\nTua palavra, diz: Que o teu amor, est\u00E1 em mim\nO sacerd\u00F3cio \u00E9 meu, desde que pela f\u00E9 eu aceitei\nE a miss\u00E3o recebi\nEu vou, levar teu nome ao mundo inteiro",
+  "Cues": [
+    {
+      "Seconds": 20.75,
+      "Text": "Eu n\u00E3o serei aquele que ouve apenas por ouvir",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 30.1,
+      "Text": "Tua palavra, diz: Que o teu amor, est\u00E1 em mim",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 39.8,
+      "Text": "O sacerd\u00F3cio \u00E9 meu, desde que pela f\u00E9 eu aceitei",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 47.91,
+      "Text": "E a miss\u00E3o recebi",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 52.23,
+      "Text": "Eu vou, levar teu nome ao mundo inteiro",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 56.74,
+      "Text": "Eu vou, o teu amor n\u00E3o \u00E9 segredo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 61.69,
+      "Text": "Eu vou, pois esse \u00E9 o teu desejo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 65.29,
+      "Text": "Que venha o teu reino, s\u00F3 me resta dizer",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 70.18,
+      "Text": "Eu vou",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 75.85,
+      "Text": "A quem pedir raz\u00E3o da minha f\u00E9, raz\u00E3o darei",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 85.31,
+      "Text": "Pessoas clamam por amor, amor eu levarei",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 94.93,
+      "Text": "Nas \u00E1guas eu renasci, recebi o chamado pra servir",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 103.34,
+      "Text": "J\u00E1 pensei, decidi",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 107.16,
+      "Text": "Eu vou, levar teu nome ao mundo inteiro",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 112.09,
+      "Text": "Eu vou, o teu amor n\u00E3o \u00E9 segredo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 116.88,
+      "Text": "Eu vou, pois esse \u00E9 o teu desejo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 120.31,
+      "Text": "Que venha o teu reino, s\u00F3 me resta dizer",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 125.3,
+      "Text": "Eu vou",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 130.97,
+      "Text": "Eu abro m\u00E3o de mim e cumpro teu querer",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 135.94,
+      "Text": "O teu esp\u00EDrito em mim, me enche de poder",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 140.59,
+      "Text": "Eu quero ver tua gl\u00F3ria no c\u00E9u, aparecer",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 150.09,
+      "Text": "Eu abro m\u00E3o de mim e cumpro teu querer",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 155.13,
+      "Text": "O teu esp\u00EDrito em mim, me enche de poder",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 159.7,
+      "Text": "Eu quero ver tua gl\u00F3ria no c\u00E9u, aparecer",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 169.76,
+      "Text": "Eu vou, levar teu nome ao mundo inteiro",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 174.6,
+      "Text": "Eu vou, o teu amor n\u00E3o \u00E9 segredo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 179.38,
+      "Text": "Eu vou, pois esse \u00E9 o teu desejo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 182.89,
+      "Text": "Que venha o teu reino, s\u00F3 me resta dizer",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 188.95,
+      "Text": "Eu vou, levar teu nome ao mundo inteiro",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 193.71,
+      "Text": "Eu vou, o teu amor n\u00E3o \u00E9 segredo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 198.51,
+      "Text": "Eu vou, pois esse \u00E9 o teu desejo",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 202.09,
+      "Text": "Que venha o teu reino, s\u00F3 me resta dizer",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 206.92000000000002,
+      "Text": "Eu vou",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 212.02,
+      "Text": "S\u00F3 me resta dizer",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    },
+    {
+      "Seconds": 214,
+      "Text": "Eu vou",
+      "SectionId": "",
+      "OccurrenceIndex": 0,
+      "SourceLineIndex": -1,
+      "Confidence": null,
+      "NeedsReview": false,
+      "IsManual": false
+    }
+  ],
+  "ArtistMatches": false,
+  "MatchScore": 0,
+  "MatchMargin": 0,
+  "CandidateCount": 0
+}
