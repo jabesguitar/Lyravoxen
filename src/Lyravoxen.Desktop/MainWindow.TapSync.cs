@@ -1,59 +1,92 @@
 using System.Windows;
-using Lyravoxen.Models;
 
 namespace Lyravoxen;
 
-// Marcação manual por toque: um toque por estrofe, para músicas playback (sem voz).
+// Marcação manual sequencial por cartão/slide.
+// Cada cartão representa o bloco de projeção que o usuário visualiza e marca no áudio.
 public partial class MainWindow
 {
     private bool _tapActive;
-    private List<List<string>> _tapStanzas = new();
-    private readonly List<double> _tapStarts = new();
-
-    private const double TapSecondsPerLineForLast = 3.0;
+    private bool _tapSessionPreviousDraftProjectionActive;
+    private bool _tapSessionPreviousDirty;
+    private readonly List<LyricsEditorCard> _tapMarkedCards = new();
 
     private async void TapStart_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = LyricsLineCardsList.SelectedItem as LyricsEditorCard;
+        if (selected?.Seconds.HasValue == true) selected = null;
+        await StartTapSequenceAsync(selected, markImmediately: false);
+    }
+
+    private async void TapContinueFromHere_Click(object sender, RoutedEventArgs e)
+    {
+        if (LyricsLineCardsList.SelectedItem is not LyricsEditorCard selected)
+        {
+            StatusText.Text = "Selecione o cartão da frase que está sendo cantada e clique em Continuar daqui.";
+            return;
+        }
+        await StartTapSequenceAsync(selected, markImmediately: true);
+    }
+
+    private async Task<bool> StartTapSequenceAsync(LyricsEditorCard? preferredCard, bool markImmediately)
     {
         if (_currentVideo is null)
         {
             StatusText.Text = "Carregue primeiro a música na aba Ao vivo e dê play.";
             WorkspaceTabs.SelectedIndex = 0;
-            return;
+            return false;
         }
         if (!_isLocalAudioPlaying && _lastPlayerState != 1)
         {
-            StatusText.Text = "Dê play na música antes de iniciar a marcação por toque.";
-            return;
+            StatusText.Text = "A música precisa estar tocando para registrar a posição atual.";
+            WorkspaceTabs.SelectedIndex = 0;
+            return false;
         }
-
-        var stanzas = TapSyncPlanner.SplitStanzas(ManualLyricsBox.Text);
-        if (stanzas.Count == 0)
+        if (_lyricsEditorCards.Count == 0)
+            BuildLyricsCards_Click(this, new RoutedEventArgs());
+        if (_lyricsEditorCards.Count == 0)
         {
-            StatusText.Text = "Cole a letra completa (estrofes separadas por linha em branco) antes de marcar.";
-            return;
+            StatusText.Text = "Cole ou pesquise a letra e crie os cartões antes de iniciar a marcação.";
+            return false;
         }
 
-        if (_liveRecognition is not null) await StopAutoRecognitionAsync(savePartial: false);
+        var start = preferredCard is not null && _lyricsEditorCards.Contains(preferredCard)
+            ? preferredCard
+            : _lyricsEditorCards.FirstOrDefault(item => !item.Seconds.HasValue);
+        if (start is null)
+        {
+            StatusText.Text = "Todos os cartões já têm tempo. Selecione um cartão específico para remarcar.";
+            return false;
+        }
+        if (_liveRecognition is not null)
+            await StopAutoRecognitionAsync(savePartial: false);
+
+        _tapSessionPreviousDirty = _lyricsEditorHasUnsavedChanges;
+        _tapSessionPreviousDraftProjectionActive = _manualDraftProjectionActive;
+        _manualDraftProjectionActive = true;
         _autoSyncPending = false;
         _manualDraftActive = false;
-
-        _currentVideo.FullLyrics = ManualLyricsBox.Text.Trim();
-        SaveCurrentFullLyrics();
-
-        _tapStanzas = stanzas;
-        _tapStarts.Clear();
+        _tapMarkedCards.Clear();
         _tapActive = true;
-        // Congela a projeção automática de marcações antigas enquanto você marca.
-        _manualProjectionMode = true;
         _manualCueIndex = -1;
         _lastAutomaticCue = -1;
-        _ = ClearHolyricsForLiveDraftAsync();
-        PublishProjectionOnly("");
 
+        LyricsLineCardsList.SelectedItem = start;
+        LyricsLineCardsList.Focus();
         UpdateTapUi();
-        TapMarkButton.Focus();
-        NextProjectionPreviewText.Text = "Próxima estrofe: " + _tapStanzas[0][0];
-        StatusText.Text = "Marcação por toque iniciada. Toque (ou aperte Espaço) quando a 1ª estrofe começar.";
+        if (markImmediately)
+        {
+            MarkLyricsCard(start);
+            if (start.Seconds.HasValue) _tapMarkedCards.Add(start);
+            var next = _lyricsEditorCards.Skip(_lyricsEditorCards.IndexOf(start) + 1)
+                .FirstOrDefault(item => !item.Seconds.HasValue);
+            if (next is not null) LyricsLineCardsList.SelectedItem = next;
+            UpdateTapUi();
+            StatusText.Text = $"Posição atual registrada em {start.TimeLabel}. A marcação continuará a partir das próximas frases.";
+        }
+        else
+            StatusText.Text = "Marcação sequencial iniciada deste cartão. Pressione Espaço ou Marcar próxima no começo das frases.";
+        return true;
     }
 
     private void TapMark_Click(object sender, RoutedEventArgs e) => TapMarkStanza();
@@ -63,136 +96,94 @@ public partial class MainWindow
         if (!_tapActive) return;
         if (!_isLocalAudioPlaying && _lastPlayerState != 1)
         {
-            StatusText.Text = "A música está pausada. Retome a reprodução para marcar.";
-            return;
-        }
-        if (_tapStarts.Count >= _tapStanzas.Count)
-        {
-            // Todas marcadas: um toque a mais conclui.
-            TapFinish(save: true);
+            StatusText.Text = "A música está pausada. Retome a reprodução para marcar o próximo cartão.";
             return;
         }
 
-        var now = GetPlaybackSeconds();
-        if (_tapStarts.Count > 0 && now <= _tapStarts[^1] + 0.2)
+        var card = LyricsLineCardsList.SelectedItem as LyricsEditorCard;
+        if (card is null || card.Seconds.HasValue)
+            card = _lyricsEditorCards.FirstOrDefault(item => !item.Seconds.HasValue);
+
+        if (card is null)
         {
-            StatusText.Text = "Toque muito rápido ou música voltou no tempo. Aguarde a próxima estrofe (Backspace desfaz a última marca).";
+            StatusText.Text = "Todos os cartões já têm marcação. Conclua a sequência e use Salvar cadastro para gravar.";
+            UpdateTapUi();
             return;
         }
 
-        _tapStarts.Add(now);
-        var index = _tapStarts.Count - 1;
-        ShowTapStanza(index);
+        LyricsLineCardsList.SelectedItem = card;
+        MarkLyricsCard(card);
+        if (!card.Seconds.HasValue) return;
+
+        _tapMarkedCards.Add(card);
+        ProjectionPreviewText.Text = card.Text;
+        var next = _lyricsEditorCards.FirstOrDefault(item => !item.Seconds.HasValue);
+        NextProjectionPreviewText.Text = next is null ? "Fim da sequência." : "Próximo cartão: " + next.Text;
         UpdateTapUi();
-
-        if (_tapStarts.Count >= _tapStanzas.Count)
-            StatusText.Text = $"Estrofe {_tapStarts.Count} de {_tapStanzas.Count} marcada em {now:0.0}s. Última! Toque de novo ao fim da música (ou clique em Concluir e salvar).";
-        else
-            StatusText.Text = $"Estrofe {_tapStarts.Count} de {_tapStanzas.Count} marcada em {now:0.0}s.";
+        StatusText.Text = $"Cartão {card.SectionLabel} marcado em {card.TimeLabel}. Continue com Espaço ou clique em Marcar próxima.";
     }
 
-    private void ShowTapStanza(int index)
-    {
-        var marked = _tapStanzas.Take(index + 1).ToList();
-        var provisional = TapSyncPlanner.BuildCues(marked, _tapStarts, TapSecondsPerLineForLast);
-        var firstLine = TapSyncPlanner.LinesBefore(_tapStanzas, index);
-        var block = CueTimeline.BuildProjectionBlock(provisional, firstLine, _maxProjectionLines);
-        PublishLyric(block);
-        NextProjectionPreviewText.Text = index + 1 < _tapStanzas.Count
-            ? "Próxima estrofe: " + _tapStanzas[index + 1][0]
-            : "Próxima: —";
-    }
+    private void TapUndo() => TapUndo_Click(this, new RoutedEventArgs());
 
-    private void TapUndo_Click(object sender, RoutedEventArgs e) => TapUndo();
-
-    private void TapUndo()
+    private void TapUndo_Click(object sender, RoutedEventArgs e)
     {
-        if (!_tapActive) return;
-        if (_tapStarts.Count == 0)
+        if (!_tapActive)
         {
-            StatusText.Text = "Ainda não há marcas para desfazer.";
+            UndoLyricsMark_Click(this, new RoutedEventArgs());
             return;
         }
-
-        _tapStarts.RemoveAt(_tapStarts.Count - 1);
-        if (_tapStarts.Count > 0)
+        if (_tapMarkedCards.Count == 0)
         {
-            ShowTapStanza(_tapStarts.Count - 1);
+            StatusText.Text = "Não há marcação desta sequência para desfazer.";
+            return;
         }
-        else
-        {
-            PublishProjectionOnly("");
-            _ = ClearHolyricsForLiveDraftAsync();
-            NextProjectionPreviewText.Text = "Próxima estrofe: " + _tapStanzas[0][0];
-        }
-        UpdateTapUi();
-        StatusText.Text = $"Última marca desfeita. Estrofes marcadas: {_tapStarts.Count} de {_tapStanzas.Count}.";
+        UndoLyricsMark_Click(this, new RoutedEventArgs());
     }
 
     private void TapFinish_Click(object sender, RoutedEventArgs e) => TapFinish(save: true);
-
     private void TapCancel_Click(object sender, RoutedEventArgs e) => TapFinish(save: false);
 
     private void TapFinish(bool save)
     {
         if (!_tapActive) return;
-        var markedCount = _tapStarts.Count;
-        var total = _tapStanzas.Count;
-        var cues = save && markedCount > 0
-            ? TapSyncPlanner.BuildCues(_tapStanzas, _tapStarts, TapSecondsPerLineForLast)
-            : new List<LyricCue>();
 
-        _tapActive = false;
-        _manualProjectionMode = false;
-        _manualCueIndex = -1;
-        _lastAutomaticCue = -1;
-
-        if (save && cues.Count > 0)
+        var markedCount = _tapMarkedCards.Count;
+        if (!save)
         {
-            _cues.Clear();
-            _cues.AddRange(CueTimeline.Normalize(cues));
-            RefreshCueList();
-            PersistCurrentCues();
-            var partial = markedCount < total ? $" (marcadas {markedCount} de {total} estrofes; as demais ficaram sem tempo)" : "";
-            ManualSyncProgressText.Text = $"Marcação por toque concluída: {_cues.Count} frases salvas para {MusicTrackBox.Text}.{partial}";
-            ManualCurrentLineText.Text = "Sincronização por toque salva na biblioteca local.";
-            StatusText.Text = $"Marcação por toque salva: {_cues.Count} frases em {markedCount} estrofes{partial}.";
+            while (_tapMarkedCards.Count > 0)
+                UndoLyricsMark_Click(this, new RoutedEventArgs());
+            _manualDraftProjectionActive = _tapSessionPreviousDraftProjectionActive;
+            _lyricsEditorHasUnsavedChanges = _tapSessionPreviousDirty;
+            UpdateLyricsSaveState();
+            StatusText.Text = "Marcação sequencial cancelada. Os tempos feitos nesta sessão foram desfeitos.";
         }
         else
         {
-            StatusText.Text = save
-                ? "Nenhuma estrofe foi marcada; nada foi salvo."
-                : "Marcação por toque cancelada. A sincronização anterior foi mantida.";
+            SetLyricsEditorDirty($"Marcação sequencial concluída: {markedCount} cartões preparados no rascunho. Clique em Salvar cadastro para gravar.");
+            StatusText.Text = $"Marcação sequencial concluída: {markedCount} cartões preparados. O cadastro ainda não foi salvo.";
         }
 
-        NextProjectionPreviewText.Text = "Próxima: —";
+        _tapMarkedCards.Clear();
+        _tapActive = false;
+        _manualCueIndex = -1;
+        _lastAutomaticCue = -1;
         UpdateTapUi();
     }
 
     private void UpdateTapUi()
     {
-        TapStartButton.IsEnabled = !_tapActive;
-        TapMarkButton.IsEnabled = _tapActive;
-        TapUndoButton.IsEnabled = _tapActive && _tapStarts.Count > 0;
-        TapFinishButton.IsEnabled = _tapActive && _tapStarts.Count > 0;
-        TapCancelButton.IsEnabled = _tapActive;
-
         if (!_tapActive)
         {
-            TapMarkButton.Content = "TOQUE · próxima estrofe (Espaço)";
-            TapProgressText.Text = "Pronto para marcar.";
+            LyricsEditorStatus.Text = "Editor pronto. Selecione os cartões e marque cada bloco quando começar.";
             return;
         }
 
-        if (_tapStarts.Count < _tapStanzas.Count)
-        {
-            TapMarkButton.Content = $"TOQUE · estrofe {_tapStarts.Count + 1} de {_tapStanzas.Count} (Espaço)";
-            TapProgressText.Text = "Próxima: " + string.Join(" / ", _tapStanzas[_tapStarts.Count].Take(2));
-        }
-        else
-        {
-            TapMarkButton.Content = "Concluir (Espaço)";
-            TapProgressText.Text = "Todas as estrofes marcadas.";
-        }
+        var total = _lyricsEditorCards.Count;
+        var completed = _lyricsEditorCards.Count(card => card.Seconds.HasValue);
+        var next = _lyricsEditorCards.FirstOrDefault(card => !card.Seconds.HasValue);
+        LyricsEditorStatus.Text = $"MARCAÇÃO SEQUENCIAL · {completed} de {total} cartões com tempo.";
+        ManualSyncProgressText.Text = next is null
+            ? "Todos os cartões estão marcados. Conclua a sequência e depois clique em Salvar cadastro."
+            : "Próximo cartão: " + next.SectionLabel + " — " + next.Text + " · Espaço marca o selecionado.";
     }
 }

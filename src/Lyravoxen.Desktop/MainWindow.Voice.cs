@@ -10,7 +10,7 @@ namespace Lyravoxen;
 public partial class MainWindow
 {
     private static readonly string MicSettingPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "microfone.txt");
+        Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen", "microfone.txt");
 
     private MicrophoneReferenceService? _micService;
     private bool _micRecording;
@@ -37,7 +37,11 @@ public partial class MainWindow
             if (string.IsNullOrWhiteSpace(savedName) && BibleMicDeviceBox.SelectedItem is MicrophoneDevice current)
                 savedName = current.Name;
 
-            var devices = MicrophoneReferenceService.ListDevices();
+            var devices = new List<MicrophoneDevice>
+            {
+                new MicrophoneDevice(BibleVoiceDetectorService.AutoDetectDeviceNumber, "Automático (detectar dispositivo com voz)")
+            };
+            devices.AddRange(MicrophoneReferenceService.ListDevices());
             BibleMicDeviceBox.ItemsSource = devices;
             BibleMicDeviceBox.SelectedItem = devices.FirstOrDefault(d => d.Name == savedName) ?? devices[0];
             SetBibleStatus(devices.Count > 1
@@ -156,33 +160,65 @@ public partial class MainWindow
         }
     }
 
-    private void ShowVoiceConfirmation(BibleReference reference, string heard)
+    private BibleReference EnsureProjectableVerse(BibleReference reference)
     {
-        var canProject = reference.VerseStart.HasValue;
-        BibleVoiceHeardText.Text = "Entendi: " + reference + "    (ouvi: “" + heard + "”)";
-        BibleVoiceHintText.Text = canProject
-            ? "Enter confirma e projeta · Esc descarta"
-            : "Falta o versículo: escolha-o na lista ou fale de novo com o versículo.";
-        BibleVoiceConfirmButton.IsEnabled = canProject;
-        BibleVoiceConfirmPanel.Visibility = Visibility.Visible;
-        SetBibleStatus("Confira a referência entendida antes de projetar.");
+        var clamped = BibleReferenceParser.ClampReference(
+            reference,
+            _bibleVoiceMatcher is not null ? _bibleVoiceMatcher.GetMaxVerse : null);
+        if (clamped.VerseStart is int vs && vs >= 1) return clamped;
+        return new BibleReference(clamped.Book, clamped.Chapter, 1, null);
     }
 
-    private void HideVoiceConfirmation() => BibleVoiceConfirmPanel.Visibility = Visibility.Collapsed;
+    private void ShowVoiceConfirmation(BibleReference reference, string heard)
+    {
+        try
+        {
+            var projectable = EnsureProjectableVerse(reference);
+            BibleVoiceHeardText.Text = $"Entendi: {projectable}";
+            BibleVoiceHintText.Text = "Enter confirma e projeta · Esc descarta";
+            BibleVoiceConfirmButton.IsEnabled = true;
+            BibleVoiceConfirmPanel.Visibility = Visibility.Visible;
+            SetBibleStatus("Confira a referência entendida antes de projetar.");
+        }
+        catch (Exception ex) { AppLog.Error("ShowVoiceConfirmation", ex); }
+    }
 
-    private async void BibleVoiceConfirm_Click(object sender, RoutedEventArgs e) => await ConfirmVoiceProjectionAsync();
+    private void HideVoiceConfirmation()
+    {
+        try
+        {
+            if (BibleVoiceConfirmPanel is not null)
+                BibleVoiceConfirmPanel.Visibility = Visibility.Collapsed;
+            StopBibleTabPulse();
+        }
+        catch (Exception ex) { AppLog.Error("HideVoiceConfirmation", ex); }
+    }
+
+    private async void BibleVoiceConfirm_Click(object sender, RoutedEventArgs e)
+    {
+        try { await ConfirmVoiceProjectionAsync(); }
+        catch (Exception ex) { AppLog.Error("BibleVoiceConfirm_Click", ex); SetBibleStatus("Erro ao projetar versículo por voz."); }
+    }
 
     private void BibleVoiceDiscard_Click(object sender, RoutedEventArgs e)
     {
-        HideVoiceConfirmation();
-        SetBibleStatus("Referência por voz descartada.");
+        try
+        {
+            HideVoiceConfirmation();
+            SetBibleStatus("Referência por voz descartada.");
+        }
+        catch (Exception ex) { AppLog.Error("BibleVoiceDiscard_Click", ex); }
     }
 
     private async Task ConfirmVoiceProjectionAsync()
     {
-        if (BibleVoiceConfirmPanel.Visibility != Visibility.Visible || !BibleVoiceConfirmButton.IsEnabled) return;
-        HideVoiceConfirmation();
-        await ProjectBibleSelectionAsync();
+        try
+        {
+            if (BibleVoiceConfirmPanel.Visibility != Visibility.Visible || !BibleVoiceConfirmButton.IsEnabled) return;
+            HideVoiceConfirmation();
+            await ProjectBibleSelectionAsync();
+        }
+        catch (Exception ex) { AppLog.Error("ConfirmVoiceProjectionAsync", ex); SetBibleStatus("Erro ao projetar versículo por voz."); }
     }
 
     private void MainWindow_PreviewKeyUp(object sender, System.Windows.Input.KeyEventArgs e)
@@ -207,13 +243,6 @@ public partial class MainWindow
         var typing = e.OriginalSource is System.Windows.Controls.TextBox or
             System.Windows.Controls.Primitives.TextBoxBase or
             System.Windows.Controls.ComboBox;
-
-        if (e.Key == System.Windows.Input.Key.F4 && WorkspaceTabs.SelectedItem == BibleWorkspaceTab)
-        {
-            e.Handled = true;
-            if (!e.IsRepeat) BeginVoiceCapture();
-            return true;
-        }
 
         if (WorkspaceTabs.SelectedItem == BibleWorkspaceTab &&
             (e.Key == System.Windows.Input.Key.F2 || e.Key == System.Windows.Input.Key.F3))
@@ -302,5 +331,325 @@ public partial class MainWindow
                 return true;
         }
         return false;
+    }
+
+    // === Escuta contínua local da Bíblia por voz (microfone ou mesa de som) ===
+    private BibleVoiceMatcher? _bibleVoiceMatcher;
+    private BibleVoiceDetectorService? _bibleVoiceDetector;
+    private System.Windows.Threading.DispatcherTimer? _bibleTabPulseTimer;
+    private bool _bibleTabPulseOn;
+    private (BibleVoiceDetection Detection, string Transcript, long InferenceMs)? _pendingVoiceBibleDetection;
+    private readonly List<(BibleVoiceDetection Detection, string Transcript, long InferenceMs)> _recentVoiceBibleCaptures = new();
+
+    private BibleVoiceMatcher GetBibleVoiceMatcher()
+    {
+        if (_bibleVoiceMatcher is not null) return _bibleVoiceMatcher;
+        var matcher = new BibleVoiceMatcher(seedCommonVerses: true);
+        var cacheRoot = Path.Combine(Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen", "BibleCache");
+        _ = Task.Run(() => matcher.LoadCachedChaptersFromDirectory(cacheRoot));
+        _bibleVoiceMatcher = matcher;
+        return matcher;
+    }
+
+    private void BibleContinuousVoice_Click(object sender, RoutedEventArgs e)
+    {
+        if (_bibleVoiceDetector is { IsRunning: true })
+            StopContinuousBibleVoice();
+        else
+            StartContinuousBibleVoice();
+    }
+
+    private void StartContinuousBibleVoice()
+    {
+        try
+        {
+            if (BibleMicDeviceBox.Items.Count == 0) RefreshMicrophoneDevices();
+            var device = BibleMicDeviceBox.SelectedItem as MicrophoneDevice;
+            _bibleVoiceDetector ??= CreateBibleVoiceDetector();
+            _bibleVoiceDetector.Start(device?.Number ?? BibleVoiceDetectorService.AutoDetectDeviceNumber);
+            BibleContinuousVoiceButton.Content = "● Ouvindo voz";
+            BibleContinuousVoiceButton.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x12, 0x7A, 0x4E));
+            BibleVoiceMuteButton.IsEnabled = true;
+            BibleVoiceMuteButton.Content = "🔇 Mutar";
+            BibleVoiceMuteButton.ClearValue(System.Windows.Controls.Control.BackgroundProperty);
+            BibleVoiceStatusPill.Text = "Ouvindo...";
+            BibleVoiceStatusPill.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x9E, 0xF5, 0xC8));
+            SetBibleStatus($"Escuta de voz ativada ({_bibleVoiceDetector.ActiveDeviceLabel}). Fale uma referência ou trecho.");
+        }
+        catch (Exception ex)
+        {
+            SetBibleStatus("Não foi possível iniciar a escuta de voz: " + ex.Message);
+            BibleVoiceStatusPill.Text = "Erro";
+        }
+    }
+
+    private void StopContinuousBibleVoice()
+    {
+        try { _bibleVoiceDetector?.Stop(); } catch { }
+        BibleContinuousVoiceButton.Content = "🎙 Ouvir voz";
+        BibleContinuousVoiceButton.ClearValue(System.Windows.Controls.Control.BackgroundProperty);
+        BibleVoiceMuteButton.IsEnabled = false;
+        BibleVoiceMuteButton.Content = "🔇 Mutar";
+        BibleVoiceMuteButton.ClearValue(System.Windows.Controls.Control.BackgroundProperty);
+        BibleVoiceStatusPill.Text = "Desligado";
+        BibleVoiceStatusPill.Foreground = (System.Windows.Media.Brush)FindResource("TextMuted");
+        BibleMicLevelBar.Value = 0;
+        SetBibleStatus("Escuta de voz da Bíblia desligada.");
+    }
+
+    private void BibleVoiceMute_Click(object sender, RoutedEventArgs e)
+    {
+        if (_bibleVoiceDetector is not { IsRunning: true }) return;
+        bool nowMuted = !_bibleVoiceDetector.IsMuted;
+        _bibleVoiceDetector.IsMuted = nowMuted;
+        if (nowMuted)
+        {
+            BibleVoiceMuteButton.Content = "🔊 Desmutar";
+            BibleVoiceMuteButton.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x8C, 0x4A, 0x10));
+            SetBibleStatus("Escuta de voz mutada. Clique em 🔊 Desmutar para voltar a ouvir.");
+        }
+        else
+        {
+            BibleVoiceMuteButton.Content = "🔇 Mutar";
+            BibleVoiceMuteButton.ClearValue(System.Windows.Controls.Control.BackgroundProperty);
+            SetBibleStatus($"Escuta de voz reativada ({_bibleVoiceDetector.ActiveDeviceLabel}).");
+        }
+    }
+
+    private BibleVoiceDetectorService CreateBibleVoiceDetector()
+    {
+        // When the user explicitly enabled Voice Bible ("Ouvir voz"), never silently block the mic
+        // for background Pedidos pre-preparation.
+        var detector = new BibleVoiceDetectorService(
+            GetBibleVoiceMatcher(),
+            () => false);
+        detector.LevelChanged += (_, level) =>
+            Dispatcher.BeginInvoke(new Action(() => BibleMicLevelBar.Value = level));
+        detector.StatusChanged += (_, status) =>
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (status.StartsWith("Ouvindo", StringComparison.OrdinalIgnoreCase) &&
+                    (BibleVoiceStatusPill.Text.StartsWith("Ouviu:", StringComparison.OrdinalIgnoreCase) ||
+                     BibleVoiceStatusPill.Text.StartsWith("Detectado:", StringComparison.OrdinalIgnoreCase)))
+                    return;
+                BibleVoiceStatusPill.Text = status;
+                if (status.StartsWith("Pausado", StringComparison.OrdinalIgnoreCase))
+                    BibleVoiceStatusPill.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xFF, 0xB0, 0x20));
+                else if (status.StartsWith("Ouvindo", StringComparison.OrdinalIgnoreCase) || status.StartsWith("Processando", StringComparison.OrdinalIgnoreCase))
+                    BibleVoiceStatusPill.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x9E, 0xF5, 0xC8));
+                else
+                    BibleVoiceStatusPill.Foreground = (System.Windows.Media.Brush)FindResource("TextMuted");
+            }));
+        detector.TranscriptHeard += (_, payload) =>
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                var snippet = payload.Transcript.Length > 34 ? payload.Transcript[..31] + "..." : payload.Transcript;
+                BibleVoiceStatusPill.Text = $"Ouviu: “{snippet}” ({payload.InferenceMs / 1000.0:F1}s)";
+                BibleVoiceStatusPill.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x9E, 0xF5, 0xC8));
+            }));
+        detector.VerseDetected += (_, payload) =>
+            Dispatcher.BeginInvoke(new Action(async () =>
+            {
+                try
+                {
+                    var projectable = EnsureProjectableVerse(payload.Detection.Reference);
+                    BibleVoiceStatusPill.Text = $"Detectado: {projectable}";
+                    BibleVoiceStatusPill.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x6C, 0xFF, 0xA8));
+                    await OnContinuousBibleVerseDetectedAsync(payload.Detection, payload.Transcript, payload.InferenceMs);
+                }
+                catch (Exception ex) { AppLog.Error("VerseDetected UI", ex); }
+            }));
+        return detector;
+    }
+
+    private async Task OnContinuousBibleVerseDetectedAsync(BibleVoiceDetection detection, string transcript, long inferenceMs)
+    {
+        try
+        {
+            if (WorkspaceTabs.SelectedItem == BibleWorkspaceTab)
+            {
+                _pendingVoiceBibleDetection = null;
+                StopBibleTabPulse();
+                await PresentVoiceBibleDetectionAsync(detection, transcript, inferenceMs);
+            }
+            else
+            {
+                _pendingVoiceBibleDetection = (detection, transcript, inferenceMs);
+                StartBibleTabPulse();
+            }
+        }
+        catch (Exception ex) { AppLog.Error("OnContinuousBibleVerseDetectedAsync", ex); }
+    }
+
+    private async Task PresentVoiceBibleDetectionAsync(BibleVoiceDetection detection, string transcript, long inferenceMs)
+    {
+        try
+        {
+            var effectiveRef = EnsureProjectableVerse(detection.Reference);
+            bool defaultedToVerse1 = !detection.Reference.VerseStart.HasValue || detection.Reference.VerseStart.Value <= 0;
+            BibleSearchBox.Text = effectiveRef.ToString();
+            await LocateBibleReferenceAsync(project: false);
+
+            int pct = (int)Math.Round(detection.Confidence * 100);
+            string preview = detection.PreviewSnippet;
+            if (string.IsNullOrWhiteSpace(preview) && effectiveRef.VerseStart is int vs && vs >= 1 && vs <= _bibleVerses.Count)
+                preview = _bibleVerses[vs - 1].Text;
+            if (preview.Length > 130) preview = preview[..127] + "...";
+
+            string timingStr = inferenceMs < 1000 ? $"{inferenceMs}ms" : $"{inferenceMs / 1000.0:F1}s";
+            BibleVoiceHeardText.Text = string.IsNullOrWhiteSpace(preview)
+                ? $"{effectiveRef} ({pct}%)"
+                : $"{effectiveRef} ({pct}%) — “{preview}”";
+            BibleVoiceHintText.Text =
+                $"Captado por voz ({detection.SourceKind}, {timingStr}) · ouvi: “{transcript}”" +
+                (defaultedToVerse1 ? " · verso 1 pronto (Enter projeta · Esc ignora · ou clique outro verso)" : " · Enter projeta · Esc ignora");
+            BibleVoiceConfirmButton.IsEnabled = true;
+            BibleVoiceConfirmPanel.Visibility = Visibility.Visible;
+            RecordRecentVoiceBibleCapture(detection, transcript, inferenceMs);
+            SetBibleStatus($"Versículo captado por voz: {effectiveRef}. Clique em ▶ Projetar ou ✕ Ignorar.");
+        }
+        catch (Exception ex) { AppLog.Error("PresentVoiceBibleDetectionAsync", ex); }
+    }
+
+    private void RecordRecentVoiceBibleCapture(BibleVoiceDetection detection, string transcript, long inferenceMs)
+    {
+        var key = EnsureProjectableVerse(detection.Reference).ToString();
+        _recentVoiceBibleCaptures.RemoveAll(x => string.Equals(EnsureProjectableVerse(x.Detection.Reference).ToString(), key, StringComparison.Ordinal));
+        _recentVoiceBibleCaptures.Insert(0, (detection, transcript, inferenceMs));
+        while (_recentVoiceBibleCaptures.Count > 5) _recentVoiceBibleCaptures.RemoveAt(_recentVoiceBibleCaptures.Count - 1);
+
+        if (BibleVoiceRecentPanel is null) return;
+        BibleVoiceRecentPanel.Children.Clear();
+        if (_recentVoiceBibleCaptures.Count <= 1)
+        {
+            BibleVoiceRecentPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var lbl = new System.Windows.Controls.TextBlock
+        {
+            Text = "Recentes:",
+            Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x9E, 0xD5, 0xF5)),
+            FontSize = 10.5,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 6, 0)
+        };
+        BibleVoiceRecentPanel.Children.Add(lbl);
+        foreach (var item in _recentVoiceBibleCaptures)
+        {
+            var captured = item;
+            var rText = EnsureProjectableVerse(captured.Detection.Reference).ToString();
+            var btn = new System.Windows.Controls.Button
+            {
+                Content = rText,
+                FontSize = 10.5,
+                Padding = new Thickness(7, 2, 7, 2),
+                Margin = new Thickness(0, 0, 5, 2),
+                MinHeight = 22,
+                Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x0E, 0x35, 0x5C)),
+                Foreground = System.Windows.Media.Brushes.White,
+                ToolTip = $"Selecionar {rText} para projetar"
+            };
+            btn.Click += async (_, _) => await PresentVoiceBibleDetectionAsync(captured.Detection, captured.Transcript, captured.InferenceMs);
+            BibleVoiceRecentPanel.Children.Add(btn);
+        }
+        BibleVoiceRecentPanel.Visibility = Visibility.Visible;
+    }
+
+    private void OnBibleTabActivatedForVoice()
+    {
+        StopBibleTabPulse();
+        if (_pendingVoiceBibleDetection is { } pending)
+        {
+            _pendingVoiceBibleDetection = null;
+            _ = PresentVoiceBibleDetectionAsync(pending.Detection, pending.Transcript, pending.InferenceMs);
+        }
+    }
+
+    private void ApplyBibleTabPulseVisual(bool on)
+    {
+        // Pulse the ENTIRE Bíblia tab button in a vibrant harmonious teal/gold glow (no tiny dot).
+        var bg = on
+            ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xD9, 0x77, 0x06))
+            : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x0F, 0x76, 0x6E));
+        var border = on
+            ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xFB, 0xBF, 0x24))
+            : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x38, 0xBD, 0xF8));
+        var iconBg = on
+            ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF5, 0x9E, 0x0B))
+            : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x14, 0xB8, 0xA6));
+
+        if (BibleWorkspaceTab is not null)
+        {
+            BibleWorkspaceTab.Background = bg;
+            BibleWorkspaceTab.BorderBrush = border;
+        }
+        if (BibleTabPulseBorder is not null)
+        {
+            BibleTabPulseBorder.Background = System.Windows.Media.Brushes.Transparent;
+            BibleTabPulseBorder.BorderBrush = System.Windows.Media.Brushes.Transparent;
+        }
+        if (BibleVoiceTabIconBorder is not null)
+        {
+            BibleVoiceTabIconBorder.Background = iconBg;
+            BibleVoiceTabIconBorder.BorderBrush = border;
+        }
+        if (BibleTabHeaderText is not null)
+            BibleTabHeaderText.Foreground = System.Windows.Media.Brushes.White;
+    }
+
+    private void StartBibleTabPulse()
+    {
+        if (BibleVoiceAlertDot is not null)
+            BibleVoiceAlertDot.Visibility = Visibility.Collapsed;
+        _bibleTabPulseOn = true;
+        ApplyBibleTabPulseVisual(true);
+        if (_bibleTabPulseTimer is null)
+        {
+            _bibleTabPulseTimer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(520)
+            };
+            _bibleTabPulseTimer.Tick += (_, _) =>
+            {
+                _bibleTabPulseOn = !_bibleTabPulseOn;
+                ApplyBibleTabPulseVisual(_bibleTabPulseOn);
+            };
+        }
+        _bibleTabPulseTimer.Start();
+    }
+
+    private void StopBibleTabPulse()
+    {
+        _bibleTabPulseTimer?.Stop();
+        _bibleTabPulseOn = false;
+        if (BibleVoiceAlertDot is not null)
+        {
+            BibleVoiceAlertDot.Visibility = Visibility.Collapsed;
+            BibleVoiceAlertDot.Opacity = 1.0;
+        }
+        if (BibleWorkspaceTab is not null)
+        {
+            BibleWorkspaceTab.ClearValue(System.Windows.Controls.Control.BackgroundProperty);
+            BibleWorkspaceTab.ClearValue(System.Windows.Controls.Control.BorderBrushProperty);
+        }
+        if (BibleTabPulseBorder is not null)
+        {
+            BibleTabPulseBorder.Background = System.Windows.Media.Brushes.Transparent;
+            BibleTabPulseBorder.BorderBrush = System.Windows.Media.Brushes.Transparent;
+        }
+        if (BibleVoiceTabIconBorder is not null)
+        {
+            BibleVoiceTabIconBorder.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x0B, 0x42, 0x6B));
+            BibleVoiceTabIconBorder.BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xA8, 0xEF, 0xFF));
+        }
+        if (BibleTabHeaderText is not null)
+            BibleTabHeaderText.ClearValue(System.Windows.Controls.TextBlock.ForegroundProperty);
+    }
+
+    private void DisposeContinuousBibleVoice()
+    {
+        StopBibleTabPulse();
+        try { _bibleVoiceDetector?.Dispose(); } catch { }
+        _bibleVoiceDetector = null;
     }
 }
