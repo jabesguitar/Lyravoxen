@@ -92,6 +92,8 @@ public partial class MainWindow
     {
         var videoId = YouTubeLink.TryGetVideoId(_nextVideoUrl);
         if (videoId is null) return "Prepare uma próxima música antes.";
+        if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return RecordingLyricsHoldStore.ReviewMessage +
+            " Corrija pelo Cadastro de Letras no computador.";
         var problem = ValidateLyricsText(text, out var cleaned);
         if (problem is not null) return problem;
 
@@ -112,6 +114,7 @@ public partial class MainWindow
         if (artist.Length > 0) video.Artist = artist;
         video.FullLyrics = cleaned;
         video.SavedAt = DateTime.Now;
+        MarkLyricsRevision(video);
         SaveLibrary();
         RefreshLibrarySongs();
         _nextRejectedVideoId = null;
@@ -124,12 +127,16 @@ public partial class MainWindow
     private string LyricsTextForNowFromRemote(string text)
     {
         if (_currentVideo is null) return "Nenhuma música carregada.";
+        if (_lyricsEditorHasUnsavedChanges)
+        {
+            StoreLyricsEditorSessionBeforeMediaTransition();
+            return "O rascunho atual do Cadastro foi preservado. O controle não substituiu a edição pendente nem alterou a projeção ao vivo; salve/cancele esse rascunho no computador antes de preparar outra letra para esta faixa.";
+        }
         var problem = ValidateLyricsText(text, out var cleaned);
         if (problem is not null) return problem;
         ManualLyricsBox.Text = cleaned;
-        _currentVideo.FullLyrics = cleaned;
-        SaveCurrentFullLyrics();
-        return "✅ Letra colada (" + DescribeLyrics(cleaned) + "). Agora toque em Estimar tempos ou Marcar por toque.";
+        StageLegacyCueChanges("Letra colada pelo controle remoto preparada no rascunho. Clique em Salvar cadastro para gravar.", replacementLyrics: cleaned);
+        return "✅ Letra preparada (" + DescribeLyrics(cleaned) + "). Está no rascunho; use Salvar cadastro no PC para gravar.";
     }
 
     /// <summary>Rascunho de tempos em segundos (ver TapSyncPlanner.EstimateStarts). Se a música está tocando e já passou dos
@@ -151,16 +158,15 @@ public partial class MainWindow
         if (cues.Count == 0) return "Não foi possível estimar.";
 
         if (_tapActive) TapFinish(save: false);
-        _currentVideo.FullLyrics = text;
         _cues.Clear();
         _cues.AddRange(CueTimeline.Normalize(cues));
         RefreshCueList();
         _lastAutomaticCue = -1;
         _manualProjectionMode = false;
         _manualCueIndex = -1;
-        PersistCurrentCues();
+        StageLegacyCueChanges("Tempos estimados pelo controle remoto preparados no rascunho. Clique em Salvar cadastro para gravar.", replacementLyrics: text);
         var origin = first >= 0 ? "a 1ª estrofe começa em " + TimeSpan.FromSeconds(first).ToString(@"m\:ss") : "introdução estimada";
-        var message = "⏱ Tempos estimados (rascunho): " + _cues.Count + " frases, " + origin + ". Acompanhe e corrija com Frase ◀/▶ ou marque por toque.";
+        var message = "⏱ Tempos estimados (rascunho): " + _cues.Count + " frases, " + origin + ". Ainda não foram gravados; use Salvar cadastro.";
         StatusText.Text = message;
         return message;
     }
@@ -193,12 +199,135 @@ public partial class MainWindow
     }
 
     /// <summary>Estado extra enviado ao celular: marcação por toque, músicas salvas recentemente e o que falta na música atual.</summary>
+    private void EnsureRemoteLyricsCards()
+    {
+        if (_lyricsEditorCards.Count == 0 && !string.IsNullOrWhiteSpace(ManualLyricsBox.Text))
+            BuildLyricsCards_Click(this, new RoutedEventArgs());
+    }
+
+    private string RebuildRemoteLyricsCards()
+    {
+        if (_lyricsEditorHasUnsavedChanges)
+        {
+            StoreLyricsEditorSessionBeforeMediaTransition();
+            return "O rascunho atual foi preservado. A reconstrução pelo controle não substituirá uma edição pendente; retome ou salve o cadastro no computador primeiro.";
+        }
+        if (CurrentVideoHasSavedSynchronization())
+            return "Esta gravação já tem letra sincronizada salva. Os cartões continuam disponíveis para projeção, mas não podem ser reconstruídos ou editados.";
+        if (string.IsNullOrWhiteSpace(ManualLyricsBox.Text))
+            return "Cole ou pesquise uma letra no computador antes de gerar os cartões.";
+
+        BuildLyricsCards_Click(this, new RoutedEventArgs());
+        return _lyricsEditorCards.Count > 0
+            ? $"{_lyricsEditorCards.Count} cartões atualizados no computador. Selecione um cartão para projetar ou marque seu início durante a reprodução."
+            : "Não consegui dividir esta letra em cartões. Separe as partes com linhas em branco e tente novamente.";
+    }
+
+    private string BuildRemoteLyricsStateJson()
+    {
+        EnsureRemoteLyricsCards();
+        var selected = LyricsLineCardsList?.SelectedIndex ?? -1;
+        var playing = _isLocalAudioPlaying || _lastPlayerState == 1;
+        var current = _currentProjectedLyric ?? "";
+        var items = _lyricsEditorCards.Select((card, index) => new
+        {
+            index,
+            section = card.SectionLabel,
+            text = card.Text,
+            time = card.TimeLabel,
+            status = card.StatusLabel,
+            marked = card.Seconds.HasValue,
+            selected = index == selected
+        }).ToList();
+        return System.Text.Json.JsonSerializer.Serialize(new
+        {
+            track = _currentVideo is null ? "" : LibraryLabel(_currentVideo),
+            title = _lyricsEditorDraft?.TrackName ?? "",
+            composer = _lyricsEditorDraft?.Composer ?? "",
+            artist = _lyricsEditorDraft?.Artist ?? "",
+            playing,
+            mode = _manualProjectionMode ? "manual" : "automatic",
+            selected,
+            preview = current,
+            canMark = playing && selected >= 0,
+            hasSourceText = !string.IsNullOrWhiteSpace(ManualLyricsBox.Text),
+            unsaved = _lyricsEditorHasUnsavedChanges,
+            synchronized = CurrentVideoHasSavedSynchronization(),
+            archivePending = CurrentLyricsArchivePending,
+            items
+        });
+    }
+
+    private string ProjectRemoteLyricsBlock(string argument)
+    {
+        EnsureRemoteLyricsCards();
+        if (_lyricsEditorCards.Count == 0) return "A música atual ainda não tem letra em cartões.";
+        if (!int.TryParse(argument, out var requested)) return "Índice do bloco inválido.";
+        var index = ((requested % _lyricsEditorCards.Count) + _lyricsEditorCards.Count) % _lyricsEditorCards.Count;
+        _manualProjectionMode = true;
+        SyncLyricsProjectionModeControl();
+        LyricsLineCardsList.SelectedIndex = index;
+        LyricsLineCardsList.ScrollIntoView(LyricsLineCardsList.SelectedItem);
+        if (LyricsLineCardsList.SelectedItem is LyricsEditorCard card)
+            ProjectLyricsEditorCard(card);
+        return "Bloco " + (index + 1) + " de " + _lyricsEditorCards.Count + " projetado.";
+    }
+
+    private string StepRemoteLyricsBlock(string argument)
+    {
+        EnsureRemoteLyricsCards();
+        if (_lyricsEditorCards.Count == 0) return "A música atual ainda não tem letra em cartões.";
+        var direction = int.TryParse(argument, out var value) && value < 0 ? -1 : 1;
+        var next = LyricsNavigation.WrapIndex(LyricsLineCardsList.SelectedIndex, direction, _lyricsEditorCards.Count);
+        return ProjectRemoteLyricsBlock(next.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    private async Task<string> SetRemoteLyricsModeAsync(string argument)
+    {
+        var automatic = !string.Equals(argument, "manual", StringComparison.OrdinalIgnoreCase);
+        if (!automatic)
+        {
+            if (AutoLyricsProjectionToggle is not null) AutoLyricsProjectionToggle.IsChecked = false;
+            else _manualProjectionMode = true;
+            if (_liveRecognition is not null)
+                await StopAutoRecognitionAsync(savePartial: true);
+            return "Modo manual ativado. Toque em qualquer bloco para projetá-lo; anterior/próximo percorrem toda a sequência sem barreira.";
+        }
+
+        if (AutoLyricsProjectionToggle is not null) AutoLyricsProjectionToggle.IsChecked = true;
+        else _manualProjectionMode = false;
+        if (_currentVideo is null) return "Carregue uma música primeiro.";
+        if (CurrentVideoHasSavedSynchronization())
+            return "A letra sincronizada salva desta gravação já está ativa. O modo automático acompanha os tempos existentes sem iniciar reconhecimento ou alterar o rascunho.";
+        if (string.IsNullOrWhiteSpace(ManualLyricsBox.Text) && !string.IsNullOrWhiteSpace(_currentVideo.FullLyrics))
+        {
+            var wasLoading = _lyricsEditorLoadingDraft;
+            _lyricsEditorLoadingDraft = true;
+            try { ManualLyricsBox.Text = _currentVideo.FullLyrics; }
+            finally { _lyricsEditorLoadingDraft = wasLoading; }
+        }
+        if (_cues.Count > 0 && !_lyricsEditorCards.Any(card => !card.Seconds.HasValue))
+            return "Modo automático ativado. A letra acompanha os tempos já salvos.";
+        if (string.IsNullOrWhiteSpace(ManualLyricsBox.Text))
+            return "Esta música ainda não tem letra. Pesquise ou cole o texto no Cadastro de Letras.";
+        EnsureRemoteLyricsCards();
+        if (_isLocalAudioPlaying || _lastPlayerState == 1)
+        {
+            await StartAutoRecognitionAsync();
+            return "Reconhecimento automático iniciado. O áudio não foi reiniciado.";
+        }
+        _autoSyncPending = true;
+        return "Modo automático preparado. Ao iniciar a música, o reconhecimento e a sincronização começam sem reiniciar a faixa.";
+    }
+
     private object BuildTapState() => new
     {
         active = _tapActive,
-        marked = _tapStarts.Count,
-        total = _tapStanzas.Count,
-        nextLine = _tapActive && _tapStarts.Count < _tapStanzas.Count && _tapStanzas[_tapStarts.Count].Count > 0 ? _tapStanzas[_tapStarts.Count][0] : ""
+        marked = _tapMarkedCards.Count,
+        total = _lyricsEditorCards.Count,
+        nextLine = _tapActive
+            ? _lyricsEditorCards.FirstOrDefault(card => !card.Seconds.HasValue)?.Text ?? ""
+            : ""
     };
 
     private object BuildRecentSaved() => _library.SelectMany(folder => folder.Videos)
@@ -210,4 +339,60 @@ public partial class MainWindow
         .Take(8)
         .Select(video => new { id = video.VideoId, title = LibraryLabel(video), lyrics = video.Cues.Count > 0 ? "sync" : "text" })
         .ToList();
+
+    private string MarkRemoteLyricsCard()
+    {
+        EnsureRemoteLyricsCards();
+        if (CurrentVideoHasSavedSynchronization())
+            return "Esta música já tem sincronização salva. A marcação de tempo está protegida; use os cartões apenas para projetar.";
+        if (LyricsLineCardsList.SelectedItem is not LyricsEditorCard card)
+            return "Selecione um bloco antes de marcar o início.";
+        if (!_isLocalAudioPlaying && _lastPlayerState != 1)
+            return "Dê play na música antes de marcar o início da frase.";
+        MarkLyricsCard(card);
+        return StatusText.Text;
+    }
+
+    private string SaveRemoteLyricsDraft()
+    {
+        if (_currentVideo is null) return "Carregue uma música antes de salvar a letra.";
+        if (CurrentVideoHasSavedSynchronization())
+            return "A sincronização salva está protegida. O celular pode projetar os blocos, mas não editar ou substituir esta letra.";
+        if (!_lyricsEditorHasUnsavedChanges) return "Não há alterações pendentes no Cadastro de Letras.";
+        SaveLyricsEditor_Click(this, new System.Windows.RoutedEventArgs());
+        return StatusText.Text;
+    }
+
+    private string DiscardRemoteLyricsDraft()
+    {
+        if (CurrentVideoHasSavedSynchronization())
+            return "A letra sincronizada desta gravação está protegida; nenhum rascunho foi descartado.";
+        if (!_lyricsEditorHasUnsavedChanges) return "Não há rascunho pendente para descartar.";
+        DiscardLyricsEditorDraft();
+        return "Rascunho descartado. " + StatusText.Text;
+    }
+
+    private string RepeatRemoteLyricsOccurrence()
+    {
+        EnsureRemoteLyricsCards();
+        if (CurrentVideoHasSavedSynchronization())
+            return "Esta música já tem sincronização salva. Repetição/edição de blocos está protegida.";
+        if (LyricsLineCardsList.SelectedItem is not LyricsEditorCard)
+            return "Selecione um bloco antes de repetir.";
+        RepeatLyricsBlock_Click(this, new System.Windows.RoutedEventArgs());
+        return StatusText.Text;
+    }
+
+    private string MoveRemoteLyricsOccurrence(string argument)
+    {
+        EnsureRemoteLyricsCards();
+        if (CurrentVideoHasSavedSynchronization())
+            return "Esta música já tem sincronização salva. A ordem dos blocos está protegida.";
+        if (LyricsLineCardsList.SelectedItem is not LyricsEditorCard)
+            return "Selecione um bloco antes de mover.";
+        var direction = int.TryParse(argument, out var value) && value < 0 ? -1 : 1;
+        MoveSelectedLyricsCard(direction);
+        return StatusText.Text;
+    }
+
 }
