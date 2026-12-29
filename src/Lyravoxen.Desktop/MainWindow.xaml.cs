@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using Lyravoxen.Integration;
+using Lyravoxen.Offline;
 using Microsoft.Web.WebView2.Core;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
@@ -26,8 +27,15 @@ public partial class MainWindow : Window
     private readonly List<LyricCue> _cues = new();
     private List<string> _manualDraftLines = new();
     private readonly List<LyricCue> _manualDraftCues = new();
+    private bool _manualDraftCuesPendingSave;
+    private bool _manualDraftProjectionActive;
     private LiveAudioTranscriptionService? _liveRecognition;
+    private bool _whisperModelConsentGranted;
     private readonly BibleReaderService _bibleReader = new();
+    private readonly List<string> _bibleFavorites = new();
+    private readonly List<string> _bibleHistory = new();
+    private readonly string _bibleShortcutsFile = Path.Combine(
+        Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen", "bible-shortcuts.json");
     private IReadOnlyList<BibleBook> _bibleCatalog = Array.Empty<BibleBook>();
     private readonly Dictionary<int, BibleBook> _bibleLocalMap = new();
     private List<BibleVerseItem> _bibleVerses = new();
@@ -35,7 +43,9 @@ public partial class MainWindow : Window
     private bool _bibleUiUpdating;
     private bool _bibleSourceChosenByUser;
     private int _bibleLoadVersion;
+    private int _bibleSelectionProjectionRequest;
     private bool _automaticLyricsActive;
+    private bool _automaticLyricsStopping;
     // Letra salva antes de a música tocar: a sincronização começa sozinha no primeiro play.
     private bool _autoSyncPending;
     // Resultados seguidos sem casar com a letra; alarga a busca para o reconhecimento não travar.
@@ -46,7 +56,9 @@ public partial class MainWindow : Window
     private readonly List<VideoHistoryItem> _history = new();
     private readonly List<LibraryFolder> _library = new();
     private LibraryVideo? _currentVideo;
+    private LibraryVideo? _selectedLibraryVideo;
     private readonly DispatcherTimer _audioTimer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(80) };
+    private readonly DispatcherTimer _offlineCleanupTimer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMinutes(1) };
     private bool _isLocalAudioPlaying;
     private bool _playbackEnded;
     private bool _librarySelectionChanging;
@@ -55,7 +67,7 @@ public partial class MainWindow : Window
     private int _manualCueIndex = -1;
     private double _playerDurationSeconds;
     private double _lastKnownPlaybackSeconds;
-    private const double ProjectionLeadSeconds = 1.5;
+    private const double ProjectionLeadSeconds = 0.35;
     private int _lastPlayerState = -1;
     private bool _playerReady;
     private bool _isLoadingVideo;
@@ -64,40 +76,97 @@ public partial class MainWindow : Window
     private bool _searchWebViewReady;
     private int _browserTabNumber = 1;
     private string? _nextVideoUrl;
+    private LibraryVideo? _nextOfflineVideo;
     private string? _pendingQueueVideoId;
+    private LibraryVideo? _pendingQueueOfflineSelection;
+    private LibraryVideo? _pendingPreparedLocalNext;
+    private LibraryVideo? _pendingPreparedLocalNextSelection;
+    private string? _pendingPreparedLocalNextVideoId;
+    // Arquivo local mantido como reserva até o player do YouTube confirmar que começou a tocar.
+    private LibraryVideo? _pendingOfflineFallbackVideo;
     private bool _virtualHostMapped;
     private bool _historySelectionChanging;
     private readonly HolyricsClient _holyrics = new();
     private bool _holyricsEnabled = true;
-    private readonly string _playerFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "Player");
-    private readonly string _historyFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "video-history.json");
-    private readonly string _libraryFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "library.json");
-    private readonly string _preferencesFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "preferences.json");
+    private readonly string _playerFolder = Path.Combine(Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen", "Player");
+    private readonly string _historyFile = Path.Combine(Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen", "video-history.json");
+    private readonly string _libraryFile = Path.Combine(Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen", "library.json");
+    private bool _libraryLoadFailed;
+    private readonly string _geminiKeyFile = Path.Combine(Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen", "gemini-api-key.dat");
+    private readonly string _youtubeDataApiKeyFile = Path.Combine(Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen", "youtube-data-api-key.dat");
+    private string _geminiPreparationState = "Revisar";
+    private string _geminiPreparationVideoId = "";
+    private bool _geminiBusy;
+    private bool _geminiAutoSyncEnabled = false;
+    private CancellationTokenSource? _geminiCurrentWork;
+    private bool _geminiCurrentWorkAutomatic;
+    private CancellationTokenSource? _geminiBackgroundWork;
+    private static readonly HttpClient GeminiHttp = new() { Timeout = TimeSpan.FromSeconds(90) };
+    private readonly string _preferencesFile = Path.Combine(Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen", "preferences.json");
     private bool _loadingPreferences;
     private static readonly HttpClient MetadataHttp = new() { Timeout = TimeSpan.FromSeconds(8) };
+    private readonly OfflineMediaService _offlineMedia = new();
+    private readonly YoutubeAudioDownloadService _youtubeAudio = new(Path.Combine(Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen"));
+    private string _offlineRootFolder = Path.Combine(Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen", "Biblioteca Offline");
+    private string _manualDownloadDestination = "";
+    private string OfflineMediaFolder => Path.Combine(_offlineRootFolder, "Musicas");
+    private string OfflineLyricsFolder => Path.Combine(_offlineRootFolder, "Letras");
+    private string OfflineDataFolder => Path.Combine(_offlineRootFolder, "Dados");
+    private string OfflineTempFolder => Path.Combine(_offlineRootFolder, "Temporarios");
+    private string OfflineStorageSettingsFile => Path.Combine(Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen", "offline-storage.json");
+    private string OfflineLyricsArchiveFile => Path.Combine(OfflineLyricsFolder, "letras-permanentes.json");
 
+    private LiveTap? diagnosticTap;
     public MainWindow()
     {
         InitializeComponent();
+        diagnosticTap = LiveTap.Open();
+        Closed += (_,_) => diagnosticTap?.Dispose();
+        InitializeLyricsEditor();
+        LyricTextFit.Attach(ProjectionPreviewText,()=>30);
+        InitializeAiPreparationIntegration(); InitializeEngineStatusPanel();
+        ThemeToggleButton.Content = App.IsLightTheme ? "☾" : "☀";
+        ThemeToggleButton.ToolTip = App.IsLightTheme ? "Mudar para modo escuro" : "Mudar para modo claro";
         InitializeBackup();
         InitializeRemote();
         InitializeRequests();
+        InitializeLyricsCloudSync();
         InitializeNextLyrics();
         InitializeHelp();
+        LoadOfflineStorageSettings();
+        EnsureOfflineStorageFolders();
         LoadHistory();
         LoadLibrary();
+        InitializeMediaConnectivityMonitor();
+        InitializeEngineUpdateMonitor();
         Closing += async (_, _) =>
         {
+            PersistCurrentPlaybackPosition(GetPlaybackSeconds(), force: true);
+            _offlineCleanupTimer.Stop();
+            StopMediaConnectivityMonitor();
+            StopLyricsCloudSync();
+            _offlineMedia.Dispose();
             if (_liveRecognition is not null) await StopAutoRecognitionAsync(savePartial: false);
             _micService?.Dispose();
             _micService = null;
+            DisposeContinuousBibleVoice();
         };
         _audioTimer.Tick += (_, _) => ProcessAudioCue();
+        _offlineCleanupTimer.Tick += (_, _) => CleanupExpiredOfflineCopies();
         Loaded += async (_, _) =>
         {
+            _offlineCleanupTimer.Start();
+            V147Stage("loaded");
+            // Local preferences are independent of browser initialization.
+            LoadPreferences();
+            V147Stage("preferences_loaded");
+            ScheduleStartupMotorUpdateCheckP35();
             try
             {
-                await YoutubePlayer.EnsureCoreWebView2Async();
+                V147Stage("player_ensure_start");
+                var playerFolder = Path.Combine(Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen", "PlayerWebView2");
+                var playerEnvironment = await CoreWebView2Environment.CreateAsync(null, playerFolder);
+                await YoutubePlayer.EnsureCoreWebView2Async(playerEnvironment);
                 YoutubePlayer.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
                 YoutubePlayer.CoreWebView2.Settings.IsStatusBarEnabled = false;
                 if (!_webMessageHandlerAttached)
@@ -105,34 +174,56 @@ public partial class MainWindow : Window
                     YoutubePlayer.CoreWebView2.WebMessageReceived += Player_WebMessageReceived;
                     _webMessageHandlerAttached = true;
                 }
+                V147Stage("player_ready", "player-ready.txt");
+            }
+            catch (Exception ex)
+            {
+                V147Stage("player_error", error: ex);
+                StatusText.Text = "Não foi possível iniciar o player: " + ex.Message;
+            }
+            try
+            {
+                V147Stage("search_ensure_start");
                 await InitializeBrowserViewAsync(YoutubeSearchView);
-                LoadPreferences();
-                await LoadBibleCatalogAsync();
                 YoutubeSearchView.CoreWebView2.Navigate("https://www.youtube.com/");
                 _searchWebViewReady = true;
-                StatusText.Text = "Player pronto. Use a aba Próxima música para pesquisar e preparar a próxima faixa.";
-
+                V147Stage("search_ready", "webview-ready.txt");
+                if (YoutubePlayer.CoreWebView2 is not null)
+                    StatusText.Text = "Player pronto. Use a aba Próxima música para pesquisar e preparar a próxima faixa.";
             }
-            catch (Exception ex) { StatusText.Text = "Não foi possível iniciar o WebView2: " + ex.Message; }
+            catch (Exception ex)
+            {
+                V147Stage("search_error", error: ex);
+                StatusText.Text = "Não foi possível iniciar o navegador de pesquisa: " + ex.Message;
+            }
+            try { await LoadBibleCatalogAsync(); V147Stage("bible_ready"); }
+            catch (Exception ex) { V147Stage("bible_error", error: ex); }
         };
     }
 
+
     // ====================================================================== Central Bíblica
-    private sealed record BibleSourceOption(bool IsHolyrics, string Id, string Title, string Note);
+    private sealed record BibleSourceOption(bool IsHolyrics, string Id, string Title, string Note, string? NativeInstallationId = null);
 
     private sealed record BibleVerseItem(int Chapter, int Number, string Text);
+    private sealed record BibleShortcutStore(List<string> Favorites, List<string> History);
 
     private Task LoadBibleCatalogAsync()
     {
-        // Livros e capítulos vêm da tabela interna: a tela funciona mesmo sem internet.
         var view = new System.Windows.Data.ListCollectionView(BibleReferenceParser.Books.ToList());
-        view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(BibleBookInfo.Testament)));
         BibleBooksList.ItemsSource = view;
+        LoadBibleShortcuts();
         RebuildBibleSources(null);
-        SetBibleStatus("Digite uma referência (ex.: Jo 3:16) ou escolha o livro, o capítulo e o versículo.");
-        BibleBooksList.SelectedItem = BibleReferenceParser.Books[0];
-        _ = LoadBibleLocalCatalogAsync();
+        SetBibleStatus("Digite O para ver as opções, OS para Oseias, Ob para Obadias ou uma referência completa.");
+        _bibleUiUpdating = true;
+        try { BibleBooksList.SelectedItem = BibleReferenceParser.Books[0]; }
+        finally { _bibleUiUpdating = false; }
+        BibleChaptersList.ItemsSource = Enumerable.Range(1, BibleReferenceParser.Books[0].Chapters).ToList();
+        BibleChaptersList.SelectedItem = 1;
+        _ = ReloadBibleChapterTextAsync();
+        _bibleLocalCatalogLoadTask = LoadBibleLocalCatalogAsync();
         _ = RefreshBibleHolyricsVersionsAsync(showErrors: false);
+        _ = RefreshNativeBibleCatalogAsync(showStatus: false);
         return Task.CompletedTask;
     }
 
@@ -142,12 +233,14 @@ public partial class MainWindow : Window
         {
             _bibleCatalog = await _bibleReader.GetBooksAsync();
             BuildLocalBibleBookMap();
+            if (BibleSourceBox.SelectedItem is BibleSourceOption { NativeInstallationId: not null }) return;
             var current = SelectedBibleVerses();
             await ReloadBibleChapterTextAsync(current.FirstOrDefault()?.Number, current.Count > 1 ? (int?)current[^1].Number : null);
         }
         catch (Exception ex)
         {
-            SetBibleStatus("Textos locais indisponíveis sem conexão inicial. A projeção pelo Holyrics continua funcionando. (" + ex.Message + ")");
+            if (BibleSourceBox.SelectedItem is not BibleSourceOption { NativeInstallationId: not null })
+                SetBibleStatus("Textos locais indisponíveis sem conexão inicial. A projeção pelo Holyrics continua funcionando. (" + ex.Message + ")");
         }
     }
 
@@ -202,7 +295,12 @@ public partial class MainWindow : Window
     private void RebuildBibleSources(IReadOnlyList<HolyricsClient.BibleVersionInfo>? holyricsVersions)
     {
         var previous = BibleSourceBox.SelectedItem as BibleSourceOption;
+        if (holyricsVersions is not null) _lastBibleHolyricsVersions = holyricsVersions;
+        holyricsVersions = _lastBibleHolyricsVersions;
         var options = new List<BibleSourceOption>();
+        foreach (var edition in _nativeBibleEditions)
+            options.Add(new BibleSourceOption(false, "native:" + edition.InstallationId,
+                NativeBibleEditionTitle(edition), edition.Copyright, edition.InstallationId));
         if (holyricsVersions is not null)
         {
             var arc = holyricsVersions.FirstOrDefault(v => string.Equals(v.Version, "pt_arc", StringComparison.OrdinalIgnoreCase));
@@ -219,9 +317,26 @@ public partial class MainWindow : Window
 
         // Enquanto você não escolher manualmente, a ARC do Holyrics (se instalada) é a versão padrão.
         BibleSourceOption? selected = null;
-        if (_bibleSourceChosenByUser && previous is not null)
+        if (previous is { NativeInstallationId: not null })
+        {
+            selected = options.FirstOrDefault(option => option.Id == previous.Id);
+            if (selected is null)
+            {
+                // Do not silently fall back after expiration, revocation or damage.
+                selected = previous with { Title = "Edição nativa indisponível · " + previous.NativeInstallationId[..8] };
+                options.Insert(0, selected);
+            }
+        }
+        else if (_bibleSourceChosenByUser && previous is not null)
             selected = options.FirstOrDefault(o => o.IsHolyrics == previous.IsHolyrics && string.Equals(o.Id, previous.Id, StringComparison.Ordinal));
-        selected ??= options.FirstOrDefault();
+        var nativeArc = options.Where(option => option.NativeInstallationId is not null &&
+            _nativeBibleEditions.Any(edition => edition.InstallationId == option.NativeInstallationId &&
+                edition.EditionId == NativeBibleEditionCatalog.PreferredEdition)).ToArray();
+        // A single authorized ARC revision is the default. Multiple revisions
+        // require explicit selection, never an arbitrary edition substitution.
+        selected ??= nativeArc.Length == 1 ? nativeArc[0] :
+            options.FirstOrDefault(option => option.NativeInstallationId is null);
+        selected ??= options.Count == 1 ? options[0] : null;
 
         _bibleUiUpdating = true;
         try
@@ -253,9 +368,17 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (source.NativeInstallationId is not null)
+        {
+            BibleSourceNoteText.Text = _nativeBibleEditions.Any(item => item.InstallationId == source.NativeInstallationId)
+                ? "Saída nativa · edição instalada, sem consulta ao Holyrics."
+                : "Edição nativa indisponível; nenhuma tradução alternativa será usada.";
+            BibleCopyrightText.Text = source.Note;
+            return;
+        }
         BibleSourceNoteText.Text = source.IsHolyrics
-            ? "Texto original do Holyrics (" + source.Title + "). O Lyravoxen escolhe o versículo e o Holyrics exibe."
-            : "Projeção na tela própria do Lyravoxen.";
+            ? "Saída: Holyrics (" + source.Title + "). O texto desta prévia é local e pode ter diferenças de edição em relação à Bíblia instalada no Holyrics."
+            : "Saída: tela própria do Lyravoxen · texto da versão local selecionada.";
         BibleCopyrightText.Text = source.IsHolyrics
             ? "A Bíblia precisa estar instalada e licenciada no Holyrics."
             : source.Note;
@@ -278,6 +401,7 @@ public partial class MainWindow : Window
             SetBibleStatus("Consultando as Bíblias instaladas no Holyrics...");
             var versions = await _holyrics.GetBibleVersionsAsync();
             RebuildBibleSources(versions);
+            if (BibleSourceBox.SelectedItem is BibleSourceOption { NativeInstallationId: not null }) return;
             var hasArc = versions.Any(v => string.Equals(v.Version, "pt_arc", StringComparison.OrdinalIgnoreCase));
             SetBibleStatus(hasArc
                 ? versions.Count + " versões no Holyrics. ARC pronta para projetar."
@@ -288,7 +412,7 @@ public partial class MainWindow : Window
             if (showErrors)
                 SetBibleStatus("Falha ao consultar o Holyrics: " + ex.Message, true);
             else
-                SetBibleStatus("Holyrics não respondeu. Use o botão ↻ Holyrics quando ele estiver aberto.");
+                SetBibleStatus("Holyrics não respondeu (" + ex.Message + "). Use o botão ↻ Holyrics quando ele estiver aberto.");
         }
     }
 
@@ -301,39 +425,142 @@ public partial class MainWindow : Window
         _ = ReloadBibleChapterTextAsync(current.FirstOrDefault()?.Number, current.Count > 1 ? (int?)current[^1].Number : null);
     }
 
-    private void BibleBooksList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void BibleBooksList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_bibleUiUpdating || BibleBooksList.SelectedItem is not BibleBookInfo book) return;
         _bibleTypedReference = null;
         _bibleUiUpdating = true;
-        try
-        {
-            BibleChaptersList.ItemsSource = Enumerable.Range(1, book.Chapters).ToList();
-            BibleChaptersList.SelectedItem = 1;
-        }
-        finally
-        {
-            _bibleUiUpdating = false;
-        }
-
-        _ = ReloadBibleChapterTextAsync();
+        try { BibleChaptersList.ItemsSource = Enumerable.Range(1, book.Chapters).ToList(); BibleChaptersList.SelectedItem = 1; }
+        finally { _bibleUiUpdating = false; }
+        await ReloadBibleChapterTextAsync();
+        RememberBibleHistory();
     }
 
-    private void BibleChaptersList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void BibleChaptersList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_bibleUiUpdating || BibleChaptersList.SelectedItem is not int) return;
         _bibleTypedReference = null;
-        _ = ReloadBibleChapterTextAsync();
+        await ReloadBibleChapterTextAsync();
+        RememberBibleHistory();
+    }
+
+    private void BibleReadingList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_bibleUiUpdating) return;
+        SynchronizeBibleVerseSelection(BibleReadingList, BibleVersesList);
+        QueueBibleSelectionProjection();
     }
 
     private void BibleVersesList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_bibleUiUpdating) return;
-        UpdateBiblePreview();
+        SynchronizeBibleVerseSelection(BibleVersesList, BibleReadingList);
+        QueueBibleSelectionProjection();
     }
 
-    private async void BibleVersesList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
-        => await ProjectBibleSelectionAsync();
+    // Um clique projeta; eventos consecutivos de seleção são agrupados e só o estado final é enviado.
+    private void QueueBibleSelectionProjection()
+    {
+        var requestId = Interlocked.Increment(ref _bibleSelectionProjectionRequest);
+        _ = ProjectBibleSelectionAfterSelectionAsync(requestId);
+    }
+
+    private async Task ProjectBibleSelectionAfterSelectionAsync(int requestId)
+    {
+        // Compatibility keeps its existing debounce; local rendering needs no fixed delay.
+        if (BibleSourceBox.SelectedItem is BibleSourceOption { IsHolyrics: true })
+            await Task.Delay(110);
+        else
+            await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Background);
+        if (requestId != Volatile.Read(ref _bibleSelectionProjectionRequest) ||
+            _bibleUiUpdating || !IsLoaded || SelectedBibleVerses().Count == 0)
+            return;
+        await ProjectBibleSelectionAsync();
+    }
+
+    private void SynchronizeBibleVerseSelection(System.Windows.Controls.ListBox source, System.Windows.Controls.ListBox target)
+    {
+        var selected = source.SelectedItems.OfType<BibleVerseItem>().ToList();
+        _bibleUiUpdating = true;
+        try { target.SelectedItems.Clear(); foreach (var verse in selected) target.SelectedItems.Add(verse); }
+        finally { _bibleUiUpdating = false; }
+        UpdateBiblePreview();
+        RememberBibleHistory();
+    }
+
+    private void LoadBibleShortcuts()
+    {
+        try
+        {
+            if (File.Exists(_bibleShortcutsFile))
+            {
+                var saved = JsonSerializer.Deserialize<BibleShortcutStore>(File.ReadAllText(_bibleShortcutsFile));
+                if (saved is not null)
+                {
+                    _bibleFavorites.Clear();
+                    _bibleFavorites.AddRange(saved.Favorites.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.OrdinalIgnoreCase).Take(12));
+                    _bibleHistory.Clear();
+                    _bibleHistory.AddRange(saved.History.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.OrdinalIgnoreCase).Take(20));
+                }
+            }
+        }
+        catch (Exception ex) { Services.AppLog.Info("[bíblia] Não foi possível ler favoritos/histórico: " + ex.Message); }
+        RefreshBibleShortcuts();
+    }
+
+    private void SaveBibleShortcuts()
+    {
+        try
+        {
+            var folder = Path.GetDirectoryName(_bibleShortcutsFile);
+            if (!string.IsNullOrWhiteSpace(folder)) Directory.CreateDirectory(folder);
+            var temporaryFile = _bibleShortcutsFile + ".tmp";
+            var json = JsonSerializer.Serialize(new BibleShortcutStore(_bibleFavorites.ToList(), _bibleHistory.ToList()));
+            File.WriteAllText(temporaryFile, json);
+            File.Move(temporaryFile, _bibleShortcutsFile, overwrite: true);
+        }
+        catch (Exception ex) { Services.AppLog.Info("[bíblia] Não foi possível guardar favoritos/histórico: " + ex.Message); }
+    }
+
+    private void RefreshBibleShortcuts()
+    {
+        BibleFavoritesList.ItemsSource = _bibleFavorites.ToList();
+        BibleHistoryList.ItemsSource = _bibleHistory.ToList();
+        var current = GetBibleSelectionReference()?.ToString();
+        BibleFavoriteToggleButton.Content = current is not null && _bibleFavorites.Contains(current, StringComparer.OrdinalIgnoreCase) ? "★ Favorito" : "☆ Favoritar";
+    }
+
+    private void RememberBibleHistory()
+    {
+        var reference = GetBibleSelectionReference()?.ToString();
+        if (string.IsNullOrWhiteSpace(reference)) return;
+        _bibleHistory.RemoveAll(value => string.Equals(value, reference, StringComparison.OrdinalIgnoreCase));
+        _bibleHistory.Insert(0, reference);
+        if (_bibleHistory.Count > 20) _bibleHistory.RemoveRange(20, _bibleHistory.Count - 20);
+        SaveBibleShortcuts();
+        RefreshBibleShortcuts();
+    }
+
+    private void BibleFavoriteToggle_Click(object sender, RoutedEventArgs e)
+    {
+        var reference = GetBibleSelectionReference()?.ToString();
+        if (string.IsNullOrWhiteSpace(reference)) return;
+        var index = _bibleFavorites.FindIndex(value => string.Equals(value, reference, StringComparison.OrdinalIgnoreCase));
+        if (index >= 0) _bibleFavorites.RemoveAt(index);
+        else { _bibleFavorites.Insert(0, reference); if (_bibleFavorites.Count > 12) _bibleFavorites.RemoveAt(_bibleFavorites.Count - 1); }
+        SaveBibleShortcuts();
+        RefreshBibleShortcuts();
+    }
+
+    private async void BibleShortcutList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.ListBox list || list.SelectedItem is not string reference) return;
+        _bibleUiUpdating = true;
+        try { BibleSearchBox.Text = reference; }
+        finally { _bibleUiUpdating = false; }
+        BibleSubTabs.SelectedIndex = 0;
+        await LocateBibleReferenceAsync(project: false);
+    }
 
     private async void BibleVersesList_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
@@ -382,7 +609,11 @@ public partial class MainWindow : Window
             _bibleUiUpdating = false;
         }
 
-        await ReloadBibleChapterTextAsync(parsed.VerseStart, parsed.VerseEnd);
+        var load = ReloadBibleChapterTextAsync(parsed.VerseStart, parsed.VerseEnd);
+        var loadRevision = _bibleLoadVersion;
+        await load;
+        if (loadRevision != _bibleLoadVersion) return;
+        RememberBibleHistory();
         if (project && parsed.VerseStart.HasValue) await ProjectBibleSelectionAsync();
     }
 
@@ -390,20 +621,18 @@ public partial class MainWindow : Window
     {
         if (BibleBooksList.SelectedItem is not BibleBookInfo book || BibleChaptersList.SelectedItem is not int chapter) return;
 
+        Interlocked.Increment(ref _bibleSelectionProjectionRequest);
         var requestId = Interlocked.Increment(ref _bibleLoadVersion);
         var source = BibleSourceBox.SelectedItem as BibleSourceOption;
-        // Com a Bíblia do Holyrics, o texto é do Holyrics: aqui só aparece a numeração dos versículos.
-        var numbersOnly = source is { IsHolyrics: true };
+        // O texto local aparece sempre na prévia. A versão instalada no Holyrics continua sendo a saída final.
+        const bool numbersOnly = false;
         ApplyBibleVerseLayout(numbersOnly);
-        var previewVersion = source is { IsHolyrics: false }
-            ? BibleReaderService.FreePortugueseVersions.FirstOrDefault(v => v.Slug == source.Id) ?? BibleReaderService.FreePortugueseVersions[0]
-            : BibleReaderService.FreePortugueseVersions[0];
-
         _bibleUiUpdating = true;
         try
         {
             _bibleVerses = new List<BibleVerseItem>();
             BibleVersesList.ItemsSource = null;
+            BibleReadingList.ItemsSource = null;
         }
         finally
         {
@@ -412,6 +641,19 @@ public partial class MainWindow : Window
 
         UpdateBiblePreview();
 
+        if (source is { NativeInstallationId: not null })
+        {
+            await LoadNativeBibleChapterAsync(source, book, chapter, requestId, selectVerseStart, selectVerseEnd);
+            return; // no legacy/API fallback for a native edition
+        }
+        var previewVersion = source is { IsHolyrics: false }
+            ? BibleReaderService.FreePortugueseVersions.FirstOrDefault(v => v.Slug == source.Id)
+            : BibleReaderService.FreePortugueseVersions[0];
+        if (previewVersion is null)
+        {
+            SetBibleStatus("Edição indisponível; nenhuma substituição automática.");
+            return;
+        }
         var local = ResolveLocalBibleBook(book);
         if (local is null)
         {
@@ -433,6 +675,7 @@ public partial class MainWindow : Window
             {
                 _bibleVerses = verses;
                 BibleVersesList.ItemsSource = _bibleVerses;
+                BibleReadingList.ItemsSource = _bibleVerses;
             }
             finally
             {
@@ -443,7 +686,9 @@ public partial class MainWindow : Window
             else UpdateBiblePreview();
 
             SetBibleStatus(book.Name + " " + chapter + " · " + verses.Count + " versículos" +
-                           (numbersOnly ? " · o texto vem do Holyrics" : " · texto: " + previewVersion.Name));
+                           (source is { IsHolyrics: true }
+                               ? " · prévia local: " + previewVersion.Name + " · saída: " + source.Title
+                               : " · texto: " + previewVersion.Name));
             if (!string.IsNullOrWhiteSpace(result.Copyright) && source is { IsHolyrics: false })
                 BibleCopyrightText.Text = result.Copyright;
         }
@@ -457,8 +702,9 @@ public partial class MainWindow : Window
 
     private void ApplyBibleVerseLayout(bool numbersOnly)
     {
-        BibleVersesList.ItemsPanel = (ItemsPanelTemplate)BibleWorkspaceTab.FindResource(numbersOnly ? "BibleVerseGridPanel" : "BibleVerseListPanel");
-        BibleVersesList.ItemTemplate = (DataTemplate)BibleWorkspaceTab.FindResource(numbersOnly ? "BibleVerseNumberTemplate" : "BibleVerseTextTemplate");
+        // Os templates de número/grade já são declarados diretamente no XAML de BibleVersesList.
+        // Não buscar recursos inexistentes em runtime: FindResource retornava um NamedObject e
+        // causava ResourceReferenceKeyNotFoundException/InvalidCastException ao abrir um livro.
     }
 
     private void SelectBibleVerses(int start, int? end)
@@ -467,22 +713,33 @@ public partial class MainWindow : Window
         try
         {
             BibleVersesList.SelectedItems.Clear();
+            BibleReadingList.SelectedItems.Clear();
             if (_bibleVerses.Count > 0)
             {
-                var first = start == int.MaxValue ? _bibleVerses.Count : Math.Clamp(start, 1, _bibleVerses.Count);
-                var last = end.HasValue ? Math.Clamp(end.Value, first, _bibleVerses.Count) : first;
+                var local = BibleSourceBox.SelectedItem is BibleSourceOption { IsHolyrics: false };
+                var first = start == int.MaxValue ? _bibleVerses[^1].Number :
+                    local ? start : Math.Clamp(start, 1, _bibleVerses.Count);
+                var last = local ? end ?? first :
+                    end.HasValue ? Math.Clamp(end.Value, first, _bibleVerses.Count) : first;
+                if (local && (first < 1 || last < first || last > 999 ||
+                    _bibleVerses.Count(v => v.Number >= first && v.Number <= last) != last - first + 1))
+                {
+                    SetBibleStatus("Referência indisponível nesta edição; nenhum versículo substituído.");
+                    UpdateBiblePreview();
+                    return;
+                }
                 foreach (var verse in _bibleVerses.Where(v => v.Number >= first && v.Number <= last))
+                {
                     BibleVersesList.SelectedItems.Add(verse);
+                    BibleReadingList.SelectedItems.Add(verse);
+                }
                 var anchor = _bibleVerses.FirstOrDefault(v => v.Number == first);
-                if (anchor is not null) BibleVersesList.ScrollIntoView(anchor);
+                if (anchor is not null) { BibleVersesList.ScrollIntoView(anchor); BibleReadingList.ScrollIntoView(anchor); }
             }
         }
-        finally
-        {
-            _bibleUiUpdating = false;
-        }
-
+        finally { _bibleUiUpdating = false; }
         UpdateBiblePreview();
+        RememberBibleHistory();
     }
 
     private List<BibleVerseItem> SelectedBibleVerses()
@@ -514,21 +771,131 @@ public partial class MainWindow : Window
         {
             BiblePreviewReferenceText.Text = "Nenhum versículo selecionado";
             BiblePreviewVerseText.Text = "Digite uma referência ou escolha livro, capítulo e versículo.";
+            BiblePreviewVersionText.Text = "";
+            BibleProjectionStateText.Text = "PRONTO PARA PROJETAR";
             return;
         }
 
         BiblePreviewReferenceText.Text = reference.ToString();
         var selected = SelectedBibleVerses();
-        if (BibleSourceBox.SelectedItem is BibleSourceOption { IsHolyrics: true } holyricsSource)
-            BiblePreviewVerseText.Text = reference.VerseStart.HasValue
-                ? "O Holyrics vai exibir este versículo em " + holyricsSource.Title + "."
-                : "Escolha um versículo na lista ao lado.";
-        else if (selected.Count > 0)
+        var source = BibleSourceBox.SelectedItem as BibleSourceOption;
+        var localPreviewVersion = source is { IsHolyrics: true }
+            ? BibleReaderService.FreePortugueseVersions[0].Name
+            : source?.Title ?? "Versão local";
+        BiblePreviewVersionText.Text = source is { IsHolyrics: true }
+            ? "Prévia local: " + localPreviewVersion + " · saída: " + source.Title
+            : "Texto de prévia: " + localPreviewVersion;
+
+        if (selected.Count > 0)
+        {
             BiblePreviewVerseText.Text = ComposeBibleText(selected);
+            BibleProjectionStateText.Text = "PRONTO PARA PROJETAR";
+        }
         else if (reference.VerseStart.HasValue)
-            BiblePreviewVerseText.Text = "Prévia do texto indisponível agora. O telão ainda pode projetar esta referência.";
+        {
+            var selectedVerse = _bibleVerses.FirstOrDefault(item => item.Number == reference.VerseStart.Value);
+            BiblePreviewVerseText.Text = selectedVerse?.Text ??
+                "O versículo foi localizado, mas o texto local ainda não está disponível.";
+            BibleProjectionStateText.Text = "REFERÊNCIA SELECIONADA";
+        }
         else
+        {
             BiblePreviewVerseText.Text = "Escolha um versículo na lista ao lado.";
+            BibleProjectionStateText.Text = "ESCOLHA UM VERSÍCULO";
+        }
+    }
+
+    private bool HandleBibleKeyboardNavigation(System.Windows.Input.KeyEventArgs e)
+    {
+        // Não roubar as setas quando o operador está escolhendo a versão no ComboBox.
+        if (System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.ComboBox) return false;
+        var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
+        var modifiers = System.Windows.Input.Keyboard.Modifiers;
+        var direction = key is System.Windows.Input.Key.Left or System.Windows.Input.Key.Up or System.Windows.Input.Key.PageUp ? -1
+            : key is System.Windows.Input.Key.Right or System.Windows.Input.Key.Down or System.Windows.Input.Key.PageDown ? 1 : 0;
+        if (direction == 0) return false;
+
+        if ((modifiers & (System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift)) ==
+            (System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift))
+        {
+            if (key is not (System.Windows.Input.Key.Left or System.Windows.Input.Key.Right or System.Windows.Input.Key.Up or System.Windows.Input.Key.Down)) return false;
+            e.Handled = true;
+            _ = NavigateBibleBookAsync(direction);
+            return true;
+        }
+        if ((modifiers & System.Windows.Input.ModifierKeys.Control) != 0 ||
+            key is System.Windows.Input.Key.Up or System.Windows.Input.Key.Down or System.Windows.Input.Key.PageUp or System.Windows.Input.Key.PageDown)
+        {
+            e.Handled = true;
+            _ = NavigateBibleChapterAsync(direction);
+            return true;
+        }
+        if (key is System.Windows.Input.Key.Left or System.Windows.Input.Key.Right)
+        {
+            e.Handled = true;
+            _ = StepBibleVerseAsync(direction);
+            return true;
+        }
+        return false;
+    }
+
+    private void ResetBibleKeyboardSearch()
+    {
+        _bibleUiUpdating = true;
+        try
+        {
+            BibleSearchBox.Clear();
+            if (BibleBooksList.ItemsSource is System.ComponentModel.ICollectionView view)
+            {
+                view.Filter = null;
+                view.Refresh();
+            }
+        }
+        finally { _bibleUiUpdating = false; }
+    }
+
+    private async Task NavigateBibleChapterAsync(int direction)
+    {
+        if (BibleBooksList.SelectedItem is not BibleBookInfo book || BibleChaptersList.SelectedItem is not int chapter) return;
+        var target = chapter + direction;
+        if (target < 1 || target > book.Chapters)
+        {
+            SetBibleStatus(direction > 0 ? "Último capítulo de " + book.Name + "." : "Primeiro capítulo de " + book.Name + ".");
+            return;
+        }
+        ResetBibleKeyboardSearch();
+        _bibleTypedReference = null;
+        _bibleUiUpdating = true;
+        try { BibleChaptersList.SelectedItem = target; BibleChaptersList.ScrollIntoView(target); }
+        finally { _bibleUiUpdating = false; }
+        await ReloadBibleChapterTextAsync(direction > 0 ? 1 : int.MaxValue, null);
+        if (_bibleVerses.Count > 0) await ProjectBibleSelectionAsync();
+    }
+
+    private async Task NavigateBibleBookAsync(int direction)
+    {
+        if (BibleBooksList.SelectedItem is not BibleBookInfo current) return;
+        var target = BibleReferenceParser.Books.FirstOrDefault(book => book.Number == current.Number + direction);
+        if (target is null)
+        {
+            SetBibleStatus(direction > 0 ? "Último livro da Bíblia." : "Primeiro livro da Bíblia.");
+            return;
+        }
+        ResetBibleKeyboardSearch();
+        _bibleTypedReference = null;
+        _bibleUiUpdating = true;
+        try
+        {
+            BibleBooksList.SelectedItem = target;
+            BibleBooksList.ScrollIntoView(target);
+            BibleChaptersList.ItemsSource = Enumerable.Range(1, target.Chapters).ToList();
+            BibleChaptersList.SelectedItem = 1;
+            BibleChaptersList.ScrollIntoView(1);
+        }
+        finally { _bibleUiUpdating = false; }
+        await ReloadBibleChapterTextAsync(1, null);
+        if (_bibleVerses.Count > 0) await ProjectBibleSelectionAsync();
+        RememberBibleHistory();
     }
 
     private async void BiblePrevious_Click(object sender, RoutedEventArgs e) => await StepBibleVerseAsync(-1);
@@ -546,13 +913,15 @@ public partial class MainWindow : Window
         }
 
         var selected = SelectedBibleVerses();
-        int target;
-        if (selected.Count == 0) target = direction > 0 ? 1 : _bibleVerses.Count;
-        else target = (direction > 0 ? selected[^1].Number : selected[0].Number) + direction;
-
-        if (target >= 1 && target <= _bibleVerses.Count)
+        var edge = selected.Count == 0 ? (direction > 0 ? 0 : int.MaxValue) :
+            direction > 0 ? selected[^1].Number : selected[0].Number;
+        // Navigate the actual editorial numbers; an omitted number is not a verse.
+        var target = direction > 0
+            ? _bibleVerses.FirstOrDefault(verse => verse.Number > edge)
+            : _bibleVerses.LastOrDefault(verse => verse.Number < edge);
+        if (target is not null)
         {
-            SelectBibleVerses(target, null);
+            SelectBibleVerses(target.Number, null);
             await ProjectBibleSelectionAsync();
             return;
         }
@@ -576,7 +945,15 @@ public partial class MainWindow : Window
             _bibleUiUpdating = false;
         }
 
-        await ReloadBibleChapterTextAsync(direction > 0 ? 1 : int.MaxValue, null);
+        var native = BibleSourceBox.SelectedItem is BibleSourceOption { NativeInstallationId: not null };
+        var load = ReloadBibleChapterTextAsync(native ? null : direction > 0 ? 1 : int.MaxValue, null);
+        var loadRevision = _bibleLoadVersion;
+        await load;
+        if (loadRevision != _bibleLoadVersion ||
+            BibleBooksList.SelectedItem is not BibleBookInfo actualBook || actualBook.Number != book.Number ||
+            BibleChaptersList.SelectedItem is not int actualChapter || actualChapter != nextChapter) return;
+        if (native && _bibleVerses.Count > 0)
+            SelectBibleVerses(direction > 0 ? _bibleVerses[0].Number : _bibleVerses[^1].Number, null);
         await ProjectBibleSelectionAsync();
     }
 
@@ -609,8 +986,11 @@ public partial class MainWindow : Window
             try
             {
                 await _holyrics.ShowBibleVerseAsync(referenceText, source.Id);
+                DetachBibleOutputPreview("Holyrics · retorno visual indisponível");
+                BibleProjectionStateText.Text = "ENVIADO AO HOLYRICS · " + referenceText;
+                RememberBibleHistory();
                 SetBibleStatus("Projetado no Holyrics: " + referenceText + " — " + source.Title, true);
-                _ = BringToFrontAsync();
+                // Não reativar a janela após cada versículo; preserve o foco atual do operador.
             }
             catch (Exception ex)
             {
@@ -629,9 +1009,32 @@ public partial class MainWindow : Window
 
         try
         {
-            var outputDevice = EnsureProjectionWindow();
-            _projection!.ShowBibleVerse(referenceText, ComposeBibleText(selected));
-            _projection.Activate();
+            if (selected[^1].Number - selected[0].Number + 1 != selected.Count)
+            {
+                SetBibleStatus("Seleção não contígua; escolha um intervalo completo.");
+                return;
+            }
+            var projectionReference = referenceText;
+            var projectionCredit = "";
+            var projectionText = ComposeBibleText(selected);
+            if (source.NativeInstallationId is not null)
+            {
+                if (!TryGetNativeBibleProjection(source, reference, selected, out projectionText, out projectionCredit))
+                {
+                    SetBibleStatus("Edição nativa não confirmada ou referência indisponível; projeção recusada.", true);
+                    return;
+                }
+                projectionReference += " · " + source.Title;
+            }
+            // Reuse the actual output window; do not decode its background or activate
+            // it again on every verse, and do not flash the previous lyric.
+            string? outputDevice = null;
+            if (_projection is null || !_projection.IsVisible)
+                outputDevice = EnsureProjectionWindow(activate: false, initializeLyric: false);
+            _projection!.ShowBibleVerse(projectionReference, projectionText, projectionCredit);
+            AttachBibleOutputPreview(_projection);
+            BibleProjectionStateText.Text = "PROJETADO NA TELA PRÓPRIA · " + referenceText;
+            RememberBibleHistory();
             SetBibleStatus("Enviado para a projeção própria: " + referenceText +
                            (string.IsNullOrWhiteSpace(outputDevice) ? "" : " | Monitor: " + outputDevice), true);
         }
@@ -643,23 +1046,30 @@ public partial class MainWindow : Window
 
     private void ClearBibleProjection_Click(object sender, RoutedEventArgs e)
     {
+        Interlocked.Increment(ref _bibleSelectionProjectionRequest);
         try
         {
-            // Fecha a tela própria de verdade: some o fundo e aparece a área de trabalho do computador.
-            if (_projection is { IsVisible: true }) _projection.Close();
+            // The Bible clear action must not close a native lyric output.
+            if (_projection is { IsVisible: true, IsBibleDisplaying: true }) _projection.Close();
         }
         catch (Exception ex)
         {
             SetBibleStatus("Falha ao fechar a projeção própria: " + ex.Message);
         }
 
-        if (_holyricsEnabled && _holyrics.IsConfigured)
+        if (BibleSourceBox.SelectedItem is BibleSourceOption { IsHolyrics: true } &&
+            _holyricsEnabled && _holyrics.IsConfigured)
             _ = ObserveHolyricsQueueAsync(QueueHolyricsCloseProjectionAsync());
+        DetachBibleOutputPreview("Sem retorno da saída própria");
+        BibleProjectionStateText.Text = "TELÃO LIMPO";
         SetBibleStatus("Telão limpo.", true);
     }
 
+    private bool _resumeMusicProjectionAfterEnd;
+
     private void OpenLocalProjection_Click(object sender, RoutedEventArgs e)
     {
+        _resumeMusicProjectionAfterEnd = false;
         if (_projection is { IsVisible: true })
         {
             _projection.Close();
@@ -673,21 +1083,44 @@ public partial class MainWindow : Window
         StatusText.Text = "Projeção própria aberta. Pressione ESC ou use Fechar projeção própria para sair.";
     }
 
-    private string? EnsureProjectionWindow()
+    private void AttachBibleOutputPreview(ProjectionWindow window)
+    {
+        // The visual is the actual Lyravoxen output, not the selected text.
+        // Holyrics has no verified visual return in this path.
+        if (BibleOutputPreview.Fill is not System.Windows.Media.VisualBrush existing ||
+            !ReferenceEquals(existing.Visual, window.Content))
+            BibleOutputPreview.Fill = new System.Windows.Media.VisualBrush((System.Windows.Media.Visual)window.Content)
+            {
+                Stretch = System.Windows.Media.Stretch.Uniform
+            };
+        BibleOutputStatus.Text = "Espelho da janela Lyravoxen";
+    }
+
+    private void DetachBibleOutputPreview(string status)
+    {
+        BibleOutputPreview.Fill = System.Windows.Media.Brushes.Black;
+        BibleOutputStatus.Text = status;
+    }
+
+    private string? EnsureProjectionWindow(bool activate = true, bool initializeLyric = true)
     {
         if (_projection is null || !_projection.IsVisible)
         {
-            _projection = new ProjectionWindow();
+            _projection = new ProjectionWindow { ShowActivated = activate };
+            var opened = _projection;
             _projection.Closed += (_, _) =>
             {
                 if (LocalProjectionToggleButton is not null)
                     LocalProjectionToggleButton.Content = "Abrir projeção própria";
+                if (ReferenceEquals(_projection, opened)) DetachBibleOutputPreview("Sem retorno da saída própria");
             };
         }
-        var outputDevice = _projection.ShowOnOutputDisplay();
+        // Preserve the existing music path; prepare the Bible visual without
+        // flashing the prior lyric or stealing focus.
+        var outputDevice = _projection.ShowOnOutputDisplay(activate: activate);
         _projection.SetMaxLines(_maxProjectionLines);
         _projection.SetBackgroundImage(_selectedProjectionBackgroundPath);
-        _projection.ShowLyric(_currentProjectedLyric);
+        if (initializeLyric) _projection.ShowLyric(_currentProjectedLyric);
         return outputDevice;
     }
 
@@ -705,7 +1138,7 @@ public partial class MainWindow : Window
             var extension = Path.GetExtension(dialog.FileName).ToLowerInvariant();
             if (extension is not ".jpg" and not ".jpeg" and not ".png")
                 throw new InvalidDataException("Use uma imagem JPG ou PNG.");
-            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            var folder = Path.Combine(Lyravoxen.AppDataPath.LocalApplicationData,
                 "Lyravoxen", "ProjectionBackgrounds");
             Directory.CreateDirectory(folder);
             var target = Path.Combine(folder, "background-" + Guid.NewGuid().ToString("N") + extension);
@@ -741,16 +1174,93 @@ public partial class MainWindow : Window
 
     private Microsoft.Web.WebView2.Wpf.WebView2? ActiveBrowserView => (BrowserTabs.SelectedItem as TabItem)?.Content as Microsoft.Web.WebView2.Wpf.WebView2;
 
+    private static bool _uBlockExtensionInstalled;
+    private static Task<CoreWebView2Environment>? _extensionEnabledEnvironmentTask;
+
+    private static Task<CoreWebView2Environment> GetExtensionEnabledEnvironmentAsync()
+    {
+        _extensionEnabledEnvironmentTask ??= CreateExtensionEnabledEnvironmentAsync();
+        return _extensionEnabledEnvironmentTask;
+    }
+
+    private static Task<CoreWebView2Environment> CreateExtensionEnabledEnvironmentAsync()
+    {
+        var userData = Path.Combine(Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen", "WebView2");
+        var options = new CoreWebView2EnvironmentOptions { AreBrowserExtensionsEnabled = true };
+        return CoreWebView2Environment.CreateAsync(null, userData, options);
+    }
+
     private async Task InitializeBrowserViewAsync(Microsoft.Web.WebView2.Wpf.WebView2 view)
     {
-        await view.EnsureCoreWebView2Async();
+        _ = BrowserAdBlocker.InitializeAsync();
+        var environment = await GetExtensionEnabledEnvironmentAsync();
+        await view.EnsureCoreWebView2Async(environment);
+
+        // Load the official, unmodified uBlock Origin Lite Edge build when bundled.
+        // The extension is installed in the WebView2 profile and persists across launches.
+        if (!_uBlockExtensionInstalled)
+        {
+            var extensionPath = Path.Combine(AppContext.BaseDirectory, "Extensions", "uBOLite");
+            var manifestPath = Path.Combine(extensionPath, "manifest.json");
+            if (File.Exists(manifestPath))
+            {
+                try
+                {
+                    await view.CoreWebView2.Profile.AddBrowserExtensionAsync(extensionPath);
+                    _uBlockExtensionInstalled = true;
+                    StatusText.Text = "uBlock Origin Lite instalado no navegador interno.";
+                }
+                catch (Exception ex)
+                {
+                    StatusText.Text = "Extensão de proteção não pôde ser ativada: " + ex.Message;
+                }
+            }
+        }
+
+        BrowserAdBlocker.Attach(view.CoreWebView2);
+        BrowserAdBlocker.BlockedCountChanged -= OnBrowserAdBlockedCountChanged;
+        BrowserAdBlocker.BlockedCountChanged += OnBrowserAdBlockedCountChanged;
+        RefreshBrowserProtectionStatus();
         view.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
         view.CoreWebView2.Settings.IsStatusBarEnabled = true;
         view.CoreWebView2.NavigationCompleted += (_, _) =>
         {
+            _ = BrowserAdBlocker.ReapplyYouTubeAdBlockAsync(view.CoreWebView2, view.Source?.ToString());
             if (ReferenceEquals(ActiveBrowserView, view) && view.Source is not null)
                 Dispatcher.Invoke(() => YoutubeSearchBox.Text = view.Source.ToString());
         };
+    }
+
+    private long _lastAdBlockUiTicks;
+    private void OnBrowserAdBlockedCountChanged()
+    {
+        var now = Environment.TickCount64;
+        if (now - Volatile.Read(ref _lastAdBlockUiTicks) < 350) return;
+        Volatile.Write(ref _lastAdBlockUiTicks, now);
+        Dispatcher.BeginInvoke(new Action(RefreshBrowserProtectionStatus));
+    }
+
+    private void RefreshBrowserProtectionStatus()
+    {
+        BrowserProtectionToggleButton.Content = BrowserAdBlocker.Enabled
+            ? "🛡 Proteção ligada"
+            : "Proteção desligada";
+        BrowserProtectionStatusText.Text = BrowserAdBlocker.Enabled
+            ? $"Proteção ativa · {BrowserAdBlocker.RuleCount:N0} regras · {BrowserAdBlocker.BlockedCount:N0} solicitações bloqueadas"
+            : "Proteção desativada para todas as abas";
+    }
+
+    private void BrowserProtectionToggle_Click(object sender, RoutedEventArgs e)
+    {
+        BrowserAdBlocker.Enabled = !BrowserAdBlocker.Enabled;
+        RefreshBrowserProtectionStatus();
+    }
+
+    private void BrowserAllowSite_Click(object sender, RoutedEventArgs e)
+    {
+        BrowserAdBlocker.AllowCurrentSite(ActiveBrowserView?.Source?.ToString());
+        StatusText.Text = "Exceção registrada para o domínio desta aba.";
+        RefreshBrowserProtectionStatus();
     }
 
     private async void NewBrowserTab_Click(object sender, RoutedEventArgs e)
@@ -820,6 +1330,7 @@ public partial class MainWindow : Window
             "cifraclub" => "https://www.cifraclub.com.br/",
             "vagalume" => "https://www.vagalume.com.br/",
             "letras" => "https://www.letras.mus.br/",
+            "pedidosonline" => Lyravoxen.Services.NextToRequestsTransfer.OnlineRequestsUrl,
             "ouvir" => "https://www.ouvirmusica.com.br/",
             "harpa" => "https://www.google.com/search?q=" + Uri.EscapeDataString("Harpa Cristã hinos letras"),
             _ => "https://www.google.com/"
@@ -833,6 +1344,7 @@ public partial class MainWindow : Window
                 "cifraclub" => "Cifra Club",
                 "vagalume" => "Vagalume",
                 "letras" => "Letras.mus.br",
+                "pedidosonline" => "Pedidos Online",
                 "ouvir" => "Ouvir Música",
                 _ => "Harpa Cristã"
             };
@@ -864,6 +1376,7 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(url)) { StatusText.Text = "Nenhum endereço disponível nesta aba."; return; }
         try { System.Windows.Clipboard.SetText(url); StatusText.Text = "Link copiado: " + url; }
         catch (Exception ex) { StatusText.Text = "Não foi possível copiar o link: " + ex.Message; }
+        if (ActiveBrowserView is { } labBrowser) _ = ObserveNativeSearchClockAsync(labBrowser, url);
     }
 
     private void YoutubeSearchRefresh_Click(object sender, RoutedEventArgs e)
@@ -888,36 +1401,127 @@ public partial class MainWindow : Window
             System.Windows.MessageBox.Show("Abra o vídeo desejado na aba Próxima música (não apenas a página de resultados) e tente preparar novamente.", "Lyravoxen", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        _nextVideoUrl = "https://www.youtube.com/watch?v=" + videoId;
-        SaveNextVideoPreference();
-        NextTrackText.Text = "Próxima faixa preparada (" + videoId + "). A música atual continua tocando até você selecionar Tocar próxima.";
-        PlayNextButton.IsEnabled = true;
-        StatusText.Text = "Próxima música preparada sem interromper a reprodução atual.";
-        RefreshNextLyricsPreview();
+        StatusText.Text = EnqueueNextOnline(videoId, "").Message;
     }
+
+    private async Task<bool> CanReachYoutubeAsync()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "https://www.youtube.com/generate_204");
+            using var response = await MetadataHttp.SendAsync(
+                request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            return response.IsSuccessStatusCode;
+        }
+        catch (OperationCanceledException) { return false; }
+        catch (HttpRequestException) { return false; }
+        catch (IOException) { return false; }
+    }
+
+    private static bool IsOfflineBackupUsable(LibraryVideo video) =>
+        !string.IsNullOrWhiteSpace(video.LocalPath) &&
+        File.Exists(video.LocalPath) &&
+        (!video.OfflineExpiresAt.HasValue || video.OfflineExpiresAt.Value > DateTime.Now);
 
     private async void PlayNextPrepared_Click(object sender, RoutedEventArgs e)
     {
+        if (_isLoadingVideo || (_pendingLocalSeek && _pendingPreparedLocalNext is not null && ReferenceEquals(_pendingPreparedLocalNextSelection, _nextOfflineVideo) && _nextOfflineVideo is not null)) return;
+        if (_nextOfflineVideo is { } offline)
+        {
+            var localBackupAvailable = IsOfflineBackupUsable(offline);
+            var originalUrl = !string.IsNullOrWhiteSpace(offline.Url)
+                ? offline.Url
+                : (string.IsNullOrWhiteSpace(offline.VideoId) ? "" : "https://www.youtube.com/watch?v=" + offline.VideoId);
+            var originalVideoId = YouTubeLink.TryGetVideoId(originalUrl) ?? offline.VideoId;
+
+            // A validade expira somente a cópia local. Nunca impede tentar o vídeo original online.
+            var reachable = !string.IsNullOrWhiteSpace(originalVideoId) && await CanReachYoutubeAsync();
+            if (!ReferenceEquals(_nextOfflineVideo, offline) || _isLoadingVideo) return;
+            if (reachable)
+            {
+                var onlineUrl = "https://www.youtube.com/watch?v=" + originalVideoId;
+                WorkspaceTabs.SelectedIndex = 0;
+                _pendingOfflineFallbackVideo = localBackupAvailable ? offline : null;
+                _pendingQueueVideoId = originalVideoId;
+                _pendingQueueOfflineSelection = offline;
+                if (await LoadVideoAsync(onlineUrl, true, autoplay: true))
+                {
+                    if (ReferenceEquals(_pendingQueueOfflineSelection, offline))
+                        StatusText.Text = localBackupAvailable
+                            ? "Internet disponível: aguardando o vídeo original do YouTube iniciar. A cópia offline válida está reservada para fallback."
+                            : "Internet disponível: abrindo o vídeo original do YouTube. A cópia offline expirou e não será usada como fallback.";
+                    return;
+                }
+
+                if (ReferenceEquals(_pendingQueueOfflineSelection, offline)) ClearPendingOnlineNext();
+                _pendingOfflineFallbackVideo = null;
+                if (!ReferenceEquals(_nextOfflineVideo, offline)) return;
+                if (!localBackupAvailable)
+                {
+                    PlayNextButton.IsEnabled = true;
+                    StatusText.Text = "O vídeo online não pôde ser preparado e a cópia offline está vencida ou indisponível. A próxima faixa foi preservada.";
+                    return;
+                }
+
+                StatusText.Text = "O vídeo online não pôde ser preparado. Vou usar a cópia offline salva.";
+            }
+            else if (!localBackupAvailable)
+            {
+                _pendingOfflineFallbackVideo = null;
+                PlayNextButton.IsEnabled = true;
+                StatusText.Text = string.IsNullOrWhiteSpace(originalVideoId)
+                    ? "Esta cópia não tem um vídeo original vinculado e o arquivo offline venceu ou não está disponível."
+                    : "YouTube sem conexão e a cópia offline venceu ou não está disponível.";
+                return;
+            }
+            else if (!string.IsNullOrWhiteSpace(originalVideoId))
+            {
+                _pendingOfflineFallbackVideo = null;
+                StatusText.Text = "YouTube sem conexão: usando a cópia offline salva.";
+            }
+
+            _pendingOfflineFallbackVideo = null;
+            WorkspaceTabs.SelectedIndex = 0;
+            PlayLocalAudio(offline, consumePreparedNext: true);
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(_nextVideoUrl)) return;
         var url = _nextVideoUrl;
         var queuedVideoId = YouTubeLink.TryGetVideoId(url);
         if (queuedVideoId is null) return;
+        _pendingQueueOfflineSelection = null;
         _pendingQueueVideoId = queuedVideoId;
         WorkspaceTabs.SelectedIndex = 0;
-        if (!await LoadVideoAsync(url, true))
+        if (!await LoadVideoAsync(url, true, autoplay: true))
         {
-            _pendingQueueVideoId = null;
-            PlayNextButton.IsEnabled = !string.IsNullOrWhiteSpace(_nextVideoUrl);
+            if (string.Equals(_pendingQueueVideoId, queuedVideoId, StringComparison.Ordinal)) ClearPendingOnlineNext();
+            PlayNextButton.IsEnabled = _nextOfflineVideo is not null || !string.IsNullOrWhiteSpace(_nextVideoUrl);
         }
     }
 
     private async void LoadYoutube_Click(object sender, RoutedEventArgs e)
     {
-        await LoadVideoAsync(YoutubeUrlBox.Text, true);
+        if (_isLoadingVideo) return;
+        // Manual loading is not a request to consume the prepared queue.
+        ClearPendingOnlineNext();
+        ClearPendingPreparedLocalNext();
+        // V438-P29: start the read-only shadow diagnosis before the player load, with the exact
+        // VideoId of the link as typed. ObserveShadow is fire-and-forget and never throws.
+        Lyravoxen.Services.SyncCascadeShadowTracker.ObserveShadow(Lyravoxen.Services.SyncCascadeShadowTracker.EntryAoVivoYouTube, YouTubeLink.TryGetVideoId(YoutubeUrlBox.Text), null, AppLog.Info); // V438-P7 sombra
+        await LoadVideoAsync(YoutubeUrlBox.Text, true, autoplay: IsYouTubeLabAutoplayRequested(YoutubeUrlBox.Text));
     }
 
-    private async Task<bool> LoadVideoAsync(string url, bool addToHistory)
+    private async Task<bool> LoadVideoAsync(string url, bool addToHistory, bool autoplay = false)
     {
+        var incomingVideoId = YouTubeLink.TryGetVideoId(url);
+        var shouldAutoRunGemini = !string.IsNullOrWhiteSpace(incomingVideoId) &&
+            !string.Equals(incomingVideoId, _currentVideo?.VideoId, StringComparison.Ordinal);
+        var keepEditorDraftForSameSong =
+            !string.IsNullOrWhiteSpace(incomingVideoId) &&
+            string.Equals(incomingVideoId, _currentVideo?.VideoId, StringComparison.Ordinal);
+
         if (_isLoadingVideo) return false;
         var videoId = YouTubeLink.TryGetVideoId(url);
         if (videoId is null)
@@ -925,32 +1529,164 @@ public partial class MainWindow : Window
             System.Windows.MessageBox.Show("Cole um link válido de vídeo do YouTube.", "Lyravoxen", MessageBoxButton.OK, MessageBoxImage.Information);
             return false;
         }
+        if (!string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal))
+        {
+            if (_geminiCurrentWork is not null && _currentVideo is { } previous)
+                _aiPreparation.PublishStatus(previous.VideoId, _aiPreparationMode, AiPreparationStage.Cancelled,
+                    "Música substituída.", AiPreparationPriority.CurrentPlayback, alignment: true);
+            _geminiCurrentWork?.Cancel();
+            _geminiCurrentWork?.Dispose();
+            _geminiCurrentWork = null;
+            _geminiPreparationState = "Procurando";
+        }
+        _geminiPreparationVideoId = videoId;
+        if (!string.Equals(_catalogPlaybackVideoId, videoId, StringComparison.Ordinal))
+            _catalogPlaybackVideoId = "";
+        if (!string.Equals(_savedLyricsOptOutVideoId, videoId, StringComparison.Ordinal) &&
+            !string.Equals(_savedLyricsRestoredVideoId, videoId, StringComparison.Ordinal))
+        {
+            _savedLyricsOptOutVideoId = "";
+            _savedLyricsRestoredVideoId = "";
+            _savedLyricsBeforeOverride.Clear();
+        }
+        SavedLyricsEnabledBox.Visibility = Visibility.Collapsed;
+        SavedLyricsReviewModeBox.Visibility = Visibility.Collapsed;
+        if (!string.Equals(_savedLyricsReviewVideoId, videoId, StringComparison.Ordinal))
+            _savedLyricsReviewVideoId = "";
+        var ignoreSavedLyricsForVideo = RecordingLyricsHoldStore.Shared.IsHeld(videoId) ||
+            string.Equals(_savedLyricsOptOutVideoId, videoId, StringComparison.Ordinal);
+        if (_pendingOfflineFallbackVideo is { } pendingFallback)
+        {
+            var pendingFallbackId = YouTubeLink.TryGetVideoId(pendingFallback.Url) ?? pendingFallback.VideoId;
+            if (!string.Equals(pendingFallbackId, videoId, StringComparison.Ordinal))
+                _pendingOfflineFallbackVideo = null;
+        }
+        if (_pendingQueueVideoId is not null && !string.Equals(_pendingQueueVideoId, videoId, StringComparison.Ordinal))
+            ClearPendingOnlineNext();
+        var isPreparedNext = string.Equals(_pendingQueueVideoId, videoId, StringComparison.Ordinal) ||
+            (_nextHint is { } nextHint && string.Equals(nextHint.VideoId, videoId, StringComparison.Ordinal)) ||
+            string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), videoId, StringComparison.Ordinal) ||
+            string.Equals(_nextOfflineVideo?.VideoId, videoId, StringComparison.Ordinal);
         _isLoadingVideo = true;
+        var loadStage = "procurando sincronização salva";
         LoadYoutubeButton.IsEnabled = false;
         PlayNextButton.IsEnabled = false;
         try
         {
+            loadStage = "procurando sincronização salva";
+            LyricsPreview? preparedLyricsPreview = null;
+            var exactLibrarySyncExists = !ignoreSavedLyricsForVideo && _library.SelectMany(folder => folder.Videos)
+                .Any(item => item.VideoId == videoId && item.Cues.Count > 0 &&
+                    (!item.IsOffline || !item.OfflineExpiresAt.HasValue || item.OfflineExpiresAt.Value > DateTime.Now));
+            var exactArchiveSyncExists = !ignoreSavedLyricsForVideo && _permanentLyrics?.Find(videoId, url) is { Cues.Count: > 0 };
+            if (!ignoreSavedLyricsForVideo && !exactLibrarySyncExists && !exactArchiveSyncExists)
+            {
+                // Todas as entradas usam o mesmo resolvedor: Pedidos, Próxima música e Carregar YouTube.
+                // A prévia preparada é reaproveitada; se não existir, consulta biblioteca e catálogo.
+                preparedLyricsPreview = isPreparedNext
+                    ? await GetPreparedLyricsPreviewForPlaybackAsync(videoId)
+                    : await PrepareAiLyricsAsync(videoId, AiPreparationPriority.CurrentPlayback);
+
+                // Uma sincronização do catálogo só pode alimentar o Ao Vivo quando o próprio
+                // resolvedor encontrou cues associados exatamente a este VideoId.
+                // A busca por título/intérprete serve para sugerir uma ficha, nunca para transferir cues.
+                if (preparedLyricsPreview is not { Availability: LyricsAvailability.Library, CueCount: > 0 } &&
+                    preparedLyricsPreview is not { Availability: LyricsAvailability.Synced, ArtistMatches: true, Cues.Count: >= 2 })
+                {
+                    var metadata = await LyricsPreviewService.ResolveVideoMetadataAsync(videoId, KnownArtists());
+                    if (metadata is { Confident: true })
+                    {
+                        var savedVideos = _library.SelectMany(folder => folder.Videos).Where(item => !item.IsOffline).ToList();
+                        var libraryEquivalent = LyricsPreviewService.FindEquivalentSavedVideo(
+                            metadata.VideoTitle, metadata.VideoChannel, savedVideos);
+                        var archiveEquivalent = _permanentLyrics?.FindEquivalentSavedVideo(
+                            metadata.VideoTitle, metadata.VideoChannel);
+                        var equivalents = new[] { libraryEquivalent, archiveEquivalent }
+                            .Where(item => item is { Cues.Count: > 0 })
+                            .Cast<LibraryVideo>()
+                            .GroupBy(item => item.VideoId, StringComparer.Ordinal)
+                            .Select(group => group.First())
+                            .Where(item => !string.Equals(item.VideoId, videoId, StringComparison.Ordinal))
+                            .ToList();
+
+                        if (equivalents.Count == 1)
+                        {
+                            // Guarda a origem só como contexto para a etapa de revisão. Não transforma
+                            // a ficha em preview Library, pois isso habilitaria o uso dos cues no Ao Vivo.
+                            AppLog.Info("Candidata de sincronização de gravação diferente encontrada: destino " +
+                                videoId + "; origem " + equivalents[0].VideoId + "; exige NeedsReview.");
+                        }
+                    }
+                }
+            }
+
+            loadStage = "preparando a transição de mídia";
+            ClearPendingPreparedLocalNext();
+            _pendingLocalSeek = false;
+            ++_linkCheckToken;
+            _currentCatalogLyrics = null;
+            _currentCatalogLyricsVideoId = null;
+            UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
             if (_liveRecognition is not null)
-                await StopAutoRecognitionAsync(savePartial: true);
+                await StopAutoRecognitionAsync(savePartial: false);
+            if (!keepEditorDraftForSameSong)
+                StoreLyricsEditorSessionBeforeMediaTransition();
+            if (!keepEditorDraftForSameSong)
+                ClearHolyricsWordSlides();
+            CancelPendingOnlineResume();
+            ResetMediaFailoverState();
+            diagnosticTap?.Stop();
+            CancelWarm394();
             _playerSessionId = Guid.NewGuid().ToString("N");
             _playbackEnded = false;
             _autoSyncPending = false;
             _manualDraftActive = false;
             _manualDraftLines.Clear();
             _manualDraftIndex = 0;
-            ManualLyricsBox.Clear();
-            MusicTrackBox.Clear();
-            MusicArtistBox.Clear();
+            if (!keepEditorDraftForSameSong)
+            {
+                var wasLoadingDraft = _lyricsEditorLoadingDraft;
+                _lyricsEditorLoadingDraft = true;
+                try
+                {
+                    ManualLyricsBox.Clear();
+                    MusicTrackBox.Clear();
+                    MusicArtistBox.Clear();
+                }
+                finally { _lyricsEditorLoadingDraft = wasLoadingDraft; }
+            }
             StatusText.Text = "Preparando vídeo e procurando letra já cadastrada...";
             PublishProjectionOnly("");
             _audioTimer.Stop(); _isLocalAudioPlaying = false; LocalAudioPlayer.Stop(); LocalAudioPlayer.Visibility = Visibility.Collapsed; YoutubePlayer.Visibility = Visibility.Visible;
             _playerReady = false; _lastPlayerState = -1; _playerDurationSeconds = 0; _lastKnownPlaybackSeconds = 0; _lastAutomaticCue = -1;
-            _manualProjectionMode = false; _manualCueIndex = -1;
+            _manualCueIndex = -1;
+            // A reprodução sempre recomeça pelo cadastro salvo da faixa; o rascunho segue isolado no editor.
+            _manualProjectionMode = false;
+            _manualDraftProjectionActive = false;
+            SyncLyricsProjectionModeControl();
 
             // Pré-carrega as frases salvas para este vídeo antes de inicializar o player.
+            loadStage = "montando a ficha da música e recuperando os tempos";
             var preparedVideo = _library.SelectMany(folder => folder.Videos)
                 .FirstOrDefault(item => !item.IsOffline && item.VideoId == videoId);
-            _currentVideo = preparedVideo ?? new LibraryVideo
+            var offlineBackupVideo = _library.SelectMany(folder => folder.Videos)
+                .FirstOrDefault(item => item.IsOffline && item.VideoId == videoId &&
+                    !string.IsNullOrWhiteSpace(item.LocalPath) && File.Exists(item.LocalPath) &&
+                    (!item.OfflineExpiresAt.HasValue || item.OfflineExpiresAt.Value > DateTime.Now));
+            var archivedLyrics = _permanentLyrics?.Find(videoId, url);
+            _currentVideo = preparedVideo ?? archivedLyrics ?? (offlineBackupVideo is not null
+                ? new LibraryVideo
+                {
+                    VideoId = offlineBackupVideo.VideoId, Title = offlineBackupVideo.Title,
+                    TrackName = offlineBackupVideo.TrackName, Artist = offlineBackupVideo.Artist,
+                    Composer = offlineBackupVideo.Composer, Url = url, IsOffline = false,
+                    FullLyrics = offlineBackupVideo.FullLyrics,
+                    Cues = offlineBackupVideo.Cues.Select(CloneLyricCue).ToList(),
+                    Sections = CloneLyricsSections(offlineBackupVideo.Sections),
+                    ExecutionOrder = CloneLyricsExecutionOrder(offlineBackupVideo.ExecutionOrder),
+                    TimelineAdjustments = CloneLyricsTimelineAdjustments(offlineBackupVideo.TimelineAdjustments)
+                }
+                : new LibraryVideo
             {
                 VideoId = videoId,
                 Url = url,
@@ -958,27 +1694,142 @@ public partial class MainWindow : Window
                 TrackName = _history.FirstOrDefault(v => v.VideoId == videoId)?.TrackName ?? "",
                 Composer = _history.FirstOrDefault(v => v.VideoId == videoId)?.Composer ?? "",
                 Artist = _history.FirstOrDefault(v => v.VideoId == videoId)?.Artist ?? ""
-            };
+            });
+            var requiresSyncReview = !ignoreSavedLyricsForVideo &&
+                LyricsPreviewService.RequiresSyncReviewForVideo(preparedLyricsPreview, videoId);
+            var equivalentSource = requiresSyncReview && !string.IsNullOrWhiteSpace(preparedLyricsPreview?.SourceVideoId)
+                ? _library.SelectMany(folder => folder.Videos).FirstOrDefault(item =>
+                    !item.IsOffline && item.VideoId == preparedLyricsPreview!.SourceVideoId && item.Cues.Count > 0)
+                    ?? _permanentLyrics?.Find(preparedLyricsPreview!.SourceVideoId, "")
+                : null;
+            var appliedEquivalentSavedLyrics = false;
+            if (requiresSyncReview && _currentVideo.Cues.Count == 0)
+            {
+                var sourceLabel = equivalentSource is null ? "" :
+                    string.Join(" — ", new[] { equivalentSource.TrackName, equivalentSource.Artist }
+                        .Where(value => !string.IsNullOrWhiteSpace(value)));
+                _currentVideo.SyncReviewMessage =
+                    LyricsPreviewService.BuildSyncReviewMessage(preparedLyricsPreview!, videoId) +
+                    (sourceLabel.Length > 0 ? " Ficha de origem: " + sourceLabel + "." : "");
+                AppLog.Info(_currentVideo.SyncReviewMessage);
+            }
+            if (keepEditorDraftForSameSong && _currentVideo is not null) _lyricsTimelineDraftOwner = _currentVideo;
+            // Se já existia uma ficha online incompleta, aproveita os dados da cópia salva.
+            if (offlineBackupVideo is not null)
+            {
+                if (string.IsNullOrWhiteSpace(_currentVideo.FullLyrics)) _currentVideo.FullLyrics = offlineBackupVideo.FullLyrics;
+                if (_currentVideo.Cues.Count == 0)
+                    _currentVideo.Cues = offlineBackupVideo.Cues.Select(CloneLyricCue).ToList();
+                if (_currentVideo.Sections.Count == 0)
+                    _currentVideo.Sections = CloneLyricsSections(offlineBackupVideo.Sections);
+                if (_currentVideo.ExecutionOrder.Count == 0)
+                    _currentVideo.ExecutionOrder = CloneLyricsExecutionOrder(offlineBackupVideo.ExecutionOrder);
+                if (_currentVideo.TimelineAdjustments.Count == 0)
+                    _currentVideo.TimelineAdjustments = CloneLyricsTimelineAdjustments(offlineBackupVideo.TimelineAdjustments);
+                if (string.IsNullOrWhiteSpace(_currentVideo.TrackName)) _currentVideo.TrackName = offlineBackupVideo.TrackName;
+                if (string.IsNullOrWhiteSpace(_currentVideo.Artist)) _currentVideo.Artist = offlineBackupVideo.Artist;
+            }
+            // A ficha permanente prevalece sobre uma ficha sem letra; não perde letra/cues já arquivados.
+            if (preparedVideo is not null && archivedLyrics is not null)
+            {
+                if (string.IsNullOrWhiteSpace(_currentVideo.FullLyrics)) _currentVideo.FullLyrics = archivedLyrics.FullLyrics;
+                if (_currentVideo.Cues.Count == 0) _currentVideo.Cues = archivedLyrics.Cues;
+                if (_currentVideo.Sections.Count == 0) _currentVideo.Sections = CloneLyricsSections(archivedLyrics.Sections);
+                if (_currentVideo.ExecutionOrder.Count == 0) _currentVideo.ExecutionOrder = CloneLyricsExecutionOrder(archivedLyrics.ExecutionOrder);
+                if (_currentVideo.TimelineAdjustments.Count == 0) _currentVideo.TimelineAdjustments = CloneLyricsTimelineAdjustments(archivedLyrics.TimelineAdjustments);
+                if (string.IsNullOrWhiteSpace(_currentVideo.TrackName)) _currentVideo.TrackName = archivedLyrics.TrackName;
+                if (string.IsNullOrWhiteSpace(_currentVideo.Artist)) _currentVideo.Artist = archivedLyrics.Artist;
+            }
             _currentVideo.Url = url;
             var historyMetadata = _history.FirstOrDefault(v => v.VideoId == videoId);
             if (string.IsNullOrWhiteSpace(_currentVideo.TrackName)) _currentVideo.TrackName = historyMetadata?.TrackName ?? "";
             if (string.IsNullOrWhiteSpace(_currentVideo.Composer)) _currentVideo.Composer = historyMetadata?.Composer ?? "";
             if (string.IsNullOrWhiteSpace(_currentVideo.Artist)) _currentVideo.Artist = historyMetadata?.Artist ?? "";
-            MusicTrackBox.Text = _currentVideo.TrackName;
-            MusicArtistBox.Text = _currentVideo.Artist;
-            ManualLyricsBox.Text = _currentVideo.FullLyrics ?? "";
+            if (!keepEditorDraftForSameSong)
+            {
+                var wasLoadingDraft = _lyricsEditorLoadingDraft;
+                _lyricsEditorLoadingDraft = true;
+                try
+                {
+                    MusicTrackBox.Text = _currentVideo.TrackName;
+                    MusicComposerBox.Text = _currentVideo.Composer;
+                    MusicArtistBox.Text = _currentVideo.Artist;
+                    ManualLyricsBox.Text = _currentVideo.FullLyrics ?? "";
+                }
+                finally { _lyricsEditorLoadingDraft = wasLoadingDraft; }
+            }
             ManualSyncProgressText.Text = string.IsNullOrWhiteSpace(_currentVideo.FullLyrics)
                 ? "Esta música ainda não tem letra completa salva."
                 : "Letra completa carregada da biblioteca. Edite se necessário e salve para atualizar.";
+            // Persist the original rejected association only once; do not
+            // erase the saved record or block the audio. A previously reviewed
+            // replacement must not be invalidated by an older conflicting copy.
+            if (RecordingLyricsHoldStore.MatchesKnownRejectedComposition(_currentVideo, videoId) &&
+                !RecordingLyricsHoldStore.Shared.WasHeld(videoId))
+            {
+                try { RecordingLyricsHoldStore.Shared.SetHeld(videoId, true, _currentVideo); }
+                catch (Exception ex) { AppLog.Error("Não foi possível preservar a ocorrência conhecida; projeção incorreta permanece bloqueada nesta ficha.", ex); }
+            }
             _cues.Clear();
-            _cues.AddRange(CueTimeline.Normalize(_currentVideo.Cues));
+            if (!ignoreSavedLyricsForVideo && !CurrentRecordingLyricsHeld)
+                _cues.AddRange(CueTimeline.Normalize(_currentVideo.Cues));
+            if (CurrentRecordingLyricsHeld)
+                _currentVideo.SyncReviewMessage = RecordingLyricsHoldStore.ReviewMessage;
+            else if (_cues.Any(cue => !CueTimeline.IsAutomaticProjectionEligible(cue)))
+                _currentVideo.SyncReviewMessage = "Cadastro contém tempos provisórios. Somente frases elegíveis serão projetadas automaticamente.";
             CueList.ItemsSource = null;
             CueList.ItemsSource = _cues;
+            ResetLiveAutoProjectionForVideoP35(_currentVideo);
+            // O painel de edição é secundário: se sua montagem falhar, a reprodução e os cues
+            // já carregados continuam funcionando normalmente.
+            loadStage = "atualizando o painel de edição";
+            try
+            {
+                UpdateSavedLyricsToggleForCurrentVideo();
+                if (!keepEditorDraftForSameSong)
+                {
+                    if (!RestoreLyricsEditorSessionForCurrentVideo())
+                        ReloadLyricsCardsFromCurrentVideo();
+                    UpdateLyricsRightsStatus();
+                }
+                UpdateLyricsEditorAvailability();
+            }
+            catch (Exception editorException)
+            {
+                AppLog.Error("Falha ao atualizar o painel de edição durante o carregamento. A reprodução seguirá com os cues já carregados.", editorException);
+                try { LyricsEditorStatus.Text = "A sincronização foi carregada para o Ao Vivo. O painel de edição precisa ser atualizado separadamente."; } catch { }
+            }
+            if (EffectiveLyricsHoldBlocksProjectionP35) PublishProjectionOnly("");
+            if (_cues.Count==0 && !_manualDraftProjectionActive && !_manualProjectionMode) {
+                ProjectionPreviewText.Text=CurrentRecordingLyricsHeld && !AutoProjectionBypassesStaleHoldP35 ? "Letra em revisão. Projeção suspensa." :
+                    string.IsNullOrWhiteSpace(_currentVideo.FullLyrics) ? "Aguardando letra confirmada." :
+                    "Letra sem marcações. Aguardando sincronização.";
+                NextProjectionPreviewText.Text="Próxima: —";
+            }
+            var appliedCatalogSynchronizedLyrics = false;
+            // LRCLIB fornece letra/timeline por título e artista, não prova a identidade da
+            // gravação do vídeo. Até existir validação acústica vinculada ao VideoId, não
+            // transferir cues do catálogo diretamente para a projeção ao vivo.
+            if (!CurrentRecordingLyricsHeld && _cues.Count == 0 &&
+                preparedLyricsPreview is { Availability: LyricsAvailability.Synced } &&
+                LyricsPreviewService.HasExactSourceIdentityForVideo(preparedLyricsPreview, videoId))
+                appliedCatalogSynchronizedLyrics = TryApplyCatalogSynchronizedLyrics(videoId, preparedLyricsPreview);
+            else if (_cues.Count == 0 &&
+                preparedLyricsPreview is { Availability: LyricsAvailability.Synced })
+                AppLog.Info("Letra sincronizada do catálogo mantida como candidata: identidade exata da gravação ainda não comprovada; projeção automática bloqueada.");
+
             _lastAutomaticCue = -1;
             StatusText.Text = _cues.Count > 0
-                ? $"Letra preparada: {_cues.Count} frases carregadas. Inicializando o vídeo..."
-                : "Vídeo identificado. Nenhuma letra salva para ele; você pode cadastrar as frases enquanto o player carrega.";
+                ? appliedCatalogSynchronizedLyrics
+                    ? $"Sincronização do catálogo carregada automaticamente ({_cues.Count} frases). A letra acompanhará o vídeo; marque Conferir / editar se precisar corrigir."
+                    : appliedEquivalentSavedLyrics
+                        ? $"Sincronização salva equivalente reconhecida ({_cues.Count} frases). A ficha original foi preservada; inicializando o vídeo..."
+                        : $"Letra preparada: {_cues.Count} frases carregadas. Inicializando o vídeo..."
+                : "Vídeo identificado. Nenhuma sincronização salva ou versão sincronizada confiável foi confirmada; o vídeo será reproduzido sem associar uma letra incerta.";
 
+            ObserveYouTubeLab(autoplay ? "autoplay_requested" : "manual_load", 0, -1);
+            ObserveYouTubeLab("before_webview", 0, -1);
+            loadStage = "inicializando o player do YouTube";
             await YoutubePlayer.EnsureCoreWebView2Async();
             Directory.CreateDirectory(_playerFolder);
             if (!_virtualHostMapped)
@@ -986,30 +1837,109 @@ public partial class MainWindow : Window
                 YoutubePlayer.CoreWebView2.SetVirtualHostNameToFolderMapping("lyravoxen.local", _playerFolder, CoreWebView2HostResourceAccessKind.Allow);
                 _virtualHostMapped = true;
             }
-            var html = YouTubePlayerPage.Build(videoId, _playerSessionId);
+            var loadingPlayerSession = _playerSessionId;
+            YoutubePlayer.CoreWebView2.IsMuted=false;
+            var html = YouTubePlayerPage.Build(videoId, loadingPlayerSession, autoplay: autoplay, startVolume: _lastYoutubeVolume, startMuted: _lastYoutubeMuted);
             await File.WriteAllTextAsync(Path.Combine(_playerFolder, "index.html"), html);
             YoutubePlayer.CoreWebView2.Navigate("https://lyravoxen.local/index.html");
+            ObserveYouTubeLab("navigate_requested", 0, -1);
             YoutubeUrlBox.Text = url;
-            await AddVideoToHistoryAsync(videoId, url, addToHistory);
+            loadStage = "atualizando o histórico da música";
+            try { await AddVideoToHistoryAsync(videoId, url, addToHistory); }
+            catch (Exception historyException)
+            {
+                AppLog.Error("Não foi possível atualizar o histórico após enviar o vídeo ao player. A reprodução continuará.", historyException);
+            }
+            // Player error/fallback can arrive while metadata history is awaited.
+            // Do not overwrite its result or launch an obsolete online AI request.
+            if (!string.Equals(_playerSessionId, loadingPlayerSession, StringComparison.Ordinal)) return true;
             // O título salvo no histórico pode conter também o nome do canal.
             // A busca usa o título puro do vídeo; o intérprete é informado separadamente.
             StatusText.Text = _cues.Count > 0
-                ? $"Player preparado com {_cues.Count} frases. A letra acompanhará a reprodução."
-                : "Player preparado. Cadastre a letra e os tempos para sincronização automática.";
+                ? appliedCatalogSynchronizedLyrics
+                    ? $"Player preparado com {_cues.Count} frases sincronizadas reconhecidas no catálogo. A projeção acompanhará a música automaticamente."
+                    : appliedEquivalentSavedLyrics
+                        ? $"Player preparado com {_cues.Count} frases de uma ficha sincronizada equivalente. A letra acompanhará a reprodução; o cadastro original foi preservado."
+                        : $"Player preparado com {_cues.Count} frases salvas. A letra acompanhará a reprodução automaticamente."
+                : "Player preparado sem sincronização automática confiável. A música tocará normalmente, sem associar tempos de outra letra.";
+            if (!string.IsNullOrWhiteSpace(_currentVideo.SyncReviewMessage))
+            {
+                var reviewMessage = _currentVideo.SyncReviewMessage;
+                StatusText.Text = reviewMessage;
+                LinkLyricsStatusText.Text = reviewMessage;
+                UrlLyricsHintText.Text = reviewMessage;
+                ManualSyncProgressText.Text = reviewMessage;
+                PublishAiPreparationMessage(reviewMessage);
+            }
+
+            // Start Gemini automatically after a new Live video has finished loading.
+            // Keep the existing fail-closed validation and approved cue preservation.
+            if (shouldAutoRunGemini && _geminiAutoSyncEnabled && WorkspaceTabs.SelectedIndex == 0 &&
+                _aiPreparationMode != AiPreparationMode.Offline && !_geminiAutomaticUnavailable &&
+                !string.IsNullOrWhiteSpace(LoadGeminiApiKey()))
+            {
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (_geminiAutoSyncEnabled && WorkspaceTabs.SelectedIndex == 0 &&
+                        _aiPreparationMode != AiPreparationMode.Offline && !_geminiAutomaticUnavailable &&
+                        string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal))
+                        GeminiLiveSync_Click(this, new RoutedEventArgs());
+                }));
+            }
             return true;
         }
         catch (Exception ex)
         {
             _playerReady = false;
-            StatusText.Text = "Erro ao carregar o player: " + ex.Message;
+            ObserveYouTubeLab("load_failed", 0, -1);
+            AppLog.Error("Erro ao carregar o player na etapa '" + loadStage + "'.", ex);
+            StatusText.Text = "Erro ao carregar o player (" + loadStage + "): " + ex.Message;
             return false;
         }
         finally
         {
             _isLoadingVideo = false;
+            ObserveYouTubeLab("load_finished", 0, -1);
+            UpdatePreparationIndicator();
             LoadYoutubeButton.IsEnabled = true;
-            PlayNextButton.IsEnabled = !string.IsNullOrWhiteSpace(_nextVideoUrl);
+            PlayNextButton.IsEnabled = _nextOfflineVideo is not null || !string.IsNullOrWhiteSpace(_nextVideoUrl);
         }
+    }
+
+    private static LibraryVideo CreateEquivalentSavedPlaybackSnapshot(
+        LibraryVideo target, LibraryVideo savedSource, string videoId, string url, string? videoTitle)
+    {
+        return new LibraryVideo
+        {
+            VideoId = videoId,
+            Url = url,
+            Title = string.IsNullOrWhiteSpace(videoTitle) ? target.Title : videoTitle,
+            // A ficha salva é a fonte confiável dos metadados; o título do vídeo pedido não a substitui.
+            TrackName = string.IsNullOrWhiteSpace(savedSource.TrackName) ? target.TrackName : savedSource.TrackName,
+            Artist = string.IsNullOrWhiteSpace(savedSource.Artist) ? target.Artist : savedSource.Artist,
+            Composer = string.IsNullOrWhiteSpace(savedSource.Composer) ? target.Composer : savedSource.Composer,
+            CopyrightNotice = savedSource.CopyrightNotice,
+            CcliSongNumber = savedSource.CcliSongNumber,
+            IsOffline = false,
+            FullLyrics = savedSource.FullLyrics,
+            Cues = savedSource.Cues.Select(cue => new LyricCue
+            {
+                Seconds = cue.Seconds,
+                Text = cue.Text,
+                SectionId = cue.SectionId,
+                OccurrenceIndex = cue.OccurrenceIndex,
+                SourceLineIndex = cue.SourceLineIndex,
+                Confidence = cue.Confidence,
+                NeedsReview = cue.NeedsReview,
+                IsManual = cue.IsManual
+            }).ToList(),
+            Sections = CloneLyricsSections(savedSource.Sections),
+            ExecutionOrder = CloneLyricsExecutionOrder(savedSource.ExecutionOrder),
+            TimelineAdjustments = CloneLyricsTimelineAdjustments(savedSource.TimelineAdjustments),
+            SavedAt = savedSource.SavedAt,
+            LyricsModifiedAtUtc = savedSource.LyricsModifiedAtUtc,
+            LyricsModifiedByDevice = savedSource.LyricsModifiedByDevice
+        };
     }
 
     private static string NormalizeMusicText(string? value)
@@ -1047,98 +1977,756 @@ public partial class MainWindow : Window
         await TryLoadAutomaticLyricsAsync(track, artist);
     }
 
-    private async Task OpenLyricsSourceSearchesAsync(string track, string artist)
+private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
     {
-        var searchTerms = string.IsNullOrWhiteSpace(artist) ? "\"" + track + "\"" : "\"" + track + "\" \"" + artist + "\"";
-        var sources = new[]
+        var currentKey = LoadGeminiApiKey();
+        var dialog = new Window
         {
-            (Name: "Cifra Club", Domain: "cifraclub.com.br"),
-            (Name: "Vagalume", Domain: "vagalume.com.br"),
-            (Name: "Letras.mus.br", Domain: "letras.mus.br"),
-            (Name: "Ouvir Música", Domain: "ouvirmusica.com.br"),
-            (Name: "Letras.com", Domain: "letras.com"),
-            (Name: "Harpa Cristã — O Gospel", Domain: "ogospel.com.br/harpa-crista"),
-            (Name: "Harpa Cristã — mBíblia", Domain: "mbiblia.com.br/harpa"),
-            (Name: "Harpa Cristã — Hinos da Harpa", Domain: "hinosdaharpa.com.br"),
-            (Name: "Hinoteca", Domain: "hinoteca.com.br"),
-            (Name: "Letra Sonora", Domain: "letrasonora.com.br"),
-            (Name: "Glow Bible — Hinário", Domain: "glowbible.org/hinario"),
-            (Name: "Busca ampla", Domain: "")
+            Title = "Configurar Gemini — IA de letras",
+            Owner = this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Width = 520,
+            Height = 510,
+            MinWidth = 460,
+            ResizeMode = ResizeMode.NoResize,
+            Background = new System.Windows.Media.SolidColorBrush(
+                (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#081C34"))
         };
-
-        StatusText.Text = "Abrindo fontes alternativas. Confira a autoria e a versão antes de usar qualquer letra.";
-        TabItem? firstSourceTab = null;
-        foreach (var source in sources)
+        var panel = new StackPanel { Margin = new Thickness(18) };
+        panel.Children.Add(new TextBlock
+        {
+            Text = "CHAVE DA API GEMINI",
+            Foreground = System.Windows.Media.Brushes.White,
+            FontWeight = FontWeights.Bold,
+            Margin = new Thickness(0, 0, 0, 8)
+        });
+        var input = new PasswordBox { Height = 34, Padding = new Thickness(8, 5, 8, 5), Password = currentKey };
+        panel.Children.Add(input);
+        panel.Children.Add(new TextBlock
+        {
+            Text = "A chave é criptografada pelo Windows (DPAPI) e salva somente neste computador. Ela nunca é enviada ao GitHub nem aparece nos logs.",
+            Foreground = System.Windows.Media.Brushes.LightGray,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 8, 0, 10)
+        });
+        var status = new TextBlock { Foreground = System.Windows.Media.Brushes.LightGoldenrodYellow, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        panel.Children.Add(status);
+        var autoSync = new System.Windows.Controls.CheckBox
+        {
+            Content = new System.Windows.Controls.TextBlock
+            {
+                Text = "Sincronizar automaticamente (Ao Vivo, Próxima Música e Pedidos)",
+                TextWrapping = TextWrapping.Wrap
+            },
+            IsChecked = _geminiAutoSyncEnabled,
+            Foreground = System.Windows.Media.Brushes.White,
+            Margin = new Thickness(0, 4, 0, 8),
+            ToolTip = "Desative para impedir chamadas automáticas ao Gemini. O botão IA · Sincronizar playback continua disponível para execução manual."
+        };
+        autoSync.Checked += (_, _) =>
+        {
+            _geminiAutoSyncEnabled = true;
+            SaveGeminiAutoSyncPreference(true);
+            status.Text = "Sincronização automática Gemini ativada.";
+        };
+        autoSync.Unchecked += (_, _) =>
+        {
+            _geminiAutoSyncEnabled = false;
+            _aiPreparation.PlaybackAlignment.CancelBackground();
+            if (_geminiCurrentWorkAutomatic) _geminiCurrentWork?.Cancel();
+            SaveGeminiAutoSyncPreference(false);
+            status.Text = "Sincronização automática Gemini desativada. A execução manual continua disponível.";
+        };
+        panel.Children.Add(autoSync);
+        panel.Children.Add(new TextBlock
+        {
+            Text = "CHAVE SEPARADA — YOUTUBE DATA API v3",
+            Foreground = System.Windows.Media.Brushes.White,
+            FontWeight = FontWeights.Bold,
+            Margin = new Thickness(0, 12, 0, 8)
+        });
+        var youtubeInput = new PasswordBox
+        {
+            Height = 34,
+            Padding = new Thickness(8, 5, 8, 5),
+            Password = LoadYouTubeDataApiKey()
+        };
+        panel.Children.Add(youtubeInput);
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Usada somente para localizar uma versão cantada. Ative YouTube Data API v3 no Google Cloud. A chave fica protegida por DPAPI neste computador. Limite local: 20 buscas por dia UTC; o contador persiste mesmo após fechar o app.",
+            Foreground = System.Windows.Media.Brushes.LightGray,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 8, 0, 8)
+        });
+        var youtubeButtons = new WrapPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
+        var createYoutubeKey = new System.Windows.Controls.Button { Content = "ⓘ Criar chave YouTube", MinWidth = 160, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
+        var enableYoutubeApi = new System.Windows.Controls.Button { Content = "Ativar YouTube API", MinWidth = 145, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
+        var saveYoutube = new System.Windows.Controls.Button { Content = "Salvar chave YouTube", MinWidth = 150, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
+        var testYoutube = new System.Windows.Controls.Button { Content = "Testar YouTube", MinWidth = 125, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
+        var clearYoutube = new System.Windows.Controls.Button { Content = "Limpar chave YouTube", MinWidth = 150, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
+        createYoutubeKey.Click += (_, _) =>
         {
             try
             {
-                var query = source.Name.StartsWith("Harpa Cristã", StringComparison.Ordinal)
-                    ? "site:" + source.Domain + " " + searchTerms + " letra hino"
-                    : string.IsNullOrWhiteSpace(source.Domain)
-                        ? searchTerms + " letra música hino louvor"
-                        : "site:" + source.Domain + " " + searchTerms;
-                var url = "https://www.google.com/search?q=" + Uri.EscapeDataString(query);
-
-                // Reutiliza uma aba por fonte. Evita criar WebViews indefinidamente
-                // quando o usuário pesquisa várias músicas durante a apresentação.
-                var tab = BrowserTabs.Items.OfType<TabItem>()
-                    .FirstOrDefault(item => string.Equals(item.Header?.ToString(), source.Name, StringComparison.Ordinal));
-                Microsoft.Web.WebView2.Wpf.WebView2 view;
-                if (tab?.Content is Microsoft.Web.WebView2.Wpf.WebView2 existingView)
-                {
-                    view = existingView;
-                    if (view.CoreWebView2 is null)
-                        await InitializeBrowserViewAsync(view);
-                }
-                else
-                {
-                    view = new Microsoft.Web.WebView2.Wpf.WebView2();
-                    tab = new TabItem { Header = source.Name, Content = view, Tag = "lyrics-source" };
-                    BrowserTabs.Items.Add(tab);
-                    await InitializeBrowserViewAsync(view);
-                }
-
-                view.CoreWebView2.Navigate(url);
-                firstSourceTab ??= tab;
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                    "https://console.cloud.google.com/apis/credentials") { UseShellExecute = true });
+                status.Text = "Google Cloud aberto. Entre com sua conta Google, selecione o projeto e crie uma chave de API.";
             }
-            catch (Exception ex)
+            catch (Exception ex) { status.Text = "Não foi possível abrir o Google Cloud: " + ex.Message; }
+        };
+        enableYoutubeApi.Click += (_, _) =>
+        {
+            try
             {
-                StatusText.Text = "Não foi possível abrir a fonte " + source.Name + ": " + ex.Message;
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                    "https://console.cloud.google.com/apis/library/youtube.googleapis.com") { UseShellExecute = true });
+                status.Text = "Ative YouTube Data API v3 no projeto usado para gerar a chave.";
+            }
+            catch (Exception ex) { status.Text = "Não foi possível abrir a página da API: " + ex.Message; }
+        };
+        saveYoutube.Click += (_, _) =>
+        {
+            try
+            {
+                SaveYouTubeDataApiKey(youtubeInput.Password);
+                status.Text = string.IsNullOrWhiteSpace(youtubeInput.Password)
+                    ? "Chave YouTube removida deste computador."
+                    : "Chave YouTube salva e protegida por DPAPI neste computador.";
+            }
+            catch (Exception ex) { status.Text = "Não foi possível salvar a chave YouTube: " + ex.Message; }
+        };
+        testYoutube.Click += async (_, _) =>
+        {
+            var candidate = youtubeInput.Password.Trim();
+            if (candidate.Length == 0) { status.Text = "Informe uma chave YouTube primeiro."; return; }
+            testYoutube.IsEnabled = saveYoutube.IsEnabled = clearYoutube.IsEnabled = false;
+            status.Text = "Testando a chave YouTube Data API v3…";
+            try
+            {
+                var service = new YouTubeDataApiSearchService(Path.Combine(
+                    Lyravoxen.AppDataPath.LocalApplicationData,
+                    "Lyravoxen", "youtube-search-quota.json"));
+                status.Text = await service.TestConnectionAsync(candidate, CancellationToken.None);
+            }
+            catch (Exception ex) { status.Text = "Falha no teste YouTube: " + ex.Message; }
+            finally { testYoutube.IsEnabled = saveYoutube.IsEnabled = clearYoutube.IsEnabled = true; }
+        };
+        clearYoutube.Click += (_, _) =>
+        {
+            youtubeInput.Clear();
+            try { SaveYouTubeDataApiKey(""); status.Text = "Chave YouTube removida deste computador."; }
+            catch (Exception ex) { status.Text = "Não foi possível remover a chave YouTube: " + ex.Message; }
+        };
+        youtubeButtons.Children.Add(createYoutubeKey);
+        youtubeButtons.Children.Add(enableYoutubeApi);
+        youtubeButtons.Children.Add(saveYoutube);
+        youtubeButtons.Children.Add(testYoutube);
+        youtubeButtons.Children.Add(clearYoutube);
+        panel.Children.Add(youtubeButtons);
+
+        var buttons = new WrapPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
+        var save = new System.Windows.Controls.Button { Content = "Salvar neste computador", MinWidth = 155, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
+        var test = new System.Windows.Controls.Button { Content = "Testar Gemini", MinWidth = 110, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
+        var clear = new System.Windows.Controls.Button { Content = "Limpar", MinWidth = 75, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
+        var close = new System.Windows.Controls.Button { Content = "Fechar", MinWidth = 75, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6), IsCancel = true };
+        save.Click += (_, _) =>
+        {
+            try
+            {
+                SaveGeminiApiKey(input.Password);
+                status.Text = string.IsNullOrWhiteSpace(input.Password)
+                    ? "Chave removida deste computador."
+                    : "Chave salva localmente e protegida pelo Windows.";
+            }
+            catch (Exception ex) { status.Text = "Não foi possível salvar a chave: " + ex.Message; }
+        };
+        test.Click += async (_, _) =>
+        {
+            var candidate = input.Password.Trim();
+            if (candidate.Length == 0) { status.Text = "Informe uma chave Gemini primeiro."; return; }
+            test.IsEnabled = save.IsEnabled = clear.IsEnabled = false;
+            status.Text = "Testando a chave e consultando os modelos disponíveis…";
+            try
+            {
+                var result = await TestGeminiConnectionAsync(candidate);
+                status.Text = result.Message;
+            }
+            catch (Exception ex) { status.Text = "Falha no teste Gemini: " + ex.Message; }
+            finally { test.IsEnabled = save.IsEnabled = clear.IsEnabled = true; }
+        };
+        clear.Click += (_, _) =>
+        {
+            input.Clear();
+            try { SaveGeminiApiKey(""); status.Text = "Chave removida deste computador."; }
+            catch (Exception ex) { status.Text = "Não foi possível remover a chave: " + ex.Message; }
+        };
+        buttons.Children.Add(save);
+        buttons.Children.Add(test);
+        buttons.Children.Add(clear);
+        buttons.Children.Add(close);
+        panel.Children.Add(buttons);
+        dialog.Content = panel;
+        dialog.Loaded += (_, _) => input.Focus();
+        dialog.ShowDialog();
+    }
+
+    private string LoadGeminiApiKey()
+    {
+        try
+        {
+            if (!File.Exists(_geminiKeyFile)) return "";
+            var encrypted = File.ReadAllBytes(_geminiKeyFile);
+            var decrypted = System.Security.Cryptography.ProtectedData.Unprotect(
+                encrypted, null, System.Security.Cryptography.DataProtectionScope.CurrentUser);
+            return System.Text.Encoding.UTF8.GetString(decrypted);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Info("[Gemini] A chave local não pôde ser lida: " + ex.GetType().Name);
+            return "";
+        }
+    }
+
+    private void SaveGeminiApiKey(string key)
+    {
+        var directory = Path.GetDirectoryName(_geminiKeyFile)!;
+        Directory.CreateDirectory(directory);
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            if (File.Exists(_geminiKeyFile)) File.Delete(_geminiKeyFile);
+            return;
+        }
+        var encrypted = System.Security.Cryptography.ProtectedData.Protect(
+            System.Text.Encoding.UTF8.GetBytes(key.Trim()), null,
+            System.Security.Cryptography.DataProtectionScope.CurrentUser);
+        var temp = _geminiKeyFile + ".tmp";
+        File.WriteAllBytes(temp, encrypted);
+        File.Move(temp, _geminiKeyFile, true);
+    }
+
+    private string LoadYouTubeDataApiKey()
+    {
+        try
+        {
+            if (!File.Exists(_youtubeDataApiKeyFile)) return "";
+            var encrypted = File.ReadAllBytes(_youtubeDataApiKeyFile);
+            var decrypted = System.Security.Cryptography.ProtectedData.Unprotect(
+                encrypted, null, System.Security.Cryptography.DataProtectionScope.CurrentUser);
+            return System.Text.Encoding.UTF8.GetString(decrypted);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Info("[YouTube Data API] A chave local não pôde ser lida: " + ex.GetType().Name);
+            return "";
+        }
+    }
+
+    private void SaveYouTubeDataApiKey(string key)
+    {
+        var directory = Path.GetDirectoryName(_youtubeDataApiKeyFile)!;
+        Directory.CreateDirectory(directory);
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            if (File.Exists(_youtubeDataApiKeyFile)) File.Delete(_youtubeDataApiKeyFile);
+            return;
+        }
+        var encrypted = System.Security.Cryptography.ProtectedData.Protect(
+            System.Text.Encoding.UTF8.GetBytes(key.Trim()), null,
+            System.Security.Cryptography.DataProtectionScope.CurrentUser);
+        var temp = _youtubeDataApiKeyFile + ".tmp";
+        File.WriteAllBytes(temp, encrypted);
+        File.Move(temp, _youtubeDataApiKeyFile, true);
+    }
+
+    private async Task<(bool Success, string Message)> TestGeminiConnectionAsync(string apiKey)
+    {
+        string model;
+        try
+        {
+            model = await GeminiLyricsService.FindAvailableFlashModelAsync(apiKey, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            return (false, "Não foi possível listar modelos Gemini: " + ex.Message);
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Post,
+            "https://generativelanguage.googleapis.com/v1beta/models/" + Uri.EscapeDataString(model) + ":generateContent");
+        request.Headers.TryAddWithoutValidation("x-goog-api-key", apiKey);
+        request.Content = new StringContent(JsonSerializer.Serialize(new {
+            contents = new[] { new { parts = new[] { new { text = "Responda somente: OK" } } } },
+            generationConfig = new { maxOutputTokens = 16 }
+        }), Encoding.UTF8, "application/json");
+
+        using var response = await GeminiHttp.SendAsync(request);
+        var body = await response.Content.ReadAsStringAsync();
+        if (!response.IsSuccessStatusCode)
+        {
+            var detail = TryReadGeminiError(body);
+            return (false, "O modelo " + model + " foi listado, mas a geração falhou (HTTP " +
+                (int)response.StatusCode + "): " + detail);
+        }
+
+        try
+        {
+            using var json = JsonDocument.Parse(body);
+            var root = json.RootElement;
+            if (!root.TryGetProperty("candidates", out var candidates) ||
+                candidates.ValueKind != JsonValueKind.Array || candidates.GetArrayLength() == 0)
+            {
+                var blockReason = root.TryGetProperty("promptFeedback", out var feedback) &&
+                    feedback.TryGetProperty("blockReason", out var reason)
+                    ? reason.ToString() : "";
+                return (false, "Gemini respondeu sem candidatos de texto." +
+                    (string.IsNullOrWhiteSpace(blockReason) ? "" : " Motivo informado: " + blockReason) +
+                    " Modelo: " + model + ".");
+            }
+
+            var candidate = candidates[0];
+            if (!candidate.TryGetProperty("content", out var content) ||
+                !content.TryGetProperty("parts", out var parts) ||
+                parts.ValueKind != JsonValueKind.Array)
+                return (false, "Gemini retornou candidato sem conteúdo textual. Modelo: " + model + ".");
+
+            var answer = parts.EnumerateArray()
+                .Where(part => part.TryGetProperty("text", out _))
+                .Select(part => part.GetProperty("text").GetString() ?? "")
+                .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+            return (!string.IsNullOrWhiteSpace(answer),
+                string.IsNullOrWhiteSpace(answer)
+                    ? "Gemini respondeu, mas não retornou texto. Modelo: " + model + "."
+                    : "Conexão Gemini confirmada. Modelo disponível: " + model + ".");
+        }
+        catch (JsonException)
+        {
+            return (false, "Gemini retornou uma resposta que não é JSON válido. Modelo: " + model + ".");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return (false, "Formato inesperado na resposta Gemini: " + ex.Message);
+        }
+    }
+
+    private static string TryReadGeminiError(string body)
+    {
+        try
+        {
+            using var json = JsonDocument.Parse(body);
+            if (json.RootElement.TryGetProperty("error", out var error) &&
+                error.TryGetProperty("message", out var message))
+                return message.GetString() ?? "O Google não forneceu detalhes.";
+        }
+        catch (JsonException) { }
+        return "O Google não forneceu detalhes adicionais.";
+    }
+
+    private async Task<LibraryVideo?> FindSungReferenceAsync(
+        string track, string artist, string playbackVideoId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(track)) return null;
+        var knownVideos = _library.SelectMany(folder => folder.Videos)
+            .Concat(_permanentLyrics?.AllVideos ?? Enumerable.Empty<LibraryVideo>())
+            .Where(item => !item.IsOffline && !string.IsNullOrWhiteSpace(item.VideoId) &&
+                !string.Equals(item.VideoId, playbackVideoId, StringComparison.Ordinal) &&
+                string.Equals(YouTubeLink.TryGetVideoId(item.Url), item.VideoId, StringComparison.Ordinal) &&
+                YouTubeSungReferencePolicy.IsEligible(item.Title, item.Artist, "", track, artist))
+            .GroupBy(item => item.VideoId, StringComparer.Ordinal)
+            .Select(group => group.First())
+            .ToList();
+        var normalizedTrack = NormalizeMusicText(track);
+        var normalizedArtist = NormalizeMusicText(artist);
+        var exact = knownVideos.FirstOrDefault(item =>
+            NormalizeMusicText(item.TrackName) == normalizedTrack &&
+            (normalizedArtist.Length == 0 || NormalizeMusicText(item.Artist) == normalizedArtist));
+        if (exact is not null) return exact;
+
+        var youtubeApiKey = LoadYouTubeDataApiKey();
+        if (!string.IsNullOrWhiteSpace(youtubeApiKey))
+        {
+            var quotaFile = Path.Combine(Lyravoxen.AppDataPath.LocalApplicationData,
+                "Lyravoxen", "youtube-search-quota.json");
+            var youtubeSearch = new YouTubeDataApiSearchService(quotaFile);
+            IReadOnlyList<YouTubeVideoSearchCandidate> onlineCandidates;
+            try
+            {
+                onlineCandidates = await youtubeSearch.SearchSungReferencesAsync(
+                    track, artist, youtubeApiKey, cancellationToken);
+            }
+            catch (Exception ex) when (YouTubeReferenceQuotaPolicy.ShouldFallbackToCatalog(
+                ex, cancellationToken.IsCancellationRequested))
+            {
+                if (YouTubeReferenceQuotaPolicy.IsDailySearchLimit(ex))
+                    AppLog.Info("Cota diária de descoberta de referência atingida; continuando pelo catálogo de letras.");
+                else
+                    AppLog.Error("Falha operacional na descoberta de referência; continuando pelo catálogo de letras.", ex);
+                onlineCandidates = Array.Empty<YouTubeVideoSearchCandidate>();
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            var selected = onlineCandidates.FirstOrDefault(item =>
+                !string.Equals(item.VideoId, playbackVideoId, StringComparison.Ordinal));
+            if (selected is not null)
+            {
+                return new LibraryVideo
+                {
+                    VideoId = selected.VideoId,
+                    Url = selected.Url,
+                    Title = selected.Title,
+                    TrackName = track,
+                    Artist = artist,
+                    Cues = new List<LyricCue>()
+                };
             }
         }
 
-        WorkspaceTabs.SelectedIndex = 2;
-        if (firstSourceTab is not null)
-            BrowserTabs.SelectedItem = firstSourceTab;
-        StatusText.Text = "Não encontrei uma letra sincronizada no catálogo. Abri pesquisas internas em Cifra Club, Vagalume, Letras.mus.br, Ouvir Música, Letras.com e catálogos de hinos. Copie a letra encontrada e use Cadastrar letra para salvar e sincronizar.";
+        var catalog = await LyricsPreviewService.SearchCandidatesAsync(track, artist);
+        cancellationToken.ThrowIfCancellationRequested();
+        foreach (var candidate in catalog.Candidates)
+        {
+            if (string.IsNullOrWhiteSpace(candidate.SourceVideoId) || candidate.SourceVideoId == playbackVideoId ||
+                candidate.Cues.Count < 2) continue;
+            var saved = _library.SelectMany(folder => folder.Videos)
+                .Concat(_permanentLyrics?.AllVideos ?? Enumerable.Empty<LibraryVideo>())
+                .FirstOrDefault(item => item.VideoId == candidate.SourceVideoId && !string.IsNullOrWhiteSpace(item.Url));
+            if (saved is not null && !saved.IsOffline &&
+                string.Equals(YouTubeLink.TryGetVideoId(saved.Url), saved.VideoId, StringComparison.Ordinal) &&
+                YouTubeSungReferencePolicy.IsEligible(saved.Title, saved.Artist, "", track, artist) &&
+                NormalizeMusicText(saved.TrackName) == normalizedTrack &&
+                (normalizedArtist.Length == 0 || NormalizeMusicText(saved.Artist) == normalizedArtist))
+                return saved;
+        }
+
+        var metadataMatches = knownVideos.Where(item =>
+            NormalizeMusicText(item.TrackName) == normalizedTrack &&
+            (normalizedArtist.Length == 0 || NormalizeMusicText(item.Artist) == normalizedArtist)).ToList();
+        return metadataMatches.Count == 1 ? metadataMatches[0] : null;
     }
 
-    private async void SaveFullLyrics_Click(object sender, RoutedEventArgs e)
+    private async void GeminiLiveSync_Click(object sender, RoutedEventArgs e)
+    {
+        var video = _currentVideo;
+        if (video is null || string.IsNullOrWhiteSpace(video.VideoId))
+        {
+            StatusText.Text = "Carregue primeiro a música no Ao Vivo.";
+            return;
+        }
+        var automatic = ReferenceEquals(sender, this);
+        if (automatic) return; // Gemini removido: sincronização automática roda 100% local e grátis.
+        if (LiveAutoProjectionBlockedByHoldP35)
+        {
+            StatusText.Text = RecordingLyricsHoldStore.ReviewMessage;
+            return;
+        }
+        StartFastLookaheadForCurrentVideoP35(forceRestart: true);
+        StatusText.Text = "Sincronização local iniciada para a música atual (100% grátis, sem chave).";
+        return;
+        _geminiCurrentWork?.Cancel();
+        _geminiCurrentWork?.Dispose();
+        var work = new CancellationTokenSource();
+        _geminiCurrentWork = work;
+        _geminiCurrentWorkAutomatic = automatic;
+        var token = work.Token;
+        var videoId = video.VideoId;
+        var videoUrl = video.Url;
+        bool OwnsCurrentWork() => ReferenceEquals(_geminiCurrentWork, work) &&
+            ReferenceEquals(_currentVideo, video) && !token.IsCancellationRequested &&
+            string.Equals(video.VideoId, videoId, StringComparison.Ordinal);
+        bool IsCurrentWork() => OwnsCurrentWork() && CanRunGeminiPreparation(videoId, automatic);
+        var mode = _aiPreparationMode;
+        var finished = false;
+        void Report(AiPreparationStage stage, string message)
+        {
+            if (!ReferenceEquals(_geminiCurrentWork, work)) return;
+            _aiPreparation.PublishStatus(videoId, mode, stage, message,
+                AiPreparationPriority.CurrentPlayback, alignment: true);
+            finished = stage is AiPreparationStage.Ready or AiPreparationStage.NeedsReview
+                or AiPreparationStage.Failed or AiPreparationStage.Cancelled;
+        }
+
+        try
+        {
+            Report(AiPreparationStage.Identifying, "Identificando composição e letra.");
+            var track = video.TrackName;
+            var artist = video.Artist;
+            var lyrics = !string.IsNullOrWhiteSpace(video.FullLyrics)
+                ? video.FullLyrics : string.Join(Environment.NewLine, _cues.Select(item => item.Text));
+            if (string.IsNullOrWhiteSpace(track) || string.IsNullOrWhiteSpace(artist))
+            {
+                var metadata = await LyricsPreviewService.ResolveVideoMetadataAsync(video.VideoId, KnownArtists());
+                if (!IsCurrentWork()) return;
+                if (metadata is { Confident: true })
+                {
+                    if (string.IsNullOrWhiteSpace(track)) track = metadata.Track;
+                    if (string.IsNullOrWhiteSpace(artist)) artist = metadata.Artist;
+                }
+            }
+            if (string.IsNullOrWhiteSpace(lyrics))
+            {
+                var preview = await PrepareAiLyricsAsync(video.VideoId, AiPreparationPriority.CurrentPlayback, !automatic, token);
+                if (!IsCurrentWork()) return;
+                lyrics = preview.PlainText;
+                if (string.IsNullOrWhiteSpace(track)) track = preview.FoundTrack.Length > 0 ? preview.FoundTrack : preview.GuessTrack;
+                if (string.IsNullOrWhiteSpace(artist)) artist = preview.FoundArtist.Length > 0 ? preview.FoundArtist : preview.GuessArtist;
+            }
+            if (string.IsNullOrWhiteSpace(lyrics))
+            {
+                Report(AiPreparationStage.NeedsReview, "Letra não encontrada; nenhum tempo foi alterado.");
+                return;
+            }
+            var lines = GeminiLyricLines(lyrics);
+            var independent = video.Cues.Where(cue => !cue.NeedsReview).Select(CloneLyricCue).ToList();
+            var preparationKey = GeminiPreparationKey.Create(video.VideoId, track, artist, lines, independent);
+            Report(AiPreparationStage.Aligning, "Preparando ou reutilizando alinhamento desta gravação.");
+            var candidate = await _aiPreparation.PlaybackAlignment.PrepareAsync(preparationKey,
+                (int)AiPreparationPriority.CurrentPlayback, !automatic,
+                workToken => BuildGeminiPlaybackCandidateAsync(videoId, videoUrl, track, artist, lines,
+                    independent, "", automatic, workToken,
+                    message => { if (IsCurrentWork()) Report(AiPreparationStage.Aligning, message); }), token);
+            if (!IsCurrentWork()) return;
+            if (candidate is null)
+            {
+                Report(AiPreparationStage.NeedsReview, "Nenhuma referência vocal segura disponível.");
+                StatusText.Text = "Revisar: confirme título/intérprete ou cadastre a referência vocal sincronizada.";
+                return;
+            }
+            if (!IsCurrentWork() || video.VideoId != candidate.PlaybackVideoId) return;
+            Report(AiPreparationStage.Aligning, "Conferindo evidências independentes do playback.");
+            Report(AiPreparationStage.Saving, "Salvando evidências do alinhamento.");
+            var historySaved = PersistGeminiCandidate(candidate);
+            var hasApprovedTimes = GeminiCandidateProjectionPolicy.HasApprovedCues(video.Cues) ||
+                GeminiCandidateProjectionPolicy.HasApprovedCues(_cues);
+            if (hasApprovedTimes)
+            {
+                Report(historySaved ? AiPreparationStage.NeedsReview : AiPreparationStage.Failed,
+                    historySaved ? "Tempos aprovados existentes preservados; candidato salvo para comparação." :
+                        "Tempos aprovados preservados; não foi possível salvar o candidato.");
+                StatusText.Text = "Revisar: os tempos aprovados desta música não foram substituídos.";
+                return;
+            }
+            // Automatic playback must not promote a candidate lacking independent validation.
+            // Keep the existing explicit/manual review option.
+            var canProjectForReview = !automatic && candidate.State != "Pronta" &&
+                GeminiCandidateProjectionPolicy.CanProjectWithReview(candidate.Cues, hasApprovedTimes);
+            if (candidate.State != "Pronta" && !canProjectForReview)
+            {
+                Report(AiPreparationStage.NeedsReview, candidate.ReviewReason + " Nenhum tempo projetado.");
+                StatusText.Text = "Revisar: confiança insuficiente para projeção automática. " + candidate.ReviewReason;
+                return;
+            }
+            var cuesToProject = candidate.Cues.Select(CloneLyricCue).ToList();
+            if (canProjectForReview)
+                foreach (var cue in cuesToProject) cue.NeedsReview = true;
+            _cues.Clear();
+            _cues.AddRange(cuesToProject);
+            CueList.ItemsSource = null;
+            CueList.ItemsSource = _cues;
+            // Persist through the existing library path (which inserts missing tracks and
+            // marks cloud revisions); SaveLibrary alone may not contain the playing object.
+            Report(AiPreparationStage.Saving, "Salvando tempos na biblioteca.");
+            var librarySaved = TryPersistCurrentCues();
+            _lastAutomaticCue = -1;
+            if (!historySaved || !librarySaved)
+            {
+                Report(AiPreparationStage.Failed, "Tempos disponíveis nesta sessão, mas a gravação local não foi concluída.");
+                StatusText.Text = "Não foi possível salvar todos os resultados. A projeção atual foi preservada; tente salvar novamente.";
+                return;
+            }
+            StatusText.Text = canProjectForReview
+                ? "Revisar: tempos candidatos salvos; use a conferência manual. Projeção automática bloqueada até aprovação."
+                : "Pronta: tempos confirmados e salvos para este vídeo.";
+            Report(canProjectForReview ? AiPreparationStage.NeedsReview : AiPreparationStage.Ready,
+                canProjectForReview ? "Candidata disponível para revisão manual; aguarda evidência independente." : "Tempos confirmados e salvos.");
+        }
+        catch (OperationCanceledException)
+        {
+            Report(AiPreparationStage.Cancelled, "Operação cancelada ou expirada.");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Falha no alinhamento Gemini playback.", ex);
+            if (!OwnsCurrentWork()) return;
+            Report(AiPreparationStage.Failed, "Alinhamento indisponível; consulte o diagnóstico.");
+            StatusText.Text = "Revisar: " + ex.Message;
+        }
+        finally
+        {
+            if (ReferenceEquals(_geminiCurrentWork, work))
+            {
+                if (!finished) Report(AiPreparationStage.Cancelled, "Preparação interrompida.");
+                _geminiCurrentWork = null;
+                _geminiCurrentWorkAutomatic = false;
+                work.Dispose();
+                UpdatePreparationIndicator();
+            }
+        }
+    }
+
+    private bool PersistGeminiCandidate(GeminiPlaybackCandidate candidate)
+    {
+        var path = Path.Combine(Lyravoxen.AppDataPath.LocalApplicationData,
+            "Lyravoxen", "gemini-sync-results.json");
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var history = File.Exists(path)
+                ? JsonSerializer.Deserialize<Dictionary<string, List<GeminiPlaybackCandidate>>>(File.ReadAllText(path))
+                    ?? new Dictionary<string, List<GeminiPlaybackCandidate>>(StringComparer.Ordinal)
+                : new Dictionary<string, List<GeminiPlaybackCandidate>>(StringComparer.Ordinal);
+            if (!history.TryGetValue(candidate.PlaybackVideoId, out var revisions))
+                history[candidate.PlaybackVideoId] = revisions = new List<GeminiPlaybackCandidate>();
+            // Live and prefetch may receive the same cached candidate. Do not append it twice.
+            if (revisions.Any(item => item is not null &&
+                item.CreatedUtc == candidate.CreatedUtc &&
+                string.Equals(item.SungVideoId, candidate.SungVideoId, StringComparison.Ordinal) &&
+                string.Equals(item.Model, candidate.Model, StringComparison.Ordinal) &&
+                string.Equals(item.State, candidate.State, StringComparison.Ordinal)))
+                return true;
+            revisions.Add(candidate);
+            var temp = path + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(history), Encoding.UTF8);
+            File.Move(temp, path, true);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Não foi possível preservar o histórico Gemini.", ex);
+            return false;
+        }
+    }
+
+    private async Task OpenLyricsSourceSearchesAsync(string track, string artist)
+    {
+        var searchTerms = string.IsNullOrWhiteSpace(artist)
+            ? "\"" + track.Trim() + "\" letra música hino"
+            : "\"" + track.Trim() + "\" \"" + artist.Trim() + "\" letra música hino";
+        var selected = LyricsWebSourceBox?.SelectedItem as ComboBoxItem;
+        var source = selected?.Tag?.ToString() ?? "all";
+        var sourceName = selected?.Content?.ToString() ?? "Busca ampla";
+        var domains = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["cifra"] = "cifraclub.com.br",
+            ["vagalume"] = "vagalume.com.br",
+            ["letras"] = "letras.mus.br",
+            ["letrascom"] = "letras.com",
+            ["harpa"] = "ogospel.com.br/harpa-crista",
+            ["hinoteca"] = "hinoteca.com.br",
+            ["songselect"] = "songselect.ccli.com",
+            ["hymnary"] = "hymnary.org",
+            ["openhymnal"] = "openhymnal.org"
+        };
+
+        if (source == "repository")
+        {
+            await OpenLyricsRepositoryInBrowserAsync();
+            return;
+        }
+        if (source == "openhymnal")
+        {
+            await OpenLyricsSourceInBrowserAsync("https://openhymnal.org/alllyrics.html", "Open Hymnal",
+                "Open Hymnal apresenta hinários cristãos majoritariamente em inglês e identifica cada hino como domínio público ou livremente distribuível. Copie a letra desejada e use Colar e limpar; confirme os direitos e a adaptação ao português.");
+            return;
+        }
+        if (source == "publicdomain")
+        {
+            await OpenLyricsSourceInBrowserAsync("https://kennethyork.github.io/PubDomainOnly/", "Domínio Público / CC0",
+                "Catálogo comunitário com dados JSON. Pesquise a música, baixe lyrics_data.json ou cc0_lyrics_data.json e use Importar; o Lyravoxen tentará localizar o título da música atual, sem escolher um registro aleatório.");
+            return;
+        }
+
+        var query = domains.TryGetValue(source, out var domain)
+            ? "site:" + domain + " " + searchTerms
+            : searchTerms + " (site:cifraclub.com.br OR site:vagalume.com.br OR site:letras.mus.br OR site:letras.com OR site:hinoteca.com.br OR site:ogospel.com.br)";
+
+        if (source == "songselect")
+            StatusText.Text = "SongSelect exige conta e licença CCLI ativa. A pesquisa será aberta para você entrar e conferir a permissão.";
+        else if (source == "hymnary")
+            StatusText.Text = "Hymnary reúne hinários e informações de direitos. Confira a situação de cada texto antes de reproduzir.";
+        else
+            StatusText.Text = "Abrindo uma pesquisa na fonte selecionada: " + sourceName;
+
+        try
+        {
+            var url = "https://www.google.com/search?q=" + Uri.EscapeDataString(query);
+            var tab = BrowserTabs.Items.OfType<TabItem>()
+                .FirstOrDefault(item => string.Equals(item.Header?.ToString(), "Pesquisa de Letras", StringComparison.Ordinal));
+            Microsoft.Web.WebView2.Wpf.WebView2 view;
+            if (tab?.Content is Microsoft.Web.WebView2.Wpf.WebView2 existing)
+            {
+                view = existing;
+                if (view.CoreWebView2 is null) await InitializeBrowserViewAsync(view);
+            }
+            else
+            {
+                view = new Microsoft.Web.WebView2.Wpf.WebView2();
+                tab = new TabItem { Header = "Pesquisa de Letras", Content = view, Tag = "lyrics-source" };
+                BrowserTabs.Items.Add(tab);
+                await InitializeBrowserViewAsync(view);
+            }
+
+            view.CoreWebView2.Navigate(url);
+            WorkspaceTabs.SelectedIndex = 2;
+            BrowserTabs.SelectedItem = tab;
+            StatusText.Text = "Pesquisa aberta em uma única aba interna. Confira título, autor, intérprete, versão e direitos; depois importe ou cole a letra no Estúdio.";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Não foi possível abrir a pesquisa: " + ex.Message;
+            AppLog.Error("Pesquisa web de letras falhou", ex);
+        }
+    }
+
+    private Task OpenLyricsRepositoryInBrowserAsync() =>
+        OpenLyricsSourceInBrowserAsync("https://github.com/damarals/letras/releases/latest", "Repositório Gospel",
+            "Repositório gospel em português aberto. Baixe o release OpenLyrics XML ou TXT e importe o arquivo correspondente à música atual.");
+
+    private async Task OpenLyricsSourceInBrowserAsync(string url, string tabTitle, string readyMessage)
+    {
+        try
+        {
+            var tab = BrowserTabs.Items.OfType<TabItem>()
+                .FirstOrDefault(item => string.Equals(item.Header?.ToString(), tabTitle, StringComparison.Ordinal));
+            Microsoft.Web.WebView2.Wpf.WebView2 view;
+            if (tab?.Content is Microsoft.Web.WebView2.Wpf.WebView2 existing)
+            {
+                view = existing;
+                if (view.CoreWebView2 is null) await InitializeBrowserViewAsync(view);
+            }
+            else
+            {
+                view = new Microsoft.Web.WebView2.Wpf.WebView2();
+                tab = new TabItem { Header = tabTitle, Content = view, Tag = "lyrics-source" };
+                BrowserTabs.Items.Add(tab);
+                await InitializeBrowserViewAsync(view);
+            }
+            view.CoreWebView2.Navigate(url);
+            WorkspaceTabs.SelectedIndex = 2;
+            BrowserTabs.SelectedItem = tab;
+            StatusText.Text = readyMessage;
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Não foi possível abrir " + tabTitle + ": " + ex.Message;
+            AppLog.Error("Abertura do repositório gospel falhou", ex);
+        }
+    }
+
+    private void SaveFullLyrics_Click(object sender, RoutedEventArgs e)
     {
         if (_currentVideo is null)
         {
-            StatusText.Text = "Carregue primeiro a música na aba Ao vivo para vincular e salvar esta letra.";
+            StatusText.Text = "Carregue primeiro a música na aba Ao vivo para vincular esta letra.";
             WorkspaceTabs.SelectedIndex = 0;
             return;
         }
         var fullLyrics = ManualLyricsBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(fullLyrics))
         {
-            StatusText.Text = "Cole ou digite a letra completa antes de salvar.";
+            StatusText.Text = "Cole ou digite a letra completa antes de preparar o rascunho.";
             return;
         }
-        var lyricsChanged = !string.Equals(_currentVideo.FullLyrics?.Trim(), fullLyrics, StringComparison.Ordinal);
-        _currentVideo.FullLyrics = fullLyrics;
-        SaveCurrentFullLyrics();
-        ManualSyncProgressText.Text = "Letra completa salva e vinculada a esta música. Você poderá reutilizá-la nas próximas reproduções.";
-        StatusText.Text = "Letra completa salva na biblioteca local para: " + MusicTrackBox.Text;
-
-        // Letra nova (ou música ainda sem tempos): sincroniza sozinha, sem outro clique.
-        if (lyricsChanged || _cues.Count == 0)
-        {
-            try { await BeginAutomaticSyncAfterSaveAsync(lyricsChanged); }
-            catch (Exception ex) { StatusText.Text = "Letra salva, mas a sincronização automática não pôde iniciar: " + ex.Message; }
-        }
+        if (!CanBeginLegacyCueEdit()) return;
+        StageLegacyCueChanges("Letra completa preparada no rascunho. Clique em Salvar cadastro para gravar.", replacementLyrics: fullLyrics);
+        StatusText.Text = "Letra completa preparada. A biblioteca não foi alterada; use Salvar cadastro no Cadastro de Letras.";
     }
 
     private async Task BeginAutomaticSyncAfterSaveAsync(bool lyricsChanged)
@@ -1181,14 +2769,6 @@ public partial class MainWindow : Window
         await StartAutoRecognitionAsync();
     }
 
-    private void SaveCurrentFullLyrics()
-    {
-        if (_currentVideo is null) return;
-        _currentVideo.FullLyrics = ManualLyricsBox.Text.Trim();
-        // PersistCurrentCues also creates the synchronized-library entry when this is the first save.
-        PersistCurrentCues();
-    }
-
     private async void ToggleAutoRecognition_Click(object sender, RoutedEventArgs e)
     {
         if (_liveRecognition is not null)
@@ -1205,6 +2785,15 @@ public partial class MainWindow : Window
     {
         if (_liveRecognition is not null) return;
 
+        if (_lyricsEditorHasUnsavedChanges)
+        {
+            _autoSyncPending = false;
+            StatusText.Text = _cues.Count > 0
+                ? "O Ao Vivo continua usando a sincronização salva. O rascunho não salvo fica suspenso e não será usado pelo reconhecimento."
+                : "O rascunho do Cadastro está pendente. Salve o cadastro antes de iniciar o reconhecimento ao vivo; a edição não será aplicada automaticamente.";
+            return;
+        }
+
         if (_currentVideo is null || (!_isLocalAudioPlaying && _lastPlayerState != 1))
         {
             StatusText.Text = "Carregue e inicie a música na aba Ao vivo antes de ativar o reconhecimento automático.";
@@ -1212,31 +2801,64 @@ public partial class MainWindow : Window
             return;
         }
 
-        var lines = ManualLyricsBox.Text
-            .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
-            .Select(line => line.Trim())
-            .Where(line => line.Length > 0)
-            .ToList();
-        if (lines.Count == 0)
+        if (!LiveAudioTranscriptionService.IsModelInstalled && !_whisperModelConsentGranted)
         {
-            StatusText.Text = "Cole a letra completa, separando cada frase por linha, antes de iniciar o reconhecimento automático.";
+            var consent = System.Windows.MessageBox.Show(
+                this,
+                "O modelo Whisper gratuito ainda não está instalado. O Lyravoxen fará um download único para este computador. Depois, o reconhecimento poderá funcionar localmente sem internet. Deseja baixar agora?",
+                "Instalar modelo local de IA",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+            if (consent != MessageBoxResult.Yes)
+            {
+                StatusText.Text = "Download do modelo cancelado pelo operador. A reprodução continua normalmente.";
+                return;
+            }
+            _whisperModelConsentGranted = true;
+        }
+
+        if (_lyricsEditorCards.Count == 0)
+            BuildLyricsCards_Click(this, new RoutedEventArgs());
+        if (_lyricsEditorCards.Count == 0)
+        {
+            StatusText.Text = "Cole ou pesquise a letra e crie os cartões antes de iniciar o reconhecimento.";
             return;
         }
 
-        _currentVideo.FullLyrics = ManualLyricsBox.Text.Trim();
-        SaveCurrentFullLyrics();
-        _manualDraftLines = lines;
+        _manualDraftCuesPendingSave = false;
+
+        // Reconhecimento segue a sequência de execução (inclui retornos do coro),
+        // não apenas o texto-fonte que pode conter o refrão uma única vez.
+        _automaticCardSequence = _lyricsEditorCards.ToList();
+        _automaticCardLines = _automaticCardSequence
+            .SelectMany((card, cardIndex) => card.Text
+                .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
+                .Select((line, lineIndex) => (Card: card, Line: line.Trim(), CardIndex: cardIndex, LineIndex: lineIndex)))
+            .Where(item => !string.IsNullOrWhiteSpace(item.Line))
+            .ToList();
+        _manualDraftLines = _automaticCardLines.Select(item => item.Line).ToList();
+        if (_automaticCardLines.Count == 0 || _manualDraftLines.Count == 0 ||
+            _automaticCardLines.Count != _manualDraftLines.Count)
+        {
+            _automaticLyricsActive = false;
+            _manualDraftProjectionActive = false;
+            _manualDraftCues.Clear();
+            StatusText.Text = "Não há linhas válidas para reconhecimento nesta letra. O rascunho foi preservado; confira o texto antes de iniciar.";
+            AppLog.Info("AVISO: reconhecimento não iniciado; sequência de cartões sem linhas projetáveis.");
+            return;
+        }
         _manualDraftCues.Clear();
+        ResetAiWordDraft();
+        _manualDraftProjectionActive = true;
         _liveTranscriptBuffer.Clear();
         _unmatchedTranscriptBlocks = 0;
         _manualDraftIndex = 0;
         _automaticLyricsActive = true;
         _manualDraftActive = false;
-        _manualProjectionMode = false;
         _manualCueIndex = -1;
         _lastAutomaticCue = -1;
         ManualCurrentLineText.Text = _manualDraftLines[0];
-        ManualSyncProgressText.Text = "Letra salva. Reconhecimento preparado: aguardando o áudio cantar a primeira frase.";
+        ManualSyncProgressText.Text = "Letra salva. Reconhecimento preparado para percorrer a sequência completa, incluindo repetições.";
         ProjectionPreviewText.Text = "Aguardando reconhecimento da primeira frase...";
         NextProjectionPreviewText.Text = "Próxima: " + _manualDraftLines[0];
         _ = ClearHolyricsForLiveDraftAsync();
@@ -1250,7 +2872,7 @@ public partial class MainWindow : Window
         {
             await service.StartAsync();
             AutoRecognitionButton.Content = "Parar reconhecimento automático";
-            StatusText.Text = "Reconhecimento ativo. O Lyravoxen está reconhecendo a música localmente, sem enviar áudio pela internet.";
+            StatusText.Text = "Reconhecimento ativo. O áudio permanece neste computador; as repetições cadastradas estão incluídas na sequência.";
         }
         catch (Exception ex)
         {
@@ -1274,10 +2896,19 @@ public partial class MainWindow : Window
 
     private void LiveRecognition_TranscriptReceived(object? sender, LiveTranscriptEventArgs e)
     {
-        Dispatcher.BeginInvoke(new Action(() =>
+        Dispatcher.Invoke(new Action(() =>
         {
-            if (!_automaticLyricsActive || _manualDraftIndex >= _manualDraftLines.Count)
+            if (!_automaticLyricsActive) return;
+            if (_manualDraftIndex < 0 || _manualDraftIndex >= _manualDraftLines.Count)
                 return;
+            if (_automaticCardLines.Count != _manualDraftLines.Count)
+            {
+                _automaticLyricsActive = false;
+                _manualDraftProjectionActive = false;
+                AppLog.Error("Reconhecimento interrompido: quantidade de linhas não corresponde à sequência de cartões.");
+                StatusText.Text = "A sequência da letra mudou durante o reconhecimento. A sincronização foi interrompida sem alterar os tempos salvos.";
+                return;
+            }
 
             if (!e.IsFinal) return;
             if (_liveTranscriptBuffer.Length > 0) _liveTranscriptBuffer.Append(' ');
@@ -1304,6 +2935,8 @@ public partial class MainWindow : Window
             _unmatchedTranscriptBlocks = 0;
             _liveTranscriptBuffer.Clear();
             var matchedIndex = match;
+            if (matchedIndex >= 0 && matchedIndex < _manualDraftLines.Count)
+                CaptureAiWordCues(_manualDraftLines[matchedIndex], e.WordCues);
             var estimatedSeconds = Math.Max(0, e.AudioStartSeconds + 0.5);
             double? lastCueSeconds = _manualDraftCues.Count > 0 ? _manualDraftCues[^1].Seconds : null;
 
@@ -1311,29 +2944,102 @@ public partial class MainWindow : Window
             var plannedCues = AutoSyncPlanner.CreateCuesForMatch(
                 _manualDraftLines, _manualDraftIndex, matchedIndex, lastCueSeconds, estimatedSeconds);
             if (plannedCues.Count == 0) return;
-            _manualDraftCues.AddRange(plannedCues);
-            var cue = plannedCues[^1];
-            estimatedSeconds = cue.Seconds;
+
+            var previousDraftIndex = _manualDraftIndex;
+            if (matchedIndex < 0 || matchedIndex >= _automaticCardLines.Count)
+            {
+                _automaticLyricsActive = false;
+                _manualDraftProjectionActive = false;
+                AppLog.Error($"Reconhecimento retornou índice {matchedIndex}, mas a sequência possui {_automaticCardLines.Count} linhas.");
+                StatusText.Text = "A correspondência do áudio ficou fora da sequência atual. A sincronização foi interrompida sem alterar os tempos salvos.";
+                return;
+            }
+
+            // O planejador pode devolver só a linha realmente ouvida quando a música já começou
+            // e não há uma marca anterior. Use o mesmo critério para mapear cue -> linha-fonte.
+            var firstPlannedSourceIndex = AutoSyncPlanner.FirstTimedSourceLineIndex(
+                previousDraftIndex, matchedIndex, lastCueSeconds.HasValue);
+            if (firstPlannedSourceIndex < 0 || firstPlannedSourceIndex > matchedIndex ||
+                plannedCues.Count != matchedIndex - firstPlannedSourceIndex + 1)
+            {
+                _automaticLyricsActive = false;
+                _manualDraftProjectionActive = false;
+                AppLog.Error($"Plano de sincronização inconsistente: início {firstPlannedSourceIndex}, correspondência {matchedIndex}, tempos {plannedCues.Count}.");
+                StatusText.Text = "O plano de tempos não corresponde às linhas reconhecidas. A sincronização foi interrompida com segurança.";
+                return;
+            }
+
+            var newSlideCues = new List<LyricCue>();
+            for (var cueOffset = 0; cueOffset < plannedCues.Count; cueOffset++)
+            {
+                var sourceIndex = firstPlannedSourceIndex + cueOffset;
+                if (sourceIndex < 0 || sourceIndex >= _automaticCardLines.Count)
+                {
+                    AppLog.Error($"Linha-fonte {sourceIndex} fora do intervalo da sequência ({_automaticCardLines.Count}).");
+                    break;
+                }
+                var lineEntry = _automaticCardLines[sourceIndex];
+                var card = lineEntry.Card;
+
+                // A projection tile receives one timestamp: the first line detected in that tile.
+                // If recognition starts halfway through a tile, keep it but flag it for manual review.
+                if (card.Seconds.HasValue) continue;
+                var generatedCue = plannedCues[cueOffset];
+                var wasActuallyRecognized = sourceIndex == matchedIndex;
+                card.Seconds = generatedCue.Seconds;
+                card.Confidence = wasActuallyRecognized && lineEntry.LineIndex == 0 ? confidence : null;
+                card.NeedsReview = !wasActuallyRecognized || lineEntry.LineIndex > 0 || confidence < 0.90;
+                card.IsManual = false;
+
+                newSlideCues.Add(new LyricCue
+                {
+                    Seconds = generatedCue.Seconds,
+                    Text = card.Text,
+                    SectionId = card.SectionId,
+                    OccurrenceIndex = card.OccurrenceIndex,
+                    SourceLineIndex = card.SourceLineIndex,
+                    Confidence = card.Confidence,
+                    NeedsReview = card.NeedsReview,
+                    IsManual = false
+                });
+            }
+
+            _manualDraftCues.AddRange(newSlideCues);
+            _manualDraftCues.Sort((left, right) => left.Seconds.CompareTo(right.Seconds));
+            _manualDraftProjectionActive = true;
+            SetLyricsEditorDirty($"Reconhecimento preparou {_manualDraftCues.Count} frases. Ainda não salvas.");
+            var matchedLine = _automaticCardLines[matchedIndex];
+            estimatedSeconds = plannedCues[^1].Seconds;
             _manualDraftIndex = matchedIndex + 1;
 
             // Mesmo caminho da reprodução normal: prévia, janela de projeção própria e Holyrics.
-            var block = CueTimeline.BuildProjectionBlock(_manualDraftCues, _manualDraftCues.Count - 1, _maxProjectionLines);
-            PublishProjectionOnly(block);
-            QueueHolyricsUpdate(block);
+            if (_manualDraftCues.Count > 0)
+            {
+                var activeCueIndex = _manualDraftCues.FindLastIndex(item => item.Seconds <= estimatedSeconds);
+                var block = CueTimeline.BuildProjectionBlock(_manualDraftCues, activeCueIndex, _maxProjectionLines);
+                ProjectionPreviewText.Text = block;
+                if (!_manualProjectionMode)
+                {
+                    PublishProjectionOnly(block);
+                    QueueHolyricsUpdate(block);
+                }
+            }
 
             SecondsBox.Text = estimatedSeconds.ToString("0.00", CultureInfo.InvariantCulture);
             if (_manualDraftIndex < _manualDraftLines.Count)
             {
-                ManualCurrentLineText.Text = _manualDraftLines[_manualDraftIndex];
-                NextProjectionPreviewText.Text = "Próxima: " + _manualDraftLines[_manualDraftIndex];
-                ManualSyncProgressText.Text = $"Reconhecidas {_manualDraftIndex} de {_manualDraftLines.Count} frases. Última: {confidence:P0} de confiança.";
-                StatusText.Text = "Frase reconhecida e enviada ao Holyrics: " + cue.Text;
+                ManualCurrentLineText.Text = matchedLine.Card.Text;
+                var nextSlide = _automaticCardLines.Skip(_manualDraftIndex).FirstOrDefault(item => !item.Card.Seconds.HasValue);
+                NextProjectionPreviewText.Text = nextSlide.Card is null ? "Próxima: —" : "Próxima: " + nextSlide.Card.Text;
+                var completedCards = _lyricsEditorCards.Count(card => card.Seconds.HasValue);
+                ManualSyncProgressText.Text = $"Cartões sincronizados: {completedCards} de {_lyricsEditorCards.Count}. Última detecção: {confidence:P0} de confiança.";
+                StatusText.Text = "Cartão reconhecido e enviado ao Holyrics: " + matchedLine.Card.Text;
             }
             else
             {
-                ManualCurrentLineText.Text = "Todas as frases foram reconhecidas. Sincronização concluída.";
+                ManualCurrentLineText.Text = "Todos os cartões foram processados. Sincronização concluída.";
                 NextProjectionPreviewText.Text = "Próxima: —";
-                ManualSyncProgressText.Text = $"Concluído: {_manualDraftCues.Count} trechos identificados e sincronizados. Letra e tempos salvos na biblioteca.";
+                ManualSyncProgressText.Text = $"Concluído: {_manualDraftCues.Count} cartões sincronizados. Confira os cartões sinalizados para revisão e salve o cadastro.";
                 _ = StopAutoRecognitionAsync(savePartial: true);
             }
         }));
@@ -1341,34 +3047,57 @@ public partial class MainWindow : Window
 
     private async Task StopAutoRecognitionAsync(bool savePartial)
     {
-        _automaticLyricsActive = false;
+        if (_automaticLyricsStopping) return;
+        _automaticLyricsStopping = true;
         var service = _liveRecognition;
-        _liveRecognition = null;
-        if (service is not null)
+        try
         {
-            service.TranscriptReceived -= LiveRecognition_TranscriptReceived;
-            service.StatusChanged -= LiveRecognition_StatusChanged;
-            await service.DisposeAsync();
-        }
-
-        if (savePartial && _manualDraftCues.Count > 0)
-        {
-            _cues.Clear();
-            _cues.AddRange(CueTimeline.Normalize(_manualDraftCues));
-            RefreshCueList();
-            PersistCurrentCues();
-            if (_currentVideo is not null)
+            if (service is not null)
             {
-                _currentVideo.FullLyrics = ManualLyricsBox.Text.Trim();
-                SaveCurrentFullLyrics();
+                try
+                {
+                    // Keep the event handlers and active flag alive while StopAsync drains
+                    // every captured segment and synchronously delivers its final transcript.
+                    await service.DisposeAsync();
+                }
+                catch (Exception ex)
+                {
+                    AppLog.Error("Falha ao encerrar o reconhecimento automático.", ex);
+                    StatusText.Text = "O reconhecimento encerrou com aviso: " + ex.Message;
+                }
+                finally
+                {
+                    service.TranscriptReceived -= LiveRecognition_TranscriptReceived;
+                    service.StatusChanged -= LiveRecognition_StatusChanged;
+                    if (ReferenceEquals(_liveRecognition, service))
+                        _liveRecognition = null;
+                }
             }
-            _lastAutomaticCue = -1;
-        }
 
-        if (AutoRecognitionButton is not null)
+            _automaticLyricsActive = false;
+            if (savePartial && _manualDraftCues.Count > 0)
+            {
+                _lastAutomaticCue = -1;
+                if (_automaticCardSequence.Count == 0 || _lyricsEditorCards.Count == 0)
+                    _manualDraftCuesPendingSave = true;
+                SetLyricsEditorDirty($"Reconhecimento encerrado com {_manualDraftCues.Count} frase(s) no rascunho.");
+                ManualSyncProgressText.Text = $"Reconhecimento concluído/parcial: {_manualDraftCues.Count} frases preparadas. Clique em Salvar cadastro para gravar.";
+            }
+
+            // Save only after the worker has drained and all queued transcript callbacks reached the UI.
+            if (savePartial && _manualDraftWordCues.Count > 0)
+                await SaveAiSyncDraftProfileAsync();
+
+            if (AutoRecognitionButton is not null)
+            {
+                AutoRecognitionButton.Content = "Reconhecer automaticamente (gratuito e offline)";
+                AutoRecognitionButton.IsEnabled = true;
+            }
+        }
+        finally
         {
-            AutoRecognitionButton.Content = "Reconhecer automaticamente (gratuito e offline)";
-            AutoRecognitionButton.IsEnabled = true;
+            _automaticLyricsActive = false;
+            _automaticLyricsStopping = false;
         }
     }
 
@@ -1386,6 +3115,9 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (_lyricsEditorCards.Count == 0)
+            BuildLyricsCards_Click(this, new RoutedEventArgs());
+
         _manualDraftLines = ManualLyricsBox.Text
             .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
             .Select(line => line.Trim())
@@ -1400,8 +3132,17 @@ public partial class MainWindow : Window
 
         _manualDraftIndex = 0;
         _manualDraftCues.Clear();
+        _manualDraftCuesPendingSave = false;
+        _manualDraftProjectionActive = true;
+        foreach (var card in _lyricsEditorCards)
+        {
+            card.Seconds = null;
+            card.Confidence = null;
+            card.NeedsReview = false;
+            card.IsManual = false;
+            card.PendingOffsetSeconds = 0;
+        }
         _manualDraftActive = true;
-        _manualProjectionMode = false;
         _manualCueIndex = -1;
         _lastAutomaticCue = -1;
         LyricTextBox.Text = _manualDraftLines[0];
@@ -1410,6 +3151,7 @@ public partial class MainWindow : Window
         NextProjectionPreviewText.Text = "Próxima: " + _manualDraftLines[0];
         ManualSyncProgressText.Text = "Sincronização ao vivo iniciada: frase 1 de " + _manualDraftLines.Count + ". A projeção será atualizada somente com as frases desta nova letra.";
         ManualCurrentLineText.Text = _manualDraftLines[0];
+        SetLyricsEditorDirty("Nova sincronização iniciada. As marcações ficarão no rascunho até Salvar cadastro.");
         _ = ClearHolyricsForLiveDraftAsync();
         StatusText.Text = "Nova sincronização iniciada. A projeção anterior foi separada desta letra; marque a primeira frase quando ela for cantada.";
     }
@@ -1477,17 +3219,22 @@ public partial class MainWindow : Window
 
     private async Task TryLoadAutomaticLyricsAsync(string trackName, string artistName, string? expectedLyrics = null)
     {
+        var targetVideo = _currentVideo;
+        var targetSession = _playerSessionId;
+        bool StillCurrent() => targetVideo is not null && ReferenceEquals(_currentVideo, targetVideo) &&
+            string.Equals(_playerSessionId, targetSession, StringComparison.Ordinal);
         try
         {
+            if (!StillCurrent()) return;
             var normalizedTrack = NormalizeMusicText(trackName);
             var normalizedArtist = NormalizeMusicText(artistName);
-            var localMatch = _library.SelectMany(folder => folder.Videos)
-                .Where(video => video.Cues.Count > 0 && !string.IsNullOrWhiteSpace(video.TrackName))
+            var localMatch = SavedLyricsOptOutActiveForCurrentVideo ? null : _library.SelectMany(folder => folder.Videos)
+                .Where(video => video.Cues.Count > 0 && !string.IsNullOrWhiteSpace(video.TrackName) &&
+                    !IsRecordingLyricsHeld(video))
                 .FirstOrDefault(video =>
                     NormalizeMusicText(video.TrackName) == normalizedTrack &&
-                    (string.IsNullOrWhiteSpace(normalizedArtist) ||
-                     NormalizeMusicText(video.Artist) == normalizedArtist ||
-                     (expectedLyrics is not null && CalculateLyricMatch(expectedLyrics, video.Cues) >= 0.72d)) &&
+                    (string.Equals(video.VideoId, targetVideo!.VideoId, StringComparison.Ordinal) ||
+                     (!string.IsNullOrWhiteSpace(normalizedArtist) && NormalizeMusicText(video.Artist) == normalizedArtist)) &&
                     (expectedLyrics is null || CalculateLyricMatch(expectedLyrics, video.Cues) >= 0.72d));
 
             if (localMatch is not null)
@@ -1501,6 +3248,7 @@ public partial class MainWindow : Window
                     "\n\nSim: reutilizar esta letra.\nNão: procurar outra versão no catálogo online.\nCriar: editar ou cadastrar outra letra.";
                 var localDialog = new MusicMatchDialog("Encontrei esta música na sua biblioteca", localDetails) { Owner = this };
                 localDialog.ShowDialog();
+                if (!StillCurrent()) return;
                 if (localDialog.Choice == MusicMatchChoice.Create)
                 {
                     OpenManualLyricsEditor(expectedLyrics);
@@ -1508,12 +3256,22 @@ public partial class MainWindow : Window
                 }
                 if (localDialog.Choice == MusicMatchChoice.Yes)
                 {
+                    // Title/artist agreement cannot transfer timing to another recording.
+                    if (string.IsNullOrWhiteSpace(localMatch.VideoId) ||
+                        !string.Equals(localMatch.VideoId, targetVideo!.VideoId, StringComparison.Ordinal))
+                    {
+                        var text = string.IsNullOrWhiteSpace(localMatch.FullLyrics)
+                            ? string.Join(Environment.NewLine, localMatch.Cues.Select(cue => cue.Text))
+                            : localMatch.FullLyrics;
+                        if (StageLyricsCatalogResult(localMatch.TrackName, localMatch.Artist, text, Array.Empty<LyricCue>()))
+                            StatusText.Text = "Letra candidata de outra gravação: somente texto no rascunho; tempos não aplicados.";
+                        return;
+                    }
                     _cues.Clear();
                     _cues.AddRange(CueTimeline.Normalize(localMatch.Cues));
                     CueList.ItemsSource = null;
                     CueList.ItemsSource = _cues;
                     _lastAutomaticCue = -1;
-                    PersistCurrentCues();
                     StatusText.Text = "Letra recuperada da biblioteca local: " + localMatch.TrackName + " — " + localMatch.Artist;
                     return;
                 }
@@ -1534,6 +3292,7 @@ public partial class MainWindow : Window
                 if (json.RootElement.ValueKind != JsonValueKind.Array) continue;
                 searchItems.AddRange(json.RootElement.EnumerateArray().Select(item => item.Clone()));
             }
+            if (!StillCurrent()) return;
             if (searchItems.Count == 0)
             {
                 StatusText.Text = "O catálogo automático não encontrou a letra. Abrindo outras fontes de pesquisa...";
@@ -1562,7 +3321,7 @@ public partial class MainWindow : Window
                 var artistMatches = normArtist == wantedArtist ||
                     ContainsMusicPhrase(normArtist, wantedArtist) ||
                     ContainsMusicPhrase(wantedArtist, normArtist);
-                if (!trackMatches)
+                if (!trackMatches || (!string.IsNullOrWhiteSpace(wantedArtist) && !artistMatches))
                     continue;
                 if (expectedLyrics is null &&
                     item.TryGetProperty("plainLyrics", out var plainElement) && plainElement.ValueKind == JsonValueKind.String &&
@@ -1605,6 +3364,7 @@ public partial class MainWindow : Window
                         "Não encontrei uma versão sincronizada compatível",
                         "A letra foi recebida, mas não encontrei tempos que correspondam a ela.\n\nSim: abrir outras fontes para procurar uma versão temporizada.\nNão: manter a letra atual sem alterações.\nCriar: sincronizar esta letra ao vivo com a música que já está tocando.") { Owner = this };
                     noTimedMatch.ShowDialog();
+                    if (!StillCurrent()) return;
                     if (noTimedMatch.Choice == MusicMatchChoice.Create)
                         OpenManualLyricsEditor(expectedLyrics);
                     else if (noTimedMatch.Choice == MusicMatchChoice.Yes)
@@ -1624,12 +3384,14 @@ public partial class MainWindow : Window
                         "Vídeo carregado: " + (_currentVideo?.Title ?? "") +
                         "\nFaixa encontrada: " + plain.Track + "\nAutor / intérprete: " + plain.Artist + plainAlbum +
                         "\n\nPrévia da letra:\n" + plainPreview +
-                        "\n\nSim: colocar esta letra na caixa, salvar e sincronizar com a música.\nNão: não usar.\nCriar: só colocar a letra na caixa para eu revisar antes.") { Owner = this };
+                        "\n\nSim: colocar esta letra no rascunho para revisar. Use Salvar cadastro para gravar.\nNão: não usar.\nCriar: só colocar a letra na caixa para eu revisar antes.") { Owner = this };
                     plainDialog.ShowDialog();
+                    if (!StillCurrent()) return;
                     if (plainDialog.Choice == MusicMatchChoice.Yes)
                     {
-                        OpenManualLyricsEditor(plain.Text);
-                        SaveFullLyrics_Click(this, new RoutedEventArgs());
+                        if (!StageLyricsCatalogResult(plain.Track, plain.Artist, plain.Text, Array.Empty<LyricCue>()))
+                            return;
+                        StatusText.Text = "Letra de texto carregada no rascunho. Confira e clique em Salvar cadastro quando estiver pronta.";
                     }
                     else if (plainDialog.Choice == MusicMatchChoice.Create)
                     {
@@ -1664,6 +3426,7 @@ public partial class MainWindow : Window
                 "\n\nSim: usar esta letra e seus tempos.\nNão: manter a letra atual.\nCriar: inserir ou editar a letra para esta música.";
             var matchDialog = new MusicMatchDialog("Esta é a música correta?", dialogDetails) { Owner = this };
             matchDialog.ShowDialog();
+            if (!StillCurrent()) return;
             if (matchDialog.Choice == MusicMatchChoice.Create)
             {
                 OpenManualLyricsEditor(expectedLyrics);
@@ -1675,16 +3438,13 @@ public partial class MainWindow : Window
                 return;
             }
 
-            _manualDraftActive = false;
-            _manualDraftLines.Clear();
-            _manualDraftIndex = 0;
-            _cues.Clear();
-            _cues.AddRange(CueTimeline.Normalize(selected.Cues));
-            CueList.ItemsSource = null;
-            CueList.ItemsSource = _cues;
-            _lastAutomaticCue = -1;
-            PersistCurrentCues();
-            StatusText.Text = "Letra sincronizada confirmada: " + selected.Track + " — " + selected.Artist + ". Confira a sincronia com a gravação.";
+            if (!StageLyricsCatalogResult(
+                selected.Track,
+                selected.Artist,
+                string.Join(Environment.NewLine, selected.Cues.Select(cue => cue.Text)),
+                selected.Cues))
+                return;
+            StatusText.Text = $"Letra sincronizada de {selected.Track} — {selected.Artist} carregada no rascunho. Clique em Salvar cadastro para gravar.";
         }
         catch (TaskCanceledException) { StatusText.Text = "A busca de letras excedeu o tempo limite."; }
         catch (HttpRequestException ex) { StatusText.Text = "Falha na busca de letras: " + ex.Message; }
@@ -1745,11 +3505,12 @@ public partial class MainWindow : Window
         {
             existing.Title = displayTitle;
             existing.TrackName = MusicTrackBox.Text.Trim();
+            existing.Composer = MusicComposerBox.Text.Trim();
             existing.Artist = MusicArtistBox.Text.Trim();
             existing.Url = url;
             existing.LastUsed = DateTime.Now;
         }
-        else _history.Insert(0, new VideoHistoryItem { VideoId = videoId, Title = displayTitle, TrackName = MusicTrackBox.Text.Trim(), Artist = MusicArtistBox.Text.Trim(), Url = url, LastUsed = DateTime.Now });
+        else _history.Insert(0, new VideoHistoryItem { VideoId = videoId, Title = displayTitle, TrackName = MusicTrackBox.Text.Trim(), Composer = MusicComposerBox.Text.Trim(), Artist = MusicArtistBox.Text.Trim(), Url = url, LastUsed = DateTime.Now });
         _history.Sort((a, b) => b.LastUsed.CompareTo(a.LastUsed));
         SaveHistory();
         RefreshHistory();
@@ -1835,7 +3596,6 @@ public partial class MainWindow : Window
     private async void HistoryList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_historySelectionChanging || HistoryList.SelectedItem is not VideoHistoryItem item) return;
-        HistoryList.SelectedItem = null;
         await LoadVideoAsync(item.Url, false);
         item.LastUsed = DateTime.Now;
         _history.Sort((a, b) => b.LastUsed.CompareTo(a.LastUsed));
@@ -1849,9 +3609,26 @@ public partial class MainWindow : Window
         {
             using var message = JsonDocument.Parse(e.WebMessageAsJson);
             var root = message.RootElement;
-            if (!root.TryGetProperty("session", out var sessionElement) ||
+            if (string.IsNullOrEmpty(_playerSessionId) ||
+                !root.TryGetProperty("session", out var sessionElement) ||
                 !string.Equals(sessionElement.GetString(), _playerSessionId, StringComparison.Ordinal))
                 return; // Ignora eventos atrasados de um player/vídeo anterior.
+            if (diagnosticTap != null) {
+                try {
+                    var kind219 = root.GetProperty("type").GetString();
+                    if (kind219 is "time" or "state") {
+                        var id219 = YouTubeLink.TryGetVideoId(root.GetProperty("videoUrl").GetString());
+                        var wanted219 = YouTubeLink.TryGetVideoId(_currentVideo?.Url) ?? _currentVideo?.VideoId;
+                        var st219 = root.GetProperty("state").GetInt32();
+                        if (_pendingOnlineResume || _isLocalAudioPlaying || st219 != 1 ||
+                            string.IsNullOrEmpty(id219) || id219 != wanted219 ||
+                            e.Source != "https://lyravoxen.local/index.html") diagnosticTap.Stop();
+                        else if (kind219 == "time")
+                            diagnosticTap.Observe(id219,_playerSessionId,root.GetProperty("seconds").GetDouble(),st219,
+                                YoutubePlayer.CoreWebView2.IsDocumentPlayingAudio && !YoutubePlayer.CoreWebView2.IsMuted);
+                    } else if (kind219 is "ready" or "playerError") diagnosticTap.Stop();
+                } catch { diagnosticTap.Stop(); }
+            }
             if (root.TryGetProperty("type", out var type) && type.GetString() == "playerError")
             {
                 var code = root.TryGetProperty("code", out var c) && c.TryGetInt32(out var parsedCode) ? parsedCode : 0;
@@ -1866,38 +3643,132 @@ public partial class MainWindow : Window
                     153 => "O YouTube recusou o player por falta de identificação válida do cliente/referenciador. Atualize o WebView2 e tente novamente.",
                     _ => "O YouTube informou erro " + code + ". Confira a disponibilidade e as permissões de incorporação do vídeo."
                 };
+                ObserveYouTubeLab("error", 0, -1, code);
                 Dispatcher.Invoke(() =>
                 {
-                    _playerReady = false;
-                    _pendingQueueVideoId = null;
-                    PlayNextButton.IsEnabled = !string.IsNullOrWhiteSpace(_nextVideoUrl);
+                    // The failing session is terminal. Ignore subsequent stale state/time messages.
+                    InvalidateYoutubeBridge();
+                    var failedQueueVideoId = string.Equals(_pendingQueueVideoId, _currentVideo?.VideoId, StringComparison.Ordinal)
+                        ? _pendingQueueVideoId : null;
+                    var failedQueueSelection = failedQueueVideoId is not null ? _pendingQueueOfflineSelection : null;
+                    ClearPendingOnlineNext();
+                    if (_pendingOnlineResume)
+                    {
+                        HandleOnlineResumeFailure(explanation, code is 100 or 101 or 150 or 153);
+                        return;
+                    }
+                    var pendingFallback = _pendingOfflineFallbackVideo;
+                    var fallbackMatch = pendingFallback is not null && _currentVideo is not null
+                        ? OfflineLibraryMatcher.FindMatchingBackup(new[] { pendingFallback }, _currentVideo, DateTime.Now)
+                        : FindOfflineBackupMatchForCurrentVideo();
+                    var fallback = fallbackMatch?.Video;
+                    var canUseFallback = fallback is not null &&
+                        !string.IsNullOrWhiteSpace(fallback.LocalPath) &&
+                        File.Exists(fallback.LocalPath) &&
+                        (!fallback.OfflineExpiresAt.HasValue || fallback.OfflineExpiresAt.Value > DateTime.Now);
+
+                    if (canUseFallback && _currentVideo is not null)
+                    {
+                        var fallbackPosition = _youtubePlaybackIntended ? GetPlaybackSeconds() : (double?)null;
+                        BindOfflineBackupToCurrentRecording(fallback!, _currentVideo);
+                        var offlinePlayback = CreateOfflinePlaybackCopy(_currentVideo, fallback!);
+                        _pendingOfflineFallbackVideo = null;
+                        _wasAutomaticallySwitchedToOffline = _youtubePlaybackIntended && (code is -1 or 5);
+                        _retryOnlineAfterUtc = DateTime.UtcNow.AddSeconds(_wasAutomaticallySwitchedToOffline ? 0 : 30);
+                        PlayLocalAudio(offlinePlayback, fallbackPosition, preserveProjection: true,
+                            nextOfflineSelection: failedQueueSelection, nextOnlineVideoId: failedQueueVideoId);
+                        StatusText.Text = "O YouTube não conseguiu reproduzir este vídeo (" + explanation +
+                            "). A cópia local retomou do ponto em que a música estava.";
+                        return;
+                    }
+
+                    _pendingOfflineFallbackVideo = null;
+                    _youtubePlaybackIntended = false;
+                    PlayNextButton.IsEnabled = _nextOfflineVideo is not null || !string.IsNullOrWhiteSpace(_nextVideoUrl);
                     StatusText.Text = "Falha no player: " + explanation + " A próxima música continua guardada na fila.";
                 });
                 return;
             }
             if (!root.TryGetProperty("type", out type)) return;
+            if (type.GetString() == "autoplayBlocked")
+            {
+                ObserveYouTubeLab("autoplay_blocked", 0, -1);
+                Dispatcher.Invoke(() =>
+                {
+                    if (_pendingOnlineResume)
+                    {
+                        HandleOnlineResumeFailure("O navegador bloqueou o início automático.", permanent: false);
+                        return;
+                    }
+                    // Manual play can still succeed in this session. Keep the prepared track.
+                    _lastPlayerState = -1;
+                    _youtubePlaybackIntended = false;
+                    _youtubePlaybackHealth.Reset();
+                    StatusText.Text = "O navegador bloqueou o início automático. Clique em Play no próprio player; a próxima música permanece guardada até a confirmação.";
+                });
+                return;
+            }
             if (type.GetString() == "ready")
             {
                 _playerReady = true;
-                Dispatcher.Invoke(() =>
+                ObserveYouTubeLab("ready", 0, -1);
+                Dispatcher.Invoke(() => StatusText.Text = "Player do YouTube pronto. Aguardando reprodução.");
+                return;
+            }
+            if (type.GetString() is "state" or "time")
+            {
+                var expectedVideo = _pendingOnlineResume ? _pendingOnlineResumeVideo : _currentVideo;
+                var expectedId = YouTubeLink.TryGetVideoId(expectedVideo?.Url) ?? expectedVideo?.VideoId;
+                var reportedId = root.TryGetProperty("videoUrl", out var videoUrl) && videoUrl.ValueKind == JsonValueKind.String
+                    ? YouTubeLink.TryGetVideoId(videoUrl.GetString()) : null;
+                // The session alone is insufficient: the iframe can load another video.
+                if (string.IsNullOrWhiteSpace(expectedId) || string.IsNullOrWhiteSpace(reportedId))
                 {
-                    if (_pendingQueueVideoId is not null &&
-                        string.Equals(_currentVideo?.VideoId, _pendingQueueVideoId, StringComparison.Ordinal))
+                    ObserveYouTubeLab("identity_missing", 0, -1);
+                    return;
+                }
+                if (!string.Equals(expectedId, reportedId, StringComparison.Ordinal))
+                {
+                    ObserveYouTubeLab("identity_mismatch", 0, -1);
+                    Dispatcher.Invoke(() =>
                     {
-                        _nextVideoUrl = null;
-                        _pendingQueueVideoId = null;
-                        SaveNextVideoPreference();
-                        PlayNextButton.IsEnabled = false;
-                        NextTrackText.Text = "Pesquise e prepare a próxima música.";
-                        RefreshNextLyricsPreview();
-                        PromoteQueue(); // a primeira da fila vira a próxima
-                        StatusText.Text = "Próxima música carregada e player confirmado.";
-                    }
-                    else
-                    {
-                        StatusText.Text = "Player do YouTube pronto. Aguardando reprodução.";
-                    }
-                });
+                        if (_pendingOnlineResume)
+                        {
+                            HandleOnlineResumeFailure("O player abriu outro vídeo.", permanent: false);
+                            return;
+                        }
+                        InvalidateYoutubeBridge();
+                        _youtubePlaybackIntended = false;
+                        _autoSyncPending = false;
+                        ClearPendingOnlineNext();
+                        _pendingOfflineFallbackVideo = null;
+                        if (_liveRecognition is not null) _ = StopAutoRecognitionAsync(savePartial: false);
+                        _lastAutomaticCue = -1;
+                        if (!_manualProjectionMode)
+                        {
+                            ClearHolyricsWordSlides();
+                            PublishProjectionOnly("");
+                            if (_holyricsEnabled && _holyrics.IsConfigured)
+                                _ = ObserveHolyricsQueueAsync(QueueHolyricsCloseQuickAsync());
+                        }
+                        PlayNextButton.IsEnabled = _nextOfflineVideo is not null || !string.IsNullOrWhiteSpace(_nextVideoUrl);
+                        StatusText.Text = "O player abriu outro vídeo. A sincronização automática foi interrompida; carregue o link correto. A fila foi preservada.";
+                    });
+                    return;
+                }
+            }
+            // During an online-resume probe the local player still owns the clock,
+            // lyrics, volume and history. A valid iframe identity is necessary but
+            // not sufficient to hand over those responsibilities.
+            if (_pendingOnlineResume && type.GetString() is ("state" or "time"))
+            {
+                var probeState = root.TryGetProperty("state", out var probeStateValue) &&
+                    probeStateValue.ValueKind == JsonValueKind.Number &&
+                    probeStateValue.TryGetInt32(out var probeStateCode) ? probeStateCode : -1;
+                if (probeState == 1)
+                    _ = CompleteOnlineResumeAsync();
+                else if (probeState == 0)
+                    HandleOnlineResumeFailure("O vídeo não iniciou durante a retomada online.", permanent: false);
                 return;
             }
             if (type.GetString() == "state")
@@ -1905,23 +3776,89 @@ public partial class MainWindow : Window
                 var playerState = root.TryGetProperty("state", out var stateValue) ? stateValue.GetInt32() : -1;
                 Dispatcher.Invoke(() =>
                 {
+                    _youtubePlaybackHealth.Observe(playerState, GetPlaybackSeconds(), DateTime.UtcNow);
+                    if (playerState == 1)
+                    {
+                        // Explicit playing state permits replay; late time samples do not.
+                        if (!_isLocalAudioPlaying && !_pendingLocalSeek && _playerReady) _playbackEnded = false;
+                        if (_pendingOnlineResume)
+                        {
+                            _ = CompleteOnlineResumeAsync();
+                            return;
+                        }
+                        _youtubePlaybackIntended = true;
+                        CompletePreparedOnlineNextAfterPlaying();
+                        OnPlaybackResumedOrStartedP35();
+                    }
+                    else if (playerState == 2 && !(_isLocalAudioPlaying && _wasAutomaticallySwitchedToOffline))
+                        _youtubePlaybackIntended = false;
+                    if (playerState == 0 && _pendingOnlineResume)
+                    {
+                        HandleOnlineResumeFailure("O vídeo não iniciou durante a retomada online.", permanent: false);
+                        return;
+                    }
+                    if (playerState == 1 && _pendingOfflineFallbackVideo is { } startedBackup)
+                    {
+                        var startedBackupId = YouTubeLink.TryGetVideoId(startedBackup.Url) ?? startedBackup.VideoId;
+                        if (string.Equals(startedBackupId, _currentVideo?.VideoId, StringComparison.Ordinal))
+                            _pendingOfflineFallbackVideo = null;
+                    }
                     if (playerState == 0)
                     {
                         var firstEnd = !_playbackEnded;
                         EndPlayback("Reprodução do YouTube finalizada. Projeção encerrada automaticamente.");
                         if (firstEnd) MaybeAutoAdvance();
                     }
-                    else StatusText.Text = playerState == 1 ? "YouTube tocando." : playerState == 2 ? "YouTube pausado." : "YouTube aguardando.";
+                    else StatusText.Text = playerState == 1 ? "YouTube tocando." :
+                        playerState == 2 ? "YouTube pausado." :
+                        playerState == 3 ? "YouTube carregando áudio (buffering)..." : "YouTube aguardando.";
                 });
                 return;
             }
-            if (type.GetString() != "time") return;
+            if (type.GetString() != "time" || _playbackEnded || _isLocalAudioPlaying || _pendingLocalSeek) return;
             if (!root.TryGetProperty("seconds", out var secondsElement)) return;
             var seconds = secondsElement.GetDouble();
             if (!double.IsFinite(seconds) || seconds < 0) return;
+            if (!_pendingOnlineResume && !_isLocalAudioPlaying && root.TryGetProperty("volume", out var volumeElement) &&
+                volumeElement.TryGetDouble(out var volumePercent) && double.IsFinite(volumePercent))
+            {
+                _lastYoutubeVolume = Math.Clamp(volumePercent / 100d, 0d, 1d);
+                if (root.TryGetProperty("muted", out var muteElement) && muteElement.ValueKind is (JsonValueKind.True or JsonValueKind.False))
+                    _lastYoutubeMuted = muteElement.GetBoolean();
+                if (_wasAutomaticallySwitchedToOffline && !_pendingOnlineResume &&
+                    Math.Abs(OfflineVolumeSlider.Value - _lastYoutubeVolume) > 0.005d)
+                    OfflineVolumeSlider.Value = _lastYoutubeVolume;
+            }
+            if(root.TryGetProperty("state",out var report390) && report390.TryGetInt32(out var code390) &&
+                Handoff390.TransientReset(_lastKnownPlaybackSeconds,seconds,code390,_youtubePlaybackIntended)){
+                _youtubePlaybackHealth.Observe(code390,_lastKnownPlaybackSeconds,DateTime.UtcNow);
+                return;
+            }
             _lastKnownPlaybackSeconds = seconds;
+            PersistCurrentPlaybackPosition(seconds);
             var state = root.TryGetProperty("state", out var stateElement) ? stateElement.GetInt32() : -1;
-            if (root.TryGetProperty("duration", out var durationElement) && durationElement.TryGetDouble(out var durationValue)) _playerDurationSeconds = durationValue;
+            _youtubePlaybackHealth.Observe(state, seconds, DateTime.UtcNow);
+            if (state == 1)
+            {
+                _youtubePlaybackIntended = true;
+                if (!_pendingOnlineResume && !_isLocalAudioPlaying)
+                    CompletePreparedOnlineNextAfterPlaying();
+            }
+            else if (state == 2 && !(_isLocalAudioPlaying && _wasAutomaticallySwitchedToOffline)) _youtubePlaybackIntended = false;
+            if (root.TryGetProperty("duration", out var durationElement) && durationElement.TryGetDouble(out var durationValue))
+            {
+                _playerDurationSeconds = durationValue;
+                var observedId = root.TryGetProperty("videoUrl", out var observedUrl) && observedUrl.ValueKind == JsonValueKind.String
+                    ? YouTubeLink.TryGetVideoId(observedUrl.GetString()) : null;
+                RememberObservedQueueDuration(_liveObservedDurations, _currentVideo?.VideoId, observedId,
+                    durationValue, _isLocalAudioPlaying, _pendingOnlineResume);
+                if (durationValue > 0)
+                    _ = TryApplyCurrentValidatedProfileWhenDurationKnownAsync();
+            }
+            ObserveLiveClockShadow(seconds, state);
+            LogSurfaceInput389(state,seconds);
+            _ = ObserveSurface389(state,seconds);
+            TickLiveAutoProjectionP35(state,seconds);
             if (state != _lastPlayerState)
             {
                 _lastPlayerState = state;
@@ -1936,6 +3873,7 @@ public partial class MainWindow : Window
                 }
                 if (state == 1) Dispatcher.Invoke(() => StatusText.Text = !_playerReady ? "YouTube tocando; aguardando confirmação do player." : _cues.Count > 0 ? "YouTube tocando. Sincronização de letras ativa." : "YouTube tocando. Nenhuma letra sincronizada foi carregada.");
                 else if (state == 2) Dispatcher.Invoke(() => StatusText.Text = "YouTube pausado.");
+                else if (state == 3) Dispatcher.Invoke(() => StatusText.Text = "YouTube em buffering...");
                 else if (state == 0) Dispatcher.Invoke(() =>
                 {
                     var firstEnd = !_playbackEnded;
@@ -1943,26 +3881,49 @@ public partial class MainWindow : Window
                     if (firstEnd) MaybeAutoAdvance();
                 });
             }
-            if (state != 1 || _cues.Count == 0 || _manualProjectionMode || _automaticLyricsActive) return;
+            ObserveYouTubeLab("time", seconds, state);
+            if (state != 1 || _manualProjectionMode || _automaticLyricsActive) return;
+            UpdateHolyricsWordSlide(seconds);
+            if (_cues.Count == 0) return;
             var cueIndex = FindActiveCue(seconds);
             if (cueIndex == _lastAutomaticCue) return;
             _lastAutomaticCue = cueIndex;
             PublishCueBlock(cueIndex);
+            ObserveLiveClockProjectionShadow(seconds, cueIndex);
+            ObserveYouTubeLab("projection", seconds, state);
         }
         catch (JsonException) { }
         catch (InvalidOperationException) { }
     }
 
-    private void QueueHolyricsUpdate(string text)
+    private void QueueHolyricsUpdate(string text, long previewTimestamp = 0)
     {
-        if (!_holyricsEnabled) return;
+        if (EffectiveLyricsHoldBlocksProjectionP35 || !_holyricsEnabled) return;
+        if (_holyricsWordSlidesPreparing) return;
+        if (_holyricsWordSlidesActive)
+        {
+            if (!_manualProjectionMode &&
+                string.Equals(_holyricsWordSlidesVideoId, _currentVideo?.VideoId ?? "", StringComparison.Ordinal))
+                return;
+            _holyricsWordSlidesActive = false;
+            _holyricsWordSlideSequence = null;
+            _holyricsWordSlidesVideoId = "";
+            _holyricsWordSlidesCueKey = "";
+            _lastHolyricsWordSlideIndex = -1;
+        }
+        var startTs = previewTimestamp > 0 ? previewTimestamp : System.Diagnostics.Stopwatch.GetTimestamp();
         var version = Interlocked.Increment(ref _holyricsUpdateVersion);
         lock (_holyricsQueueSync)
         {
             _holyricsSendQueue = _holyricsSendQueue.ContinueWith(async _ =>
             {
                 if (version != Interlocked.Read(ref _holyricsUpdateVersion)) return;
-                await _holyrics.ShowTextAsync(text);
+                var sendTs = System.Diagnostics.Stopwatch.GetTimestamp();
+                var ackMs = await _holyrics.ShowTextAsync(text);
+                var doneTs = System.Diagnostics.Stopwatch.GetTimestamp();
+                double previewToSendMs = System.Diagnostics.Stopwatch.GetElapsedTime(startTs, sendTs).TotalMilliseconds;
+                double totalLagMs = System.Diagnostics.Stopwatch.GetElapsedTime(startTs, doneTs).TotalMilliseconds;
+                AppLog.Info($"V438-P35 [HolyricsTiming] preview_to_send_ms={previewToSendMs:F0} holyrics_ack_ms={ackMs:F0} total_lag_ms={totalLagMs:F0} chars={text.Length}");
             }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
             _ = ObserveHolyricsQueueAsync(_holyricsSendQueue);
         }
@@ -1990,7 +3951,7 @@ public partial class MainWindow : Window
             _holyricsSendQueue = _holyricsSendQueue.ContinueWith(async _ =>
             {
                 if (version != Interlocked.Read(ref _holyricsUpdateVersion)) return;
-                await _holyrics.CloseQuickPresentationAsync();
+                await _holyrics.CloseQuickPresentationAsync(() => version != Interlocked.Read(ref _holyricsUpdateVersion));
             }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
             _ = ObserveHolyricsQueueAsync(_holyricsSendQueue);
             return _holyricsSendQueue;
@@ -2002,6 +3963,7 @@ public partial class MainWindow : Window
         try { await queuedSend; }
         catch (Exception ex)
         {
+            if (HolyricsClient.IsBenignNoPresentationMessage(ex.Message)) return;
             Dispatcher.BeginInvoke(new Action(() =>
                 StatusText.Text = "Falha ao enviar a letra ao Holyrics: " + ex.Message));
         }
@@ -2079,6 +4041,7 @@ public partial class MainWindow : Window
             if (preferences is null) return;
             _loadingPreferences = true;
             _holyricsEnabled = preferences.HolyricsEnabled ?? true;
+            _geminiAutoSyncEnabled = preferences.GeminiAutoSyncEnabled ?? true;
             _selectedProjectionBackgroundPath = preferences.ProjectionBackgroundPath;
             HolyricsEnabledBox.IsChecked = _holyricsEnabled;
             _autoAdvance = preferences.AutoAdvance ?? false;
@@ -2087,10 +4050,33 @@ public partial class MainWindow : Window
             SelectComboItem(LineCountBox, _maxProjectionLines.ToString(CultureInfo.InvariantCulture));
             _nextVideoUrl = YouTubeLink.TryGetVideoId(preferences.NextVideoUrl) is { } queuedId
                 ? "https://www.youtube.com/watch?v=" + queuedId : null;
-            PlayNextButton.IsEnabled = !string.IsNullOrWhiteSpace(_nextVideoUrl);
-            NextTrackText.Text = _nextVideoUrl is null
-                ? "Pesquise e prepare a próxima música."
-                : "Próxima faixa recuperada da sessão anterior.";
+            _nextOfflineVideo = !string.IsNullOrWhiteSpace(preferences.NextOfflinePath)
+                ? _library.SelectMany(folder => folder.Videos).FirstOrDefault(video => video.IsOffline &&
+                    string.Equals(video.LocalPath, preferences.NextOfflinePath, StringComparison.OrdinalIgnoreCase))
+                : null;
+            if (_nextOfflineVideo is not null) _nextVideoUrl = null;
+            if (YouTubeLink.TryGetVideoId(_nextVideoUrl) is { } restoredId)
+                _nextHint = (restoredId, preferences.NextLabel ?? "");
+            _queue.Clear();
+            _queueRecovery.Clear();
+            void RestoreEntries(IEnumerable<SavedNextQueueEntry>? entries, List<(string VideoId, string Label)> target, bool excludePrepared)
+            {
+                foreach (var entry in entries ?? Array.Empty<SavedNextQueueEntry>())
+                {
+                    if (entry is null || string.IsNullOrWhiteSpace(entry.VideoId) ||
+                        YouTubeLink.TryGetVideoId("https://www.youtube.com/watch?v=" + entry.VideoId) != entry.VideoId ||
+                        target.Any(item => item.VideoId == entry.VideoId) ||
+                        (excludePrepared && (entry.VideoId == YouTubeLink.TryGetVideoId(_nextVideoUrl) || entry.VideoId == _nextOfflineVideo?.VideoId))) continue;
+                    if (target.Count >= NextQueueCapacity) break;
+                    target.Add((entry.VideoId, entry.Label ?? ""));
+                }
+            }
+            RestoreEntries(preferences.NextQueue, _queue, true);
+            RestoreEntries(preferences.NextRecovery, _queueRecovery, false);
+            if (!HasPreparedNext && _queue.Count > 0) PromoteQueue();
+            PlayNextButton.IsEnabled = HasPreparedNext;
+            NextTrackText.Text = HasPreparedNext ? "Próxima faixa recuperada da sessão anterior." : "Pesquise e prepare a próxima música.";
+            RefreshNextQueueButton();
             _loadingPreferences = false;
         }
         catch
@@ -2105,6 +4091,25 @@ public partial class MainWindow : Window
         foreach (var candidate in combo.Items.OfType<ComboBoxItem>())
             if (string.Equals(candidate.Content?.ToString(), value, StringComparison.OrdinalIgnoreCase))
             { combo.SelectedItem = candidate; return; }
+    }
+
+    private void SaveGeminiAutoSyncPreference(bool enabled)
+    {
+        try
+        {
+            var current = File.Exists(_preferencesFile)
+                ? JsonSerializer.Deserialize<ProjectionPreferences>(File.ReadAllText(_preferencesFile)) ?? new()
+                : new ProjectionPreferences();
+            current.GeminiAutoSyncEnabled = enabled;
+            Directory.CreateDirectory(Path.GetDirectoryName(_preferencesFile)!);
+            var temp = _preferencesFile + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(current, new JsonSerializerOptions { WriteIndented = true }));
+            File.Move(temp, _preferencesFile, true);
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Não foi possível salvar a preferência de IA automática: " + ex.Message;
+        }
     }
 
     private void SavePreferences(int? maxLines)
@@ -2130,31 +4135,45 @@ public partial class MainWindow : Window
         public bool? HolyricsEnabled { get; set; } = true;
         public string? ProjectionBackgroundPath { get; set; }
         public string? NextVideoUrl { get; set; }
+        public string? NextOfflinePath { get; set; }
+        public string? NextLabel { get; set; }
+        public List<SavedNextQueueEntry>? NextQueue { get; set; }
+        public List<SavedNextQueueEntry>? NextRecovery { get; set; }
         public bool? AutoAdvance { get; set; }
+        public bool? GeminiAutoSyncEnabled { get; set; } = true;
     }
 
-    private void SaveNextVideoPreference()
+    private bool SaveNextVideoPreference()
     {
         try
         {
             var current = File.Exists(_preferencesFile)
                 ? JsonSerializer.Deserialize<ProjectionPreferences>(File.ReadAllText(_preferencesFile)) ?? new()
                 : new ProjectionPreferences();
-            current.NextVideoUrl = _nextVideoUrl;
+            current.NextVideoUrl = _nextVideoUrl ?? (_nextOfflineVideo is { } offline && YouTubeLink.TryGetVideoId(offline.Url) is { } onlineId ? "https://www.youtube.com/watch?v=" + onlineId : null);
+            current.NextOfflinePath = _nextOfflineVideo?.LocalPath;
+            current.NextLabel = _nextHint is { } hint && hint.VideoId == YouTubeLink.TryGetVideoId(_nextVideoUrl) ? hint.Label : null;
+            current.NextQueue = _queue.Select(item => new SavedNextQueueEntry(item.VideoId, item.Label)).ToList();
+            current.NextRecovery = _queueRecovery.Select(item => new SavedNextQueueEntry(item.VideoId, item.Label)).ToList();
             var directory = Path.GetDirectoryName(_preferencesFile)!;
             Directory.CreateDirectory(directory);
             var temp = _preferencesFile + ".tmp";
             File.WriteAllText(temp, JsonSerializer.Serialize(current, new JsonSerializerOptions { WriteIndented = true }));
             File.Move(temp, _preferencesFile, true);
+            RefreshNextQueueButton();
+            return true;
         }
         catch (Exception ex)
         {
             StatusText.Text = "A próxima música não pôde ser salva: " + ex.Message;
+            return false;
         }
     }
 
     private async void ExitProjection_Click(object sender, RoutedEventArgs e)
     {
+        NotifyManualControlOverrideP35("exit_projection");
+        _resumeMusicProjectionAfterEnd = false;
         // A saída local nunca depende de o Holyrics estar conectado ou responder.
         try
         {
@@ -2169,31 +4188,86 @@ public partial class MainWindow : Window
         }
     }
 
+    private AdaptivePhraseClock? _validatedPhrases;
+    private LibraryVideo? _phraseOwner;
+    private string? _phraseSession, _phraseSource, _phraseLyrics;
+    private bool _phraseIsLocal;
+    private void BindAdaptiveProfile(IReadOnlyList<WordCue> words)
+    {
+        _validatedPhrases = AdaptivePhraseClock.FromValidated(_cues,words);
+        _phraseOwner = _currentVideo;
+        _phraseSession = _playerSessionId;
+        _phraseSource = _currentVideo?.VideoId;
+        _phraseLyrics = _currentVideo?.FullLyrics;
+        _phraseIsLocal = _isLocalAudioPlaying;
+        if (_validatedPhrases!=null) _lastAutomaticCue = -2;
+    }
+    private AdaptivePhraseClock? ActivePhrases =>
+        _currentVideo!=null && ReferenceEquals(_phraseOwner,_currentVideo) &&
+        _phraseSource==_currentVideo.VideoId && _phraseSession==_playerSessionId &&
+        _phraseIsLocal==_isLocalAudioPlaying && _phraseLyrics==_currentVideo.FullLyrics &&
+        !_lyricsEditorHasUnsavedChanges && !SavedLyricsOptOutActiveForCurrentVideo
+        ? _validatedPhrases : null;
+
     private int FindActiveCue(double playbackSeconds)
     {
         // A busca binária não guarda estado: funciona também após seek para trás.
-        // A antecipação é aplicada na comparação, sem alterar os tempos salvos.
-        return CueTimeline.FindActiveIndex(_cues, playbackSeconds, ProjectionLeadSeconds);
+        // Em blocos fixos sem mapa palavra-a-palavra, usa virada adaptativa que respeita
+        // o ritmo da última linha do bloco antes de antecipar a próxima página.
+        if (EffectiveLyricsHoldBlocksProjectionP35) return -1;
+        var activePhrases = ActivePhrases;
+        if (activePhrases is not null)
+            return AdaptivePhraseClock.Active(_cues, playbackSeconds, activePhrases, ProjectionLeadSeconds);
+        double holyricsLatency = (_holyricsEnabled && _holyrics.IsConfigured && !_manualProjectionMode)
+            ? Math.Clamp(_holyrics.SmoothedShowTextLatencySeconds, 0.0, 0.60)
+            : 0.0;
+        return LiveAutoProjectionEngine.FindAdaptiveBlockAwareCueIndex(
+            _cues, playbackSeconds, _maxProjectionLines, holyricsLatencySeconds: holyricsLatency);
     }
 
     private void PublishProjectionOnly(string text)
     {
-        var safeText = text ?? "";
+        var safeText = EffectiveLyricsHoldBlocksProjectionP35 ? "" : text ?? "";
         _currentProjectedLyric = safeText;
         if (ProjectionPreviewText is not null)
             ProjectionPreviewText.Text = string.IsNullOrWhiteSpace(safeText) ? "Aguardando a próxima frase..." : safeText;
         if (_projection is { IsVisible: true }) _projection.ShowLyric(safeText);
         var activeIndex = _manualProjectionMode ? _manualCueIndex : _lastAutomaticCue;
-        var nextIndex = activeIndex + 1;
         if (NextProjectionPreviewText is not null)
-            NextProjectionPreviewText.Text = nextIndex >= 0 && nextIndex < _cues.Count
-                ? "Próxima: " + _cues[nextIndex].Text
-                : "Próxima: —";
+        {
+            if (!EffectiveLyricsHoldBlocksProjectionP35 && activeIndex >= 0 && activeIndex < _cues.Count)
+            {
+                var (_, _, nextPage) = LiveAutoProjectionEngine.BuildFixedPageBlock(
+                    _cues.Select(c => c.Text ?? "").ToArray(), activeIndex, _maxProjectionLines);
+                NextProjectionPreviewText.Text = "Próxima: " + nextPage;
+            }
+            else
+            {
+                NextProjectionPreviewText.Text = "Próxima: —";
+            }
+        }
     }
 
     private void PublishCueBlock(int activeCueIndex)
     {
-        var block = CueTimeline.BuildProjectionBlock(_cues, activeCueIndex, _maxProjectionLines);
+        var block = _manualProjectionMode
+            ? CueTimeline.BuildProjectionBlock(_cues, activeCueIndex, _maxProjectionLines)
+            : AdaptivePhraseClock.Page(_cues, activeCueIndex, _maxProjectionLines, ActivePhrases);
+        if (!_manualProjectionMode && string.IsNullOrWhiteSpace(block))
+        {
+            PublishProjectionOnly("");
+            ClearHolyricsWordSlides();
+            if (_holyricsEnabled && _holyrics.IsConfigured)
+                _ = ObserveHolyricsQueueAsync(QueueHolyricsCloseQuickAsync());
+            return;
+        }
+        // Moving between lines inside the same fixed page must NOT re-emit a shifted/redundant block.
+        if (!_manualProjectionMode &&
+            !string.IsNullOrWhiteSpace(block) &&
+            string.Equals(block, _currentProjectedLyric, StringComparison.Ordinal))
+        {
+            return;
+        }
         PublishLyric(block);
     }
 
@@ -2201,16 +4275,39 @@ public partial class MainWindow : Window
     {
         if (_cues.Count == 0) return;
         var activeIndex = _manualProjectionMode ? _manualCueIndex : FindActiveCue(GetPlaybackSeconds());
-        if (activeIndex < 0) return;
+        if (activeIndex < 0)
+        {
+            if (!_manualProjectionMode && !_manualDraftProjectionActive && !_automaticLyricsActive)
+            {
+                _lastAutomaticCue = -1;
+                PublishCueBlock(-1);
+            }
+            return;
+        }
         _lastAutomaticCue = activeIndex;
         PublishCueBlock(activeIndex);
     }
 
     private void PublishLyric(string text)
     {
+        if (_resumeMusicProjectionAfterEnd && !_playbackEnded && !EffectiveLyricsHoldBlocksProjectionP35 &&
+            !string.IsNullOrWhiteSpace(text))
+        {
+            _resumeMusicProjectionAfterEnd = false;
+            if (_projection is null || !_projection.IsVisible)
+            {
+                try
+                {
+                    EnsureProjectionWindow(activate: false, initializeLyric: false);
+                    LocalProjectionToggleButton.Content = "Fechar projeção própria";
+                }
+                catch (Exception ex) { AppLog.Error("Não foi possível retomar a janela de projeção musical.", ex); }
+            }
+        }
+        var previewTs = System.Diagnostics.Stopwatch.GetTimestamp();
         PublishProjectionOnly(text);
         if (!string.IsNullOrWhiteSpace(text))
-            QueueHolyricsUpdate(text);
+            QueueHolyricsUpdate(text, previewTs);
     }
 
     private async void MarkCueAtCurrentTime_Click(object sender, RoutedEventArgs e)
@@ -2239,62 +4336,51 @@ public partial class MainWindow : Window
             }
 
             var cueSeconds = Math.Max(0, currentSeconds);
-            var addedCue = new LyricCue { Seconds = cueSeconds, Text = lyric };
-
-            if (_manualDraftActive)
+            if (_manualDraftCues.Count > 0 && cueSeconds <= _manualDraftCues[^1].Seconds)
             {
-                // A sincronização ao vivo trabalha numa linha do tempo isolada:
-                // nenhuma frase antiga da música anterior pode entrar no bloco enviado.
-                if (_manualDraftCues.Count > 0 && cueSeconds <= _manualDraftCues[^1].Seconds)
-                {
-                    StatusText.Text = "O tempo atual precisa ser posterior à última frase marcada. Retome a música e marque novamente.";
-                    return;
-                }
-
-                _manualDraftCues.Add(addedCue);
-                var draftBlock = CueTimeline.BuildProjectionBlock(_manualDraftCues, _manualDraftCues.Count - 1, _maxProjectionLines);
-                _currentProjectedLyric = draftBlock;
-                ProjectionPreviewText.Text = string.IsNullOrWhiteSpace(draftBlock) ? "Aguardando a próxima frase..." : draftBlock;
-                QueueHolyricsUpdate(draftBlock);
-
-                SecondsBox.Text = cueSeconds.ToString("0.00", CultureInfo.InvariantCulture);
-                _manualDraftIndex++;
-                if (_manualDraftIndex < _manualDraftLines.Count)
-                {
-                    LyricTextBox.Text = _manualDraftLines[_manualDraftIndex];
-                    ManualCurrentLineText.Text = _manualDraftLines[_manualDraftIndex];
-                    NextProjectionPreviewText.Text = "Próxima: " + _manualDraftLines[_manualDraftIndex];
-                    ManualSyncProgressText.Text = $"Sincronização ao vivo: frase {_manualDraftIndex + 1} de {_manualDraftLines.Count}. Última marcação: {cueSeconds:0.00}s.";
-                    StatusText.Text = $"Frase {_manualDraftIndex} marcada em {cueSeconds:0.00}s. Próxima frase pronta.";
-                }
-                else
-                {
-                    _manualDraftActive = false;
-                    _cues.Clear();
-                    _cues.AddRange(CueTimeline.Normalize(_manualDraftCues));
-                    RefreshCueList();
-                    PersistCurrentCues();
-                    _lastAutomaticCue = -1;
-                    LyricTextBox.Clear();
-                    ManualCurrentLineText.Text = "Sincronização concluída. A nova letra foi salva na biblioteca local.";
-                    ManualSyncProgressText.Text = $"Concluído: {_manualDraftCues.Count} frases sincronizadas e salvas para {MusicTrackBox.Text}.";
-                    NextProjectionPreviewText.Text = "Próxima: —";
-                    StatusText.Text = $"Letra concluída: {_manualDraftCues.Count} frases foram sincronizadas e salvas. A projeção utilizou somente esta nova letra.";
-                }
+                StatusText.Text = "O tempo atual precisa ser posterior à última frase marcada. Retome a música e marque novamente.";
                 return;
             }
 
-            _cues.RemoveAll(c => string.Equals(c.Text, lyric, StringComparison.OrdinalIgnoreCase));
-            _cues.Add(addedCue);
-            _cues.Sort((a,b) => a.Seconds.CompareTo(b.Seconds));
-            var markedCueIndex = _cues.IndexOf(addedCue);
-            _lastAutomaticCue = markedCueIndex;
-            PublishCueBlock(markedCueIndex);
-            RefreshCueList(addedCue);
-            PersistCurrentCues();
+            var addedCue = new LyricCue { Seconds = cueSeconds, Text = lyric, IsManual = true };
+            _manualDraftCues.Add(addedCue);
+            _manualDraftCuesPendingSave = true;
+            _manualDraftProjectionActive = true;
+            var normalizedLine = NormalizeMusicText(lyric);
+            var matchingCard = _lyricsEditorCards.FirstOrDefault(card => !card.Seconds.HasValue &&
+                card.Text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
+                    .Any(line => NormalizeMusicText(line) == normalizedLine));
+            if (matchingCard is not null)
+            {
+                matchingCard.Seconds = cueSeconds;
+                matchingCard.Confidence = 1.0;
+                matchingCard.NeedsReview = false;
+                matchingCard.IsManual = true;
+            }
+            SetLyricsEditorDirty($"Marcação adicionada em {cueSeconds:0.00}s. A sincronização está no rascunho.");
+
+            var draftBlock = CueTimeline.BuildProjectionBlock(_manualDraftCues, _manualDraftCues.Count - 1, _maxProjectionLines);
+            PublishLyric(draftBlock);
+
             SecondsBox.Text = cueSeconds.ToString("0.00", CultureInfo.InvariantCulture);
-            LyricTextBox.Clear();
-            StatusText.Text = "Frase registrada em " + cueSeconds.ToString("0.00", CultureInfo.InvariantCulture) + "s.";
+            _manualDraftIndex++;
+            if (_manualDraftActive && _manualDraftIndex < _manualDraftLines.Count)
+            {
+                LyricTextBox.Text = _manualDraftLines[_manualDraftIndex];
+                ManualCurrentLineText.Text = _manualDraftLines[_manualDraftIndex];
+                NextProjectionPreviewText.Text = "Próxima: " + _manualDraftLines[_manualDraftIndex];
+                ManualSyncProgressText.Text = $"Sincronização ao vivo: frase {_manualDraftIndex + 1} de {_manualDraftLines.Count}. Última marcação: {cueSeconds:0.00}s.";
+                StatusText.Text = $"Frase {_manualDraftIndex} marcada em {cueSeconds:0.00}s. Próxima frase pronta.";
+            }
+            else
+            {
+                _manualDraftActive = false;
+                LyricTextBox.Clear();
+                ManualCurrentLineText.Text = "Sincronização concluída no rascunho. Clique em Salvar cadastro para gravar.";
+                ManualSyncProgressText.Text = $"{_manualDraftCues.Count} frases preparadas. A biblioteca ainda não foi alterada.";
+                NextProjectionPreviewText.Text = "Próxima: —";
+                StatusText.Text = $"Sincronização preparada com {_manualDraftCues.Count} frases. A música continuou no mesmo ponto; clique em Salvar cadastro para gravar.";
+            }
         }
         catch (Exception ex)
         {
@@ -2319,14 +4405,13 @@ public partial class MainWindow : Window
             System.Windows.MessageBox.Show("Informe o tempo em segundos (ex.: 12.5) e o texto da frase.", "Lyravoxen", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        _cues.Add(new LyricCue { Seconds = seconds, Text = LyricTextBox.Text.Trim() });
+        if (!CanBeginLegacyCueEdit()) return;
+        _cues.Add(new LyricCue { Seconds = seconds, Text = LyricTextBox.Text.Trim(), IsManual = true });
         _cues.Sort((a, b) => a.Seconds.CompareTo(b.Seconds));
-        CueList.ItemsSource = null;
-        CueList.ItemsSource = _cues;
+        RefreshCueList();
         LyricTextBox.Clear();
         _lastAutomaticCue = -1;
-        PersistCurrentCues();
-        StatusText.Text = $"Frase adicionada em {seconds:0.0}s. Total: {_cues.Count}.";
+        StageLegacyCueChanges($"Frase adicionada em {seconds:0.0}s. Alteração pendente de Salvar cadastro.");
     }
 
     private void ImportLyrics_Click(object sender, RoutedEventArgs e)
@@ -2336,6 +4421,7 @@ public partial class MainWindow : Window
             System.Windows.MessageBox.Show("Carregue primeiro um vídeo do YouTube ou selecione uma música offline.", "Importar letra", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
+        if (!CanBeginLegacyCueEdit()) return;
 
         using var dialog = new System.Windows.Forms.OpenFileDialog
         {
@@ -2357,11 +4443,13 @@ public partial class MainWindow : Window
             _manualDraftIndex = 0;
             _cues.Clear();
             _cues.AddRange(imported.OrderBy(cue => cue.Seconds));
-            CueList.ItemsSource = null;
-            CueList.ItemsSource = _cues;
+            RefreshCueList();
             _lastAutomaticCue = -1;
-            PersistCurrentCues();
-            StatusText.Text = $"Letra importada e preparada: {_cues.Count} frases sincronizadas.";
+            var importedLyrics = string.Join(Environment.NewLine, _cues.Select(cue => cue.Text));
+            StageLegacyCueChanges(
+                $"Letra importada: {_cues.Count} frases preparadas no rascunho. Clique em Salvar cadastro para gravar.",
+                replacementLyrics: importedLyrics);
+            StatusText.Text = $"Letra importada e preparada: {_cues.Count} frases. Ainda não foi gravada na biblioteca.";
         }
         catch (Exception ex)
         {
@@ -2412,6 +4500,58 @@ public partial class MainWindow : Window
         return result;
     }
 
+    private bool CanBeginLegacyCueEdit()
+    {
+        if (_currentVideo is null) return false;
+        if (!_lyricsEditorHasUnsavedChanges || _legacyCueDraftPendingSave) return true;
+        System.Windows.MessageBox.Show(this,
+            "Há alterações não salvas no Cadastro de Letras. Salve ou descarte esse rascunho antes de editar pela lista antiga de frases.",
+            "Cadastro de Letras — rascunho pendente",
+            MessageBoxButton.OK, MessageBoxImage.Information);
+        return false;
+    }
+
+    private void StageLegacyCueChanges(string message, string? replacementLyrics = null)
+    {
+        if (_currentVideo is null) return;
+        EnsureLyricsEditorDraft();
+        if (_lyricsEditorDraft is null) return;
+
+        if (replacementLyrics is not null)
+        {
+            var wasLoading = _lyricsEditorLoadingDraft;
+            _lyricsEditorLoadingDraft = true;
+            try { ManualLyricsBox.Text = replacementLyrics; }
+            finally { _lyricsEditorLoadingDraft = wasLoading; }
+
+            _lyricsStructureDraft = LyricsStructureAnalyzer.Analyze(replacementLyrics);
+            _lyricsEditorDraft.Sections = CloneLyricsSections(_lyricsStructureDraft.Sections);
+            _lyricsEditorDraft.ExecutionOrder = _lyricsStructureDraft.ExecutionOrder.Select(item => new LyricsExecutionOccurrence
+            {
+                SectionId = item.SectionId, Label = item.Label, Kind = item.Kind,
+                OccurrenceIndex = item.OccurrenceIndex, SourceIndex = item.SourceIndex,
+                LineOrder = item.LineOrder.ToList()
+            }).ToList();
+        }
+
+        _lyricsEditorDraft.TrackName = MusicTrackBox.Text.Trim();
+        _lyricsEditorDraft.Artist = MusicArtistBox.Text.Trim();
+        _lyricsEditorDraft.FullLyrics = ManualLyricsBox.Text.Trim();
+        _lyricsEditorDraft.Cues = _cues.Select(CloneLyricCue).OrderBy(cue => cue.Seconds).ToList();
+        _manualDraftCues.Clear();
+        _manualDraftCues.AddRange(_cues.Select(CloneLyricCue));
+        _manualDraftCuesPendingSave = _manualDraftCues.Count > 0;
+        _manualDraftProjectionActive = false;
+        _lyricsEditorCards.Clear();
+        _lyricsEditorUndo.Clear();
+        LyricsLineCardsList.SelectedIndex = -1;
+        _legacyCueDraftPendingSave = false;
+        SetLyricsEditorDirty(message);
+        _legacyCueDraftPendingSave = true;
+        LyricsEditorStatus.Text = message;
+        UpdateLyricsSaveState();
+    }
+
     private void CueList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (CueList.SelectedItem is not LyricCue cue) return;
@@ -2442,13 +4582,15 @@ public partial class MainWindow : Window
             StatusText.Text = "Selecione uma frase e informe um tempo e texto válidos.";
             return;
         }
+        if (!CanBeginLegacyCueEdit()) return;
         selected.Seconds = seconds;
         selected.Text = LyricTextBox.Text.Trim();
+        selected.IsManual = true;
         _cues.Sort((a, b) => a.Seconds.CompareTo(b.Seconds));
         RefreshCueList(selected);
-        PersistCurrentCues();
+        StageLegacyCueChanges("Frase atualizada no rascunho. Clique em Salvar cadastro para gravar.");
         _lastAutomaticCue = -1;
-        StatusText.Text = "Frase atualizada e salva na biblioteca.";
+        StatusText.Text = "Frase atualizada no rascunho; a biblioteca ainda não foi alterada.";
     }
 
     private void DeleteCue_Click(object sender, RoutedEventArgs e)
@@ -2458,13 +4600,14 @@ public partial class MainWindow : Window
             StatusText.Text = "Selecione uma frase para excluir.";
             return;
         }
-        if (System.Windows.MessageBox.Show("Excluir esta frase sincronizada?", "Lyravoxen", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (!CanBeginLegacyCueEdit()) return;
+        if (System.Windows.MessageBox.Show("Excluir esta frase sincronizada do rascunho?", "Lyravoxen", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
         _cues.Remove(selected);
         RefreshCueList();
-        PersistCurrentCues();
+        StageLegacyCueChanges("Frase excluída do rascunho. Clique em Salvar cadastro para confirmar.");
         _lastAutomaticCue = -1;
-        StatusText.Text = "Frase excluída.";
+        StatusText.Text = "Frase excluída do rascunho; a biblioteca ainda não foi alterada.";
     }
 
     private void MoveCue_Click(object sender, RoutedEventArgs e)
@@ -2482,22 +4625,46 @@ public partial class MainWindow : Window
             StatusText.Text = direction < 0 ? "A frase já está no início." : "A frase já está no final.";
             return;
         }
-        // A ordem temporal permanece coerente; reordenar significa ajustar o tempo para trocar as posições.
+        if (!CanBeginLegacyCueEdit()) return;
         var other = _cues[target];
         var temp = selected.Seconds;
         selected.Seconds = other.Seconds;
         other.Seconds = temp;
         _cues.Sort((a, b) => a.Seconds.CompareTo(b.Seconds));
         RefreshCueList(selected);
-        PersistCurrentCues();
+        StageLegacyCueChanges(direction < 0
+            ? "Frase movida para cima no rascunho. Clique em Salvar cadastro para gravar."
+            : "Frase movida para baixo no rascunho. Clique em Salvar cadastro para gravar.");
         _lastAutomaticCue = -1;
-        StatusText.Text = direction < 0 ? "Frase movida para cima no tempo." : "Frase movida para baixo no tempo.";
+        StatusText.Text = direction < 0 ? "Frase movida para cima no rascunho." : "Frase movida para baixo no rascunho.";
     }
 
     private void MainWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        // A localização rápida consome Escape/Enter/setas antes dos atalhos globais da Bíblia.
+        if (WorkspaceTabs.SelectedItem == BibleWorkspaceTab && HandleBibleQuickEntryKey(e)) return;
+
+        // Esc limpa somente a projeção; não encerra a música nem fecha o Lyravoxen.
+        if (e.Key == System.Windows.Input.Key.Escape)
+        {
+            PublishProjectionOnly("");
+            _manualProjectionMode = false;
+            SyncLyricsProjectionModeControl();
+            _manualCueIndex = -1;
+            _lastAutomaticCue = -1;
+            if (_projection is { IsVisible: true }) _projection.ShowLyric("");
+            if (_holyricsEnabled && _holyrics.IsConfigured)
+                _ = ObserveHolyricsQueueAsync(QueueHolyricsCloseProjectionAsync());
+            StatusText.Text = "Projeção limpa. A reprodução continua; o aplicativo permanece aberto.";
+            e.Handled = true;
+            return;
+        }
+
         // Voz (F4), confirmação da Bíblia e marcação por toque têm prioridade sobre os demais atalhos.
         if (HandleVoiceAndTapKeys(e)) return;
+
+        // Tratar setas antes do TextBox interno invisível consumir os movimentos.
+        if (WorkspaceTabs.SelectedItem == BibleWorkspaceTab && HandleBibleKeyboardNavigation(e)) return;
 
         // Não interceptar atalhos enquanto o operador digita ou navega no navegador incorporado.
         if (e.OriginalSource is System.Windows.Controls.TextBox or
@@ -2505,6 +4672,29 @@ public partial class MainWindow : Window
             System.Windows.Controls.Primitives.TextBoxBase or
             Microsoft.Web.WebView2.Wpf.WebView2)
             return;
+
+        if (ManualSyncTab.IsSelected)
+        {
+            switch (e.Key)
+            {
+                case System.Windows.Input.Key.F6:
+                    NavigateLyricsEditorBlock(-1);
+                    e.Handled = true;
+                    return;
+                case System.Windows.Input.Key.F7:
+                    NavigateLyricsEditorBlock(1);
+                    e.Handled = true;
+                    return;
+                case System.Windows.Input.Key.F8:
+                    ProjectSelectedLyricsEditorCard();
+                    e.Handled = true;
+                    return;
+                case System.Windows.Input.Key.F9:
+                    ClearLyricsProjection_Click(this, new RoutedEventArgs());
+                    e.Handled = true;
+                    return;
+            }
+        }
 
         switch (e.Key)
         {
@@ -2532,8 +4722,10 @@ public partial class MainWindow : Window
 
     private void NavigateCue(int direction)
     {
+        NotifyManualControlOverrideP35("navigate_r1_r2");
         if (_cues.Count == 0) { StatusText.Text = "Nenhuma frase cadastrada."; return; }
         _manualProjectionMode = true;
+        SyncLyricsProjectionModeControl();
         var current = _manualCueIndex >= 0
             ? _manualCueIndex
             : CueList.SelectedItem is LyricCue selected
@@ -2558,7 +4750,9 @@ public partial class MainWindow : Window
     private void ProjectSelectedCue_Click(object sender, RoutedEventArgs e)
     {
         if (CueList.SelectedItem is not LyricCue cue) { StatusText.Text = "Selecione uma frase para projetar."; return; }
+        NotifyManualControlOverrideP35("project_selected_cue");
         _manualProjectionMode = true;
+        SyncLyricsProjectionModeControl();
         _manualCueIndex = _cues.IndexOf(cue);
         PublishCueBlock(_manualCueIndex);
         StatusText.Text = $"Projeção manual: frase {_manualCueIndex + 1} de {_cues.Count}. A sincronização automática está pausada até retomar o modo automático.";
@@ -2567,6 +4761,8 @@ public partial class MainWindow : Window
     private void ResumeAutomaticProjection_Click(object sender, RoutedEventArgs e)
     {
         _manualProjectionMode = false;
+        ResumeAutoProjectionP35();
+        SyncLyricsProjectionModeControl();
         _manualCueIndex = -1;
         _lastAutomaticCue = -1;
         var currentIndex = FindActiveCue(GetPlaybackSeconds());
@@ -2585,10 +4781,7 @@ public partial class MainWindow : Window
     private void MusicMetadata_LostFocus(object sender, RoutedEventArgs e)
     {
         if (_currentVideo is null) return;
-        _currentVideo.TrackName = MusicTrackBox.Text.Trim();
-        _currentVideo.Artist = MusicArtistBox.Text.Trim();
-        UpdateCurrentHistoryMetadata();
-        SaveCurrentVideoMetadata();
+        SetLyricsEditorDirty("Título, autor ou intérprete alterado no rascunho. Clique em Salvar cadastro para gravar.");
     }
 
     private void UpdateCurrentHistoryMetadata()
@@ -2597,6 +4790,7 @@ public partial class MainWindow : Window
         var item = _history.FirstOrDefault(entry => entry.VideoId == _currentVideo.VideoId);
         if (item is null) return;
         item.TrackName = MusicTrackBox.Text.Trim();
+        item.Composer = MusicComposerBox.Text.Trim();
         item.Artist = MusicArtistBox.Text.Trim();
         item.LastUsed = DateTime.Now;
         _history.Sort((a, b) => b.LastUsed.CompareTo(a.LastUsed));
@@ -2606,7 +4800,10 @@ public partial class MainWindow : Window
 
     private void SaveCurrentVideoMetadata()
     {
-        if (_currentVideo is null) return;
+        if (_currentVideo is null || CurrentRecordingLyricsHeld) return;
+        _currentVideo.TrackName = MusicTrackBox.Text.Trim();
+        _currentVideo.Composer = MusicComposerBox.Text.Trim();
+        _currentVideo.Artist = MusicArtistBox.Text.Trim();
         foreach (var saved in _library.SelectMany(folder => folder.Videos)
             .Where(item => item.IsOffline == _currentVideo.IsOffline &&
                 (item.IsOffline
@@ -2616,21 +4813,55 @@ public partial class MainWindow : Window
             saved.Title = _currentVideo.Title;
             saved.TrackName = _currentVideo.TrackName;
             saved.Composer = _currentVideo.Composer;
+            saved.CopyrightNotice = _currentVideo.CopyrightNotice;
+            saved.CcliSongNumber = _currentVideo.CcliSongNumber;
             saved.Artist = _currentVideo.Artist;
             saved.Url = _currentVideo.Url;
             saved.FullLyrics = _currentVideo.FullLyrics;
+            saved.TimelineAdjustments = CloneLyricsTimelineAdjustments(_currentVideo.TimelineAdjustments);
         }
         SaveLibrary();
+        ArchiveCurrentLyrics();
         RefreshLibrarySongs();
     }
 
-    private void PersistCurrentCues()
+    private static List<LyricsSectionBlock> CloneLyricsSections(IEnumerable<LyricsSectionBlock>? sections) =>
+        (sections ?? Enumerable.Empty<LyricsSectionBlock>()).Select(section => new LyricsSectionBlock
+        {
+            SectionId = section.SectionId, Label = section.Label, Kind = section.Kind,
+            SourceIndex = section.SourceIndex, Lines = new List<string>(section.Lines),
+            RepeatCount = section.RepeatCount, OccurrenceCount = section.OccurrenceCount,
+            ExplicitlyLabeled = section.ExplicitlyLabeled, NeedsReview = section.NeedsReview
+        }).ToList();
+
+    private static List<LyricsExecutionOccurrence> CloneLyricsExecutionOrder(IEnumerable<LyricsExecutionOccurrence>? occurrences) =>
+        (occurrences ?? Enumerable.Empty<LyricsExecutionOccurrence>()).Select(item => new LyricsExecutionOccurrence
+        {
+            SectionId = item.SectionId, Label = item.Label, Kind = item.Kind,
+            OccurrenceIndex = item.OccurrenceIndex, SourceIndex = item.SourceIndex,
+            LineOrder = new List<int>(item.LineOrder)
+        }).ToList();
+
+    private static List<LyricsTimelineAdjustment> CloneLyricsTimelineAdjustments(IEnumerable<LyricsTimelineAdjustment>? adjustments) =>
+        (adjustments ?? Enumerable.Empty<LyricsTimelineAdjustment>()).Select(item => new LyricsTimelineAdjustment
+        {
+            SectionId = item.SectionId, OccurrenceIndex = item.OccurrenceIndex,
+            SourceLineIndex = item.SourceLineIndex, AnchorOrderIndex = item.AnchorOrderIndex,
+            DeltaSeconds = item.DeltaSeconds
+        }).ToList();
+
+    private void PersistCurrentCues() => TryPersistCurrentCues();
+
+    private bool TryPersistCurrentCues()
     {
-        if (_currentVideo is null) return;
+        if (_currentVideo is null || (CurrentRecordingLyricsHeld && !_savingHeldLyricsExplicitly)) return false;
+        var rollback = new LyricsSaveRollback(_library, _currentVideo);
+        string? addedFolderId = null;
         _currentVideo.TrackName = MusicTrackBox.Text.Trim();
+        _currentVideo.Composer = MusicComposerBox.Text.Trim();
         _currentVideo.Artist = MusicArtistBox.Text.Trim();
-        UpdateCurrentHistoryMetadata();
-        _currentVideo.Cues = _cues.Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList();
+        MarkLyricsRevision(_currentVideo);
+        _currentVideo.Cues = _cues.Select(cue => CloneLyricCue(cue)).ToList();
 
         var savedItems = _library.SelectMany(folder => folder.Videos)
             .Where(item => item.IsOffline == _currentVideo.IsOffline &&
@@ -2646,7 +4877,7 @@ public partial class MainWindow : Window
             {
                 folder = new LibraryFolder { Name = "Músicas sincronizadas" };
                 _library.Add(folder);
-                RefreshFolders(folder.Id);
+                addedFolderId = folder.Id;
             }
 
             folder.Videos.Add(new LibraryVideo
@@ -2655,6 +4886,8 @@ public partial class MainWindow : Window
                 Title = _currentVideo.Title,
                 TrackName = _currentVideo.TrackName,
                 Composer = _currentVideo.Composer,
+                CopyrightNotice = _currentVideo.CopyrightNotice,
+                CcliSongNumber = _currentVideo.CcliSongNumber,
                 Artist = _currentVideo.Artist,
                 Url = _currentVideo.Url,
                 IsOffline = _currentVideo.IsOffline,
@@ -2662,7 +4895,13 @@ public partial class MainWindow : Window
                 Format = _currentVideo.Format,
                 FullLyrics = _currentVideo.FullLyrics,
                 SavedAt = DateTime.Now,
-                Cues = _currentVideo.Cues.Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList()
+                Cues = _currentVideo.Cues.Select(cue => CloneLyricCue(cue)).ToList(),
+                Sections = CloneLyricsSections(_currentVideo.Sections),
+                ExecutionOrder = CloneLyricsExecutionOrder(_currentVideo.ExecutionOrder),
+                TimelineAdjustments = CloneLyricsTimelineAdjustments(_currentVideo.TimelineAdjustments),
+                LyricsRevision = _currentVideo.LyricsRevision,
+                LyricsModifiedAtUtc = _currentVideo.LyricsModifiedAtUtc,
+                LyricsModifiedByDevice = _currentVideo.LyricsModifiedByDevice
             });
         }
         else
@@ -2673,47 +4912,134 @@ public partial class MainWindow : Window
                 saved.Title = _currentVideo.Title;
                 saved.TrackName = _currentVideo.TrackName;
                 saved.Composer = _currentVideo.Composer;
+                saved.CopyrightNotice = _currentVideo.CopyrightNotice;
+                saved.CcliSongNumber = _currentVideo.CcliSongNumber;
                 saved.Artist = _currentVideo.Artist;
                 saved.Url = _currentVideo.Url;
                 saved.FullLyrics = _currentVideo.FullLyrics;
-                saved.Cues = _currentVideo.Cues.Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList();
+                saved.Cues = _currentVideo.Cues.Select(cue => CloneLyricCue(cue)).ToList();
+                saved.Sections = CloneLyricsSections(_currentVideo.Sections);
+                saved.ExecutionOrder = CloneLyricsExecutionOrder(_currentVideo.ExecutionOrder);
+                saved.TimelineAdjustments = CloneLyricsTimelineAdjustments(_currentVideo.TimelineAdjustments);
+                saved.LyricsRevision = _currentVideo.LyricsRevision;
+                saved.LyricsModifiedAtUtc = _currentVideo.LyricsModifiedAtUtc;
+                saved.LyricsModifiedByDevice = _currentVideo.LyricsModifiedByDevice;
             }
         }
-        SaveLibrary();
-        RefreshLibrarySongs();
+        // Save the recovery intent together with the actual library revision.
+        var archiveIntent = _permanentLyrics?.PreparePendingWrite(_currentVideo);
+        _currentVideo.PendingLyricsArchive = archiveIntent;
+        if (!_currentVideo.IsOffline && !string.IsNullOrWhiteSpace(_currentVideo.VideoId))
+            foreach (var record in _library.SelectMany(folder => folder.Videos).Where(record =>
+                !record.IsOffline && string.Equals(record.VideoId, _currentVideo.VideoId, StringComparison.Ordinal)))
+                record.PendingLyricsArchive = archiveIntent;
+        var libraryPersisted = SaveLibrary();
+        if (!libraryPersisted)
+        {
+            rollback.Restore(_library);
+            return false;
+        }
+        UpdateCurrentHistoryMetadata();
+        ArchiveCurrentLyrics();
+        if (addedFolderId is not null) RefreshFolders(addedFolderId);
+        else RefreshLibrarySongs();
+        return true;
     }
 
 
     private void LoadLibrary()
     {
         var backupFile = _libraryFile + ".bak";
+        var primaryLoaded = false;
         try
         {
             if (File.Exists(_libraryFile))
-                _library.AddRange(JsonSerializer.Deserialize<List<LibraryFolder>>(File.ReadAllText(_libraryFile)) ?? new());
+            {
+                var primary = JsonSerializer.Deserialize<List<LibraryFolder>>(File.ReadAllText(_libraryFile))
+                    ?? throw new InvalidDataException("Biblioteca vazia ou inválida.");
+                _library.AddRange(primary);
+                primaryLoaded = true;
+            }
             else if (File.Exists(backupFile))
                 _library.AddRange(JsonSerializer.Deserialize<List<LibraryFolder>>(File.ReadAllText(backupFile)) ?? new());
         }
-        catch
+        catch (Exception primaryException)
         {
             _library.Clear();
+            AppLog.Error("A biblioteca principal não pôde ser carregada; tentando a cópia de segurança", primaryException);
             try
             {
                 if (!File.Exists(backupFile)) throw;
                 _library.AddRange(JsonSerializer.Deserialize<List<LibraryFolder>>(File.ReadAllText(backupFile)) ?? new());
                 StatusText.Text = "A biblioteca principal apresentou erro; os dados foram recuperados da cópia de segurança.";
             }
-            catch
+            catch (Exception backupException)
             {
                 _library.Clear();
+                _libraryLoadFailed = true;
+                AppLog.Error("A cópia de segurança da biblioteca também não pôde ser carregada; salvamento bloqueado para preservar os arquivos existentes", backupException);
                 StatusText.Text = "Não foi possível ler a biblioteca nem sua cópia de segurança. Os arquivos originais foram preservados.";
             }
         }
+        if (primaryLoaded) RecoverPendingLyricsArchives();
+        CleanupExpiredOfflineCopies();
         RefreshFolders();
     }
 
-    private void SaveLibrary()
+    private void CleanupExpiredOfflineCopies()
     {
+        var now = DateTime.Now;
+        var changed = false;
+        var expiredPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var video in _library.SelectMany(folder => folder.Videos)
+                     .Where(video => video.IsOffline && video.OfflineExpiresAt.HasValue && video.OfflineExpiresAt.Value <= now))
+        {
+            if (!string.IsNullOrWhiteSpace(video.LocalPath)) expiredPaths.Add(video.LocalPath);
+            video.LocalPath = null;
+            video.OfflineExpiresAt = null;
+            changed = true;
+        }
+
+        foreach (var request in _requests.Where(item => !string.IsNullOrWhiteSpace(item.OfflineLocalPath) &&
+                     item.OfflineExpiresAt.HasValue && item.OfflineExpiresAt.Value <= now))
+        {
+            expiredPaths.Add(request.OfflineLocalPath);
+            request.OfflineLocalPath = "";
+            request.OfflineExpiresAt = null;
+            request.OfflineFormat = "";
+            changed = true;
+        }
+
+        // Só remove os bytes quando nenhum item da biblioteca ou pedido ainda referencia o mesmo arquivo.
+        foreach (var path in expiredPaths)
+        {
+            var libraryReferences = _library.SelectMany(folder => folder.Videos)
+                .Where(video => video.IsOffline).Select(video => video.LocalPath);
+            var requestReferences = _requests
+                .Where(request => !request.OfflineExpiresAt.HasValue || request.OfflineExpiresAt.Value > now)
+                .Select(request => request.OfflineLocalPath);
+            if (OfflineExpiryPolicy.CanDelete(path, libraryReferences, requestReferences))
+            {
+                try { if (File.Exists(path)) File.Delete(path); }
+                catch (Exception ex) { AppLog.Error("Não foi possível remover uma cópia offline vencida", ex); }
+            }
+        }
+
+        if (changed)
+        {
+            SaveLibrary();
+            SongRequestStore.Save(_requests);
+            RefreshRequestsWindow();
+        }
+    }
+
+    private bool SaveLibrary()
+    {
+        if (!LibraryPersistenceSafetyPolicy.ShouldAllowSave(_libraryLoadFailed))
+        {
+            StatusText.Text = "A biblioteca não foi salva porque os arquivos existentes não puderam ser lidos. Recupere uma cópia válida antes de gravar.";
+            return false;
+        }
         try
         {
             var directory = Path.GetDirectoryName(_libraryFile)!;
@@ -2723,13 +5049,29 @@ public partial class MainWindow : Window
             var json = JsonSerializer.Serialize(_library, new JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(tempFile, json);
             // Só substitui o arquivo principal depois que a nova versão foi gravada por completo.
-            if (File.Exists(_libraryFile))
+            if (LibraryPersistenceSafetyPolicy.ShouldRotateBackup(
+                File.Exists(_libraryFile), IsValidLibraryFile(_libraryFile)))
                 File.Copy(_libraryFile, backupFile, true);
             File.Move(tempFile, _libraryFile, true);
+            return true;
         }
         catch (Exception ex)
         {
             StatusText.Text = "Não foi possível salvar a biblioteca; o arquivo anterior foi preservado: " + ex.Message;
+            AppLog.Error("Falha ao persistir a Biblioteca Offline", ex);
+            return false;
+        }
+    }
+
+    private static bool IsValidLibraryFile(string path)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<List<LibraryFolder>>(File.ReadAllText(path)) is not null;
+        }
+        catch
+        {
+            return false;
         }
     }
 
@@ -2755,14 +5097,27 @@ public partial class MainWindow : Window
         var songs = folder?.Videos ?? new List<LibraryVideo>();
         var filtered = string.IsNullOrWhiteSpace(search)
             ? songs
-            : songs.Where(v => v.Title.Contains(search, StringComparison.OrdinalIgnoreCase)).ToList();
+            : songs.Where(v =>
+                v.Title.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                v.TrackName.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                v.Artist.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                v.Composer.Contains(search, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (_selectedLibraryVideo is not null && !filtered.Contains(_selectedLibraryVideo))
+            _selectedLibraryVideo = null;
         _librarySelectionChanging = true;
         LibrarySongList.ItemsSource = null;
         LibrarySongList.ItemsSource = filtered;
         _librarySelectionChanging = false;
     }
 
-    private void LibraryFolder_SelectionChanged(object sender, SelectionChangedEventArgs e) => RefreshLibrarySongs();
+    private void LibraryFolder_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_librarySelectionChanging) return;
+        _selectedLibraryVideo = null;
+        // A busca pertence à pasta anterior; não deixe o filtro esconder as faixas da nova coleção.
+        if (LibrarySearchBox is not null) LibrarySearchBox.Clear();
+        RefreshLibrarySongs();
+    }
     private void LibrarySearch_TextChanged(object sender, TextChangedEventArgs e) => RefreshLibrarySongs();
     private void LibrarySearch_Click(object sender, RoutedEventArgs e) => RefreshLibrarySongs();
 
@@ -2777,7 +5132,7 @@ public partial class MainWindow : Window
         }
         var folder = new LibraryFolder { Name = name.Trim() };
         _library.Add(folder);
-        SaveLibrary();
+        if (!SaveLibrary()) { _library.Remove(folder); return; }
         RefreshFolders(folder.Id);
         StatusText.Text = "Pasta criada: " + folder.Name;
     }
@@ -2787,9 +5142,110 @@ public partial class MainWindow : Window
         if (LibraryFolderList.SelectedItem is not LibraryFolder folder) return;
         var name = PromptForText("Renomear pasta", "Novo nome:", folder.Name);
         if (string.IsNullOrWhiteSpace(name)) return;
-        folder.Name = name.Trim();
-        SaveLibrary();
+        name = name.Trim();
+        if (_library.Any(other => other.Id != folder.Id && string.Equals(other.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            System.Windows.MessageBox.Show(this, "Já existe uma pasta com esse nome.", "Biblioteca", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var previous = folder.Name;
+        folder.Name = name;
+        if (!SaveLibrary()) { folder.Name = previous; return; }
         RefreshFolders(folder.Id);
+        StatusText.Text = "Pasta renomeada: " + folder.Name;
+    }
+
+    private LibraryFolder? ChooseLibraryFolder(string title = "Escolher pasta da Biblioteca")
+    {
+        if (_library.Count == 0)
+        {
+            var name = PromptForText("Criar pasta", "Ainda não existe nenhuma pasta. Digite o nome da pasta:");
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            var created = new LibraryFolder { Name = name.Trim() };
+            _library.Add(created);
+            if (!SaveLibrary()) { _library.Remove(created); return null; }
+            RefreshFolders(created.Id);
+            return created;
+        }
+
+        var combo = new System.Windows.Controls.ComboBox
+        {
+            ItemsSource = _library,
+            DisplayMemberPath = "Name",
+            SelectedIndex = 0,
+            MinWidth = 300,
+            Margin = new Thickness(0, 8, 0, 12)
+        };
+        var add = new System.Windows.Controls.Button { Content = "＋ Criar nova pasta", Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(10, 6, 10, 6) };
+        var choose = new System.Windows.Controls.Button { Content = "Usar pasta selecionada", Padding = new Thickness(10, 6, 10, 6), MinWidth = 150 };
+        var cancel = new System.Windows.Controls.Button { Content = "Cancelar", Padding = new Thickness(10, 6, 10, 6) };
+        var buttons = new System.Windows.Controls.WrapPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
+        buttons.Children.Add(add); buttons.Children.Add(cancel); buttons.Children.Add(choose);
+        var panel = new System.Windows.Controls.StackPanel { Margin = new Thickness(16) };
+        panel.Children.Add(new System.Windows.Controls.TextBlock { Text = "Selecione a pasta onde a música deve ficar.", Foreground = Hex("#F2F6F8"), TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(combo); panel.Children.Add(buttons);
+        var dialog = new Window { Title = title, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, SizeToContent = SizeToContent.WidthAndHeight, MinWidth = 390, Background = Hex("#071A32"), Content = panel };
+        LibraryFolder? result = null;
+        choose.Click += (_, _) => { result = combo.SelectedItem as LibraryFolder; dialog.DialogResult = result is not null; };
+        cancel.Click += (_, _) => dialog.DialogResult = false;
+        add.Click += (_, _) =>
+        {
+            var name = PromptForText("Criar pasta", "Nome da nova pasta:");
+            if (string.IsNullOrWhiteSpace(name)) return;
+            name = name.Trim();
+            if (_library.Any(folder => string.Equals(folder.Name, name, StringComparison.OrdinalIgnoreCase)))
+            {
+                System.Windows.MessageBox.Show(dialog, "Já existe uma pasta com esse nome.", "Biblioteca", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            var created = new LibraryFolder { Name = name };
+            _library.Add(created);
+            if (!SaveLibrary()) { _library.Remove(created); return; }
+            combo.ItemsSource = null; combo.ItemsSource = _library; combo.SelectedItem = created;
+            RefreshFolders(created.Id);
+        };
+        dialog.ShowDialog();
+        return result;
+    }
+
+    private void MoveLibrarySong_Click(object sender, RoutedEventArgs e)
+    {
+        var video = _selectedLibraryVideo;
+        var source = LibraryFolderList.SelectedItem as LibraryFolder;
+        if (video is null || source is null)
+        {
+            System.Windows.MessageBox.Show(this, "Selecione uma música da lista primeiro.", "Biblioteca", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var target = ChooseLibraryFolder("Mover música para outra pasta");
+        if (target is null || target.Id == source.Id) return;
+        source.Videos.Remove(video);
+        var duplicate = target.Videos.Any(item => video.IsOffline
+            ? item.IsOffline && string.Equals(item.LocalPath, video.LocalPath, StringComparison.OrdinalIgnoreCase)
+            : !item.IsOffline && string.Equals(item.VideoId, video.VideoId, StringComparison.Ordinal));
+        if (!duplicate) target.Videos.Add(video);
+        if (!SaveLibrary())
+        {
+            if (!source.Videos.Contains(video)) source.Videos.Add(video);
+            return;
+        }
+        _selectedLibraryVideo = null;
+        RefreshFolders(target.Id);
+        StatusText.Text = duplicate ? "A música já existia na pasta de destino; o item duplicado foi removido da pasta anterior." : "Música movida para: " + target.Name;
+    }
+
+    private void RemoveLibrarySong_Click(object sender, RoutedEventArgs e)
+    {
+        var video = _selectedLibraryVideo;
+        var folder = LibraryFolderList.SelectedItem as LibraryFolder;
+        if (video is null || folder is null) return;
+        var result = System.Windows.MessageBox.Show(this, "Remover esta música somente desta pasta? O arquivo de áudio não será apagado.", "Biblioteca", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (result != MessageBoxResult.Yes) return;
+        folder.Videos.Remove(video);
+        if (!SaveLibrary()) { folder.Videos.Add(video); return; }
+        _selectedLibraryVideo = null;
+        RefreshFolders(folder.Id);
+        StatusText.Text = "Música removida desta pasta. O arquivo original foi preservado.";
     }
 
     private void DeleteFolder_Click(object sender, RoutedEventArgs e)
@@ -2800,7 +5256,7 @@ public partial class MainWindow : Window
             "Confirmar exclusão", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (result != MessageBoxResult.Yes) return;
         _library.Remove(folder);
-        SaveLibrary();
+        if (!SaveLibrary()) { _library.Add(folder); return; }
         RefreshFolders();
     }
 
@@ -2816,24 +5272,35 @@ public partial class MainWindow : Window
             System.Windows.MessageBox.Show("Carregue um vídeo do YouTube antes de adicioná-lo à pasta.", "Biblioteca", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        var video = folder.Videos.FirstOrDefault(v => v.VideoId == _currentVideo.VideoId);
+        var video = folder.Videos.FirstOrDefault(v => _currentVideo.IsOffline
+            ? v.IsOffline && string.Equals(v.LocalPath, _currentVideo.LocalPath, StringComparison.OrdinalIgnoreCase)
+            : !v.IsOffline && string.Equals(v.VideoId, _currentVideo.VideoId, StringComparison.Ordinal));
         if (video is null)
-            folder.Videos.Add(new LibraryVideo
+        {
+            video = new LibraryVideo
             {
                 VideoId = _currentVideo.VideoId, Title = _currentVideo.Title, TrackName = MusicTrackBox.Text.Trim(), Artist = MusicArtistBox.Text.Trim(), Url = _currentVideo.Url,
+                IsOffline = _currentVideo.IsOffline, LocalPath = _currentVideo.LocalPath, Format = _currentVideo.Format,
+                OfflineExpiresAt = _currentVideo.OfflineExpiresAt, SavedAt = DateTime.Now,
                 FullLyrics = _currentVideo.FullLyrics,
-                Cues = _currentVideo.Cues.Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList()
-            });
+                Cues = _currentVideo.Cues.Select(cue => CloneLyricCue(cue)).ToList()
+            };
+            folder.Videos.Add(video);
+        }
         else
         {
             video.Title = _currentVideo.Title;
             video.TrackName = MusicTrackBox.Text.Trim();
             video.Artist = MusicArtistBox.Text.Trim();
             video.Url = _currentVideo.Url;
+            video.IsOffline = _currentVideo.IsOffline;
+            video.LocalPath = _currentVideo.LocalPath;
+            video.Format = _currentVideo.Format;
+            video.OfflineExpiresAt = _currentVideo.OfflineExpiresAt;
             video.FullLyrics = _currentVideo.FullLyrics;
-            video.Cues = _currentVideo.Cues.Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList();
+            video.Cues = _currentVideo.Cues.Select(cue => CloneLyricCue(cue)).ToList();
         }
-        SaveLibrary();
+        if (!SaveLibrary()) return;
         RefreshLibrarySongs();
         StatusText.Text = $"Vídeo adicionado à pasta '{folder.Name}'.";
     }
@@ -2841,106 +5308,646 @@ public partial class MainWindow : Window
     private async void LibrarySong_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_librarySelectionChanging || LibrarySongList.SelectedItem is not LibraryVideo video) return;
-        LibrarySongList.SelectedItem = null;
-        if (video.IsOffline && !string.IsNullOrWhiteSpace(video.LocalPath)) { PlayLocalAudio(video); return; }
+        _selectedLibraryVideo = video;
+        if (video.IsOffline)
+        {
+            var localBackupAvailable = IsOfflineBackupUsable(video);
+            var originalVideoId = YouTubeLink.TryGetVideoId(video.Url) ?? video.VideoId;
+            var sameAsCurrent = _currentVideo is not null &&
+                OfflineLibraryMatcher.AreSameRecording(_currentVideo, video);
+            var resumeAtSeconds = sameAsCurrent
+                ? Math.Max(0, GetPlaybackSeconds())
+                : OfflineLibraryMatcher.ResolveResumePosition(null, video.LastPlaybackPositionSeconds);
+
+            if (sameAsCurrent)
+            {
+                // Selecionar a cópia da música que já está tocando não deve reiniciar o YouTube.
+                if (_isLocalAudioPlaying || (_youtubePlaybackIntended && _lastPlayerState != 2))
+                {
+                    BindOfflineBackupToCurrentRecording(video, _currentVideo!);
+                    StatusText.Text = "Esta música já está em reprodução. A cópia offline foi vinculada como reserva, sem reiniciar a faixa.";
+                    return;
+                }
+
+                if (!localBackupAvailable)
+                {
+                    StatusText.Text = "A cópia offline selecionada não existe mais ou venceu.";
+                    return;
+                }
+
+                BindOfflineBackupToCurrentRecording(video, _currentVideo!);
+                var localVersion = CreateOfflinePlaybackCopy(_currentVideo!, video);
+                WorkspaceTabs.SelectedIndex = 0;
+                PlayLocalAudio(localVersion, resumeAtSeconds, preserveProjection: true);
+                return;
+            }
+
+            // Para outra música, mantém a preferência online; quando sem internet, abre a cópia local.
+            if (!string.IsNullOrWhiteSpace(originalVideoId) && await CanReachYoutubeAsync())
+            {
+                _pendingOfflineFallbackVideo = localBackupAvailable ? video : null;
+                WorkspaceTabs.SelectedIndex = 0;
+                if (await LoadVideoAsync("https://www.youtube.com/watch?v=" + originalVideoId, true))
+                {
+                    StatusText.Text = localBackupAvailable
+                        ? "Internet disponível: abrindo o vídeo original do YouTube. A cópia offline válida permanece como reserva."
+                        : "Internet disponível: abrindo o vídeo original do YouTube. A cópia offline venceu ou não está disponível.";
+                    return;
+                }
+
+                _pendingOfflineFallbackVideo = null;
+                if (!localBackupAvailable)
+                {
+                    StatusText.Text = "Não foi possível abrir o vídeo online e não há cópia offline válida.";
+                    return;
+                }
+                StatusText.Text = "Não foi possível abrir o vídeo online. Usando a cópia offline salva.";
+            }
+            else if (!localBackupAvailable)
+            {
+                _pendingOfflineFallbackVideo = null;
+                System.Windows.MessageBox.Show(this,
+                    "O YouTube está sem conexão e a cópia offline venceu ou não está disponível. Os dados e a letra continuam salvos na biblioteca; importe novamente um arquivo autorizado para ouvir sem internet.",
+                    "Cópia offline indisponível", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            else
+            {
+                _pendingOfflineFallbackVideo = null;
+                StatusText.Text = "YouTube sem conexão ou cópia offline sem vídeo original. Retomando o último ponto salvo.";
+            }
+
+            WorkspaceTabs.SelectedIndex = 0;
+            PlayLocalAudio(video);
+            return;
+        }
+
+        _pendingOfflineFallbackVideo = null;
         await LoadVideoAsync(video.Url, true);
     }
 
+    private void ChooseLibraryDownloadFolder_Click(object sender, RoutedEventArgs e)
+    {
+        using var dialog = new System.Windows.Forms.FolderBrowserDialog
+        {
+            Description = "Escolha a pasta onde o áudio autorizado será salvo.",
+            UseDescriptionForTitle = true,
+            ShowNewFolderButton = true,
+            SelectedPath = Directory.Exists(_manualDownloadDestination) ? _manualDownloadDestination : OfflineMediaFolder
+        };
+        if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+        _manualDownloadDestination = Path.GetFullPath(dialog.SelectedPath);
+        LibraryDownloadFolderText.Text = "Destino: " + _manualDownloadDestination;
+    }
 
-    private void ImportAudio_Click(object sender, RoutedEventArgs e)
+    private async void DownloadLibraryLink_Click(object sender, RoutedEventArgs e)
     {
         if (LibraryFolderList.SelectedItem is not LibraryFolder folder)
         {
-            System.Windows.MessageBox.Show("Crie ou selecione uma pasta primeiro.", "Biblioteca", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Windows.MessageBox.Show(this, "Selecione a coleção de destino na coluna Pastas e Coleções.", "Download manual", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        using var dialog = new System.Windows.Forms.OpenFileDialog
-        {
-            Title = "Selecione um áudio que você tem direito de usar",
-            Filter = "Áudios MP3 ou WAV (*.mp3;*.wav)|*.mp3;*.wav",
-            Multiselect = true
-        };
-        if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
-        var mediaFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "Media");
-        Directory.CreateDirectory(mediaFolder);
-        foreach (var source in dialog.FileNames)
-        {
-            var ext = Path.GetExtension(source).ToLowerInvariant();
-            if (ext is not ".mp3" and not ".wav") continue;
-            var target = Path.Combine(mediaFolder, Guid.NewGuid().ToString("N") + ext);
-            File.Copy(source, target, false);
-            var title = Path.GetFileNameWithoutExtension(source);
-            folder.Videos.RemoveAll(v => v.IsOffline && string.Equals(v.Title, title, StringComparison.OrdinalIgnoreCase));
-            folder.Videos.Add(new LibraryVideo { Title = title, IsOffline = true, LocalPath = target, Format = ext.TrimStart('.') });
-        }
-        SaveLibrary();
-        RefreshLibrarySongs();
-        StatusText.Text = "Áudio importado. Disponível sem internet.";
-    }
 
-    private void PlayLocalAudio(LibraryVideo video)
-    {
+        var source = LibraryDownloadUrlBox.Text.Trim();
+        if (!Uri.TryCreate(source, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            System.Windows.MessageBox.Show(this, "Cole um endereço HTTP ou HTTPS válido.", "Download manual", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (YouTubeLink.TryGetVideoId(source) is not null)
+        {
+            System.Windows.MessageBox.Show(this, "Este campo aceita links diretos de arquivos MP3/WAV, não páginas de vídeo. Para uma gravação do YouTube, use uma cópia que você tenha autorização para utilizar e importe o arquivo pela Biblioteca.", "Fonte não compatível", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var retentionText = PromptForText("Validade da cópia offline", "Por quantos dias manter esta cópia? (5, 7, 14 ou 30)", "30");
+        if (retentionText is null) return;
+        if (!int.TryParse(retentionText.Trim(), out var days) || days is not (5 or 7 or 14 or 30))
+        {
+            System.Windows.MessageBox.Show(this, "Escolha 5, 7, 14 ou 30 dias.", "Validade offline", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var destination = string.IsNullOrWhiteSpace(_manualDownloadDestination) ? OfflineMediaFolder : _manualDownloadDestination;
         try
         {
-            if (!File.Exists(video.LocalPath)) throw new FileNotFoundException("O arquivo de áudio não foi encontrado.", video.LocalPath);
+            Directory.CreateDirectory(destination);
+            StatusText.Text = "Baixando e validando o arquivo MP3/WAV...";
+            var result = await _offlineMedia.DownloadAsync(source, destination);
+            var title = Path.GetFileNameWithoutExtension(uri.AbsolutePath);
+            if (string.IsNullOrWhiteSpace(title)) title = "Áudio offline";
+            AddOrUpdateOfflineLibraryItem(folder, result, title, DateTime.Now.AddDays(days));
+            if (!SaveLibrary()) throw new IOException("O arquivo foi baixado, mas a Biblioteca não confirmou o salvamento. O arquivo foi preservado no destino escolhido.");
+            RefreshFolders(folder.Id);
+            LibraryDownloadUrlBox.Clear();
+            StatusText.Text = "Download concluído e registrado na coleção '" + folder.Name + "'. Destino: " + destination;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Falha no download manual da Biblioteca Offline.", ex);
+            StatusText.Text = "Não foi possível concluir o download: " + ex.Message;
+            System.Windows.MessageBox.Show(this, ex.Message, "Download manual", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void ImportAudio_Click(object sender, RoutedEventArgs e)
+    {
+        if (LibraryFolderList.SelectedItem is not LibraryFolder folder)
+        {
+            System.Windows.MessageBox.Show(this, "Crie ou selecione uma pasta primeiro.", "Biblioteca", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var retention = PromptForText("Validade da cópia offline", "Por quantos dias manter esta cópia local? (5, 7, 14 ou 30)", "30");
+        if (retention is null) return;
+        if (!int.TryParse(retention.Trim(), out var days) || days is not (5 or 7 or 14 or 30))
+        {
+            System.Windows.MessageBox.Show(this, "Escolha 5, 7, 14 ou 30 dias.", "Validade offline", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var source = PromptForText("Preparar áudio offline",
+            "Cole uma URL DIRETA de arquivo MP3/WAV autorizado. Se tiver um link do YouTube ou preferir, deixe vazio para escolher os arquivos no computador:");
+        if (source is null) return;
+        try
+        {
+            var expires = DateTime.Now.AddDays(days);
+            var localFiles = new List<string>();
+            OfflineMediaResult? downloaded = null;
+            var isYouTube = !string.IsNullOrWhiteSpace(source) && YouTubeLink.TryGetVideoId(source.Trim()) is not null;
+
+            if (!string.IsNullOrWhiteSpace(source) && !isYouTube)
+            {
+                try
+                {
+                    StatusText.Text = "Baixando e validando o áudio autorizado...";
+                    downloaded = await _offlineMedia.DownloadAsync(source.Trim(), OfflineMediaFolder);
+                }
+                catch (Exception downloadError)
+                {
+                    var fallback = System.Windows.MessageBox.Show(this,
+                        "Não consegui baixar essa URL como arquivo MP3/WAV direto.\n\nMotivo: " + downloadError.Message +
+                        "\n\nDeseja selecionar um arquivo MP3/WAV que já esteja no computador?",
+                        "Download direto não disponível", MessageBoxButton.YesNo, MessageBoxImage.Information);
+                    if (fallback != MessageBoxResult.Yes) return;
+                }
+            }
+            else if (isYouTube)
+            {
+                System.Windows.MessageBox.Show(this,
+                    "O endereço é uma página do YouTube, não um arquivo MP3/WAV direto. O Lyravoxen não extrai áudio nem remove anúncios do YouTube. Como alternativa, selecione uma gravação MP3/WAV que você tenha autorização para usar.",
+                    "Selecionar áudio autorizado", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+
+            if (downloaded is null)
+            {
+                using var dialog = new System.Windows.Forms.OpenFileDialog
+                {
+                    Title = "Selecione um ou mais áudios MP3/WAV autorizados",
+                    Filter = "Áudios MP3 ou WAV (*.mp3;*.wav)|*.mp3;*.wav",
+                    Multiselect = true
+                };
+                if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+                localFiles.AddRange(dialog.FileNames);
+                foreach (var file in localFiles)
+                {
+                    var imported = await _offlineMedia.ImportLocalAsync(file, OfflineMediaFolder);
+                    AddOrUpdateOfflineLibraryItem(folder, imported, Path.GetFileNameWithoutExtension(file), expires);
+                }
+                if (!SaveLibrary()) throw new IOException("Os arquivos foram importados, mas a biblioteca não confirmou o salvamento. Os áudios foram preservados na pasta de mídia.");
+                RefreshFolders(folder.Id);
+                StatusText.Text = localFiles.Count + " áudio(s) importado(s) e salvo(s) na pasta '" + folder.Name + "'. Validade até " + expires.ToString("dd/MM/yyyy HH:mm") + ".";
+                return;
+            }
+
+            var title = Uri.TryCreate(source.Trim(), UriKind.Absolute, out var uri)
+                ? Path.GetFileNameWithoutExtension(uri.AbsolutePath)
+                : "Áudio offline";
+            if (string.IsNullOrWhiteSpace(title)) title = "Áudio offline";
+            AddOrUpdateOfflineLibraryItem(folder, downloaded, title, expires);
+            if (!SaveLibrary()) throw new IOException("O áudio foi baixado, mas a biblioteca não confirmou o salvamento. O arquivo foi preservado na pasta de mídia.");
+            RefreshFolders(folder.Id);
+            StatusText.Text = "Áudio baixado e salvo na pasta '" + folder.Name + "'. Validade até " + expires.ToString("dd/MM/yyyy HH:mm") + ".";
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Falha ao preparar áudio na Biblioteca Offline", ex);
+            StatusText.Text = "Não foi possível preparar o áudio: " + ex.Message;
+            System.Windows.MessageBox.Show(this, ex.Message, "Biblioteca Offline", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void AddOrUpdateOfflineLibraryItem(LibraryFolder folder, OfflineMediaResult result, string title, DateTime expires)
+    {
+        var existing = _library.SelectMany(f => f.Videos)
+            .FirstOrDefault(v => v.IsOffline && string.Equals(v.LocalPath, result.FilePath, StringComparison.OrdinalIgnoreCase));
+        var inFolder = folder.Videos.FirstOrDefault(v => v.IsOffline &&
+            string.Equals(v.LocalPath, result.FilePath, StringComparison.OrdinalIgnoreCase));
+        if (inFolder is not null)
+        {
+            inFolder.OfflineExpiresAt = expires;
+            inFolder.SavedAt = DateTime.Now;
+            if (string.IsNullOrWhiteSpace(inFolder.Title)) inFolder.Title = title;
+            return;
+        }
+        folder.Videos.Add(new LibraryVideo
+        {
+            VideoId = existing?.VideoId ?? "",
+            Title = string.IsNullOrWhiteSpace(existing?.Title) ? title : existing.Title,
+            TrackName = string.IsNullOrWhiteSpace(existing?.TrackName) ? title : existing.TrackName,
+            Artist = existing?.Artist ?? "",
+            Composer = existing?.Composer ?? "",
+            Url = existing?.Url ?? "",
+            IsOffline = true, LocalPath = result.FilePath,
+            Format = result.Format, FullLyrics = existing?.FullLyrics ?? "",
+            Cues = existing?.Cues.Select(cue => CloneLyricCue(cue)).ToList() ?? new(),
+            SavedAt = DateTime.Now, OfflineExpiresAt = expires
+        });
+    }
+
+    private void EditLibrarySong_Click(object sender, RoutedEventArgs e)
+    {
+        var video = _selectedLibraryVideo;
+        if (video is null)
+        {
+            System.Windows.MessageBox.Show(this, "Selecione uma música na lista antes de editar.", "Biblioteca", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var titleBox = new System.Windows.Controls.TextBox { Text = video.TrackName.Length > 0 ? video.TrackName : video.Title, Margin = new Thickness(0, 3, 0, 8), MinHeight = 32 };
+        var artistBox = new System.Windows.Controls.TextBox { Text = video.Artist, Margin = new Thickness(0, 3, 0, 8), MinHeight = 32 };
+        var lyricsBox = new System.Windows.Controls.TextBox
+        {
+            Text = video.FullLyrics, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MinHeight = 220, Margin = new Thickness(0, 3, 0, 8)
+        };
+        var panel = new System.Windows.Controls.StackPanel { Margin = new Thickness(16) };
+        panel.Children.Add(new System.Windows.Controls.TextBlock { Text = "Título da música", FontWeight = FontWeights.Bold });
+        panel.Children.Add(titleBox);
+        panel.Children.Add(new System.Windows.Controls.TextBlock { Text = "Intérprete", FontWeight = FontWeights.Bold });
+        panel.Children.Add(artistBox);
+        panel.Children.Add(new System.Windows.Controls.TextBlock { Text = "Letra completa", FontWeight = FontWeights.Bold });
+        panel.Children.Add(lyricsBox);
+        var buttons = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
+        var save = new System.Windows.Controls.Button { Content = "Salvar alterações", MinWidth = 130, Margin = new Thickness(4), Padding = new Thickness(10, 7, 10, 7) };
+        var cancel = new System.Windows.Controls.Button { Content = "Cancelar", MinWidth = 90, Margin = new Thickness(4), Padding = new Thickness(10, 7, 10, 7) };
+        buttons.Children.Add(cancel);
+        buttons.Children.Add(save);
+        panel.Children.Add(buttons);
+        var dialog = new Window
+        {
+            Title = "Editar música da Biblioteca",
+            Owner = this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Width = 560, Height = 480, MinWidth = 460, MinHeight = 400,
+            ResizeMode = ResizeMode.CanResize,
+            Background = Hex("#071A32"),
+            Content = panel
+        };
+        save.Click += (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(titleBox.Text))
+            {
+                System.Windows.MessageBox.Show(dialog, "Informe o título da música.", "Biblioteca", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            var oldTitle = video.Title;
+            var oldTrack = video.TrackName;
+            var oldArtist = video.Artist;
+            var oldLyrics = video.FullLyrics;
+            var oldSavedAt = video.SavedAt;
+            video.Title = titleBox.Text.Trim();
+            video.TrackName = titleBox.Text.Trim();
+            video.Artist = artistBox.Text.Trim();
+            video.FullLyrics = lyricsBox.Text.Trim();
+            video.SavedAt = DateTime.Now;
+            var sameCurrentRecording = _currentVideo is not null &&
+                (video.IsOffline
+                    ? _currentVideo.IsOffline && string.Equals(_currentVideo.LocalPath, video.LocalPath, StringComparison.OrdinalIgnoreCase)
+                    : !_currentVideo.IsOffline && string.Equals(_currentVideo.VideoId, video.VideoId, StringComparison.Ordinal));
+            if (sameCurrentRecording && _currentVideo is not null)
+            {
+                _currentVideo.Title = video.Title;
+                _currentVideo.TrackName = video.TrackName;
+                _currentVideo.Artist = video.Artist;
+                _currentVideo.FullLyrics = video.FullLyrics;
+                MusicTrackBox.Text = video.TrackName;
+                MusicArtistBox.Text = video.Artist;
+                ManualLyricsBox.Text = video.FullLyrics;
+            }
+            if (!SaveLibrary())
+            {
+                video.Title = oldTitle;
+                video.TrackName = oldTrack;
+                video.Artist = oldArtist;
+                video.FullLyrics = oldLyrics;
+                video.SavedAt = oldSavedAt;
+                if (sameCurrentRecording && _currentVideo is not null)
+                {
+                    _currentVideo.Title = oldTitle;
+                    _currentVideo.TrackName = oldTrack;
+                    _currentVideo.Artist = oldArtist;
+                    _currentVideo.FullLyrics = oldLyrics;
+                    MusicTrackBox.Text = oldTrack;
+                    MusicArtistBox.Text = oldArtist;
+                    ManualLyricsBox.Text = oldLyrics;
+                }
+                return;
+            }
+            RefreshLibrarySongs();
+            StatusText.Text = "Dados e letra atualizados na Biblioteca.";
+            dialog.DialogResult = true;
+        };
+        cancel.Click += (_, _) => { dialog.DialogResult = false; };
+        dialog.ShowDialog();
+    }
+
+    private void PlayLocalAudio(LibraryVideo video, double? startSeconds = null, bool preserveProjection = false,
+        bool consumePreparedNext = false, LibraryVideo? nextOfflineSelection = null, string? nextOnlineVideoId = null)
+    {
+        ClearPendingPreparedLocalNext();
+        ClearPendingOnlineNext();
+        var keepSameSongDraft = _currentVideo is not null &&
+            OfflineLibraryMatcher.AreSameRecording(_currentVideo, video);
+        if (keepSameSongDraft)
+            CaptureLyricsEditorDraftBeforeMediaTransition();
+        else
+            StoreLyricsEditorSessionBeforeMediaTransition();
+        if (!keepSameSongDraft)
+            ClearHolyricsWordSlides();
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(video.LocalPath) || !File.Exists(video.LocalPath))
+                throw new FileNotFoundException("O arquivo de áudio offline não foi encontrado.", video.LocalPath);
+
+            var targetSeconds = OfflineLibraryMatcher.ResolveResumePosition(startSeconds, video.LastPlaybackPositionSeconds);
+            bool reuse402=Consume402(video,preserveProjection);
+            // Hiding a WebView does not stop audio. Detach its session and document first.
+            CancelPendingOnlineResume();
+            StopYoutubeBridgeForLocalPlayback();
             _audioTimer.Stop();
+            _isLocalAudioPlaying = false;
             _playbackEnded = false;
-            _manualDraftActive = false;
-            _manualDraftLines.Clear();
-            _manualDraftIndex = 0;
-            ManualLyricsBox.Clear();
-            PublishProjectionOnly("");
+            if (!keepSameSongDraft)
+            {
+                _manualDraftActive = false;
+                _manualDraftLines.Clear();
+                _manualDraftIndex = 0;
+                var wasLoadingDraft = _lyricsEditorLoadingDraft;
+                _lyricsEditorLoadingDraft = true;
+                try { ManualLyricsBox.Clear(); }
+                finally { _lyricsEditorLoadingDraft = wasLoadingDraft; }
+            }
+            if (!preserveProjection) PublishProjectionOnly("");
+
             YoutubePlayer.Visibility = Visibility.Collapsed;
             LocalAudioPlayer.Visibility = Visibility.Visible;
-            LocalAudioPlayer.Source = new Uri(video.LocalPath);
-            LocalAudioPlayer.Position = TimeSpan.Zero;
+            OfflinePlaybackBar.Visibility = Visibility.Visible;
+            OfflinePlaybackTitle.Text = string.IsNullOrWhiteSpace(video.TrackName) ? video.Title : video.TrackName;
+
+            ++_linkCheckToken;
+            _currentCatalogLyrics = null;
+            _currentCatalogLyricsVideoId = null;
+            UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
+            _currentVideo = video;
+            if (consumePreparedNext || nextOfflineSelection is not null || nextOnlineVideoId is not null)
+            {
+                _pendingPreparedLocalNext = video;
+                _pendingPreparedLocalNextSelection = consumePreparedNext ? video : nextOfflineSelection;
+                _pendingPreparedLocalNextVideoId = nextOnlineVideoId;
+            }
+            if (keepSameSongDraft) _lyricsTimelineDraftOwner = video;
+            SetPendingLocalPlaybackStart(targetSeconds);
+            if(!reuse402){
+                LocalAudioPlayer.Stop();
+                LocalAudioPlayer.Source=null;
+            }
+            if (_wasAutomaticallySwitchedToOffline)
+                OfflineVolumeSlider.Value = Math.Clamp(_lastYoutubeVolume, 0d, 1d);
+            LocalAudioPlayer.Volume = Math.Clamp(OfflineVolumeSlider.Value, 0d, 1d);
+            LocalAudioPlayer.IsMuted = _wasAutomaticallySwitchedToOffline && _lastYoutubeMuted;
+
+            _lastAutomaticCue = -1;
+            _manualCueIndex = -1;
+            _lastKnownPlaybackSeconds = targetSeconds;
+            // A reprodução offline usa os tempos salvos da faixa, nunca o rascunho aberto no editor.
+            if(!preserveProjection || !keepSameSongDraft)_manualProjectionMode = false;
+            if(!preserveProjection || !keepSameSongDraft)_manualDraftProjectionActive = false;
+            SyncLyricsProjectionModeControl();
+
+            if (!keepSameSongDraft)
+            {
+                var wasLoadingDraft = _lyricsEditorLoadingDraft;
+                _lyricsEditorLoadingDraft = true;
+                try
+                {
+                    MusicTrackBox.Text = string.IsNullOrWhiteSpace(video.TrackName) ? video.Title : video.TrackName;
+                    MusicArtistBox.Text = video.Artist;
+                    MusicComposerBox.Text = video.Composer;
+                    ManualLyricsBox.Text = video.FullLyrics ?? "";
+                }
+                finally { _lyricsEditorLoadingDraft = wasLoadingDraft; }
+                ManualSyncProgressText.Text = string.IsNullOrWhiteSpace(video.FullLyrics)
+                    ? "Esta música ainda não tem letra completa salva."
+                    : "Letra completa carregada da biblioteca.";
+            }
+            _cues.Clear();
+            if (!CurrentRecordingLyricsHeld)
+            {
+                _cues.AddRange(CueTimeline.Normalize(video.Cues));
+            }
+            else
+            {
+                video.SyncReviewMessage = RecordingLyricsHoldStore.ReviewMessage;
+                PublishProjectionOnly("");
+                ClearHolyricsWordSlides();
+                if (_holyricsEnabled && _holyrics.IsConfigured)
+                    _ = ObserveHolyricsQueueAsync(QueueHolyricsCloseProjectionAsync());
+            }
+            CueList.ItemsSource = null;
+            CueList.ItemsSource = _cues;
+            if (!keepSameSongDraft)
+            {
+                if (!RestoreLyricsEditorSessionForCurrentVideo())
+                    ReloadLyricsCardsFromCurrentVideo();
+            }
+            else
+            {
+                UpdateLyricsSaveState();
+            }
+
+            // A posição só é aplicada depois de MediaOpened; Play() acontece no evento, após o seek.
+            if(reuse402){
+                AppLog.Info("STANDBY402 taking existing muted decoder");
+                LocalAudioPlayer_MediaOpened(LocalAudioPlayer,new RoutedEventArgs());
+            }else LocalAudioPlayer.Source = new Uri(video.LocalPath);
+            StatusText.Text = targetSeconds > 0.05
+                ? $"Carregando a cópia offline para retomar em {TimeSpan.FromSeconds(targetSeconds):mm\\:ss}..."
+                : $"Carregando áudio offline: {video.Title}...";
+            if (EffectiveLyricsHoldBlocksProjectionP35) StatusText.Text = RecordingLyricsHoldStore.ReviewMessage;
+            AppLog.Info($"Solicitada reprodução offline: {video.TrackName} — {video.Artist}; ponto={TimeSpan.FromSeconds(targetSeconds):mm\\:ss}; frases={_cues.Count}; preservar projeção={preserveProjection}.");
+        }
+        catch (Exception ex)
+        {
+            _pendingLocalSeek = false;
+            _isLocalAudioPlaying = false;
+            _audioTimer.Stop();
+            ClearPendingPreparedLocalNext();
+            PlayNextButton.IsEnabled = _nextOfflineVideo is not null || !string.IsNullOrWhiteSpace(_nextVideoUrl);
+            AppLog.Error("Não foi possível abrir o áudio local", ex);
+            StatusText.Text = "Não foi possível reproduzir o áudio offline: " + ex.Message;
+        }
+    }
+
+    private bool _offlinePositionSeeking;
+
+    private void OfflinePlaybackToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if(_pendingOnlineResume) {
+            CancelPendingOnlineResume();
+            YoutubePlayer.Visibility=Visibility.Collapsed;
+        }
+        if (_currentVideo is null || !_currentVideo.IsOffline) return;
+        if (_isLocalAudioPlaying)
+        {
+            PersistCurrentPlaybackPosition(LocalAudioPlayer.Position.TotalSeconds, force: true);
+            LocalAudioPlayer.Pause();
+            _isLocalAudioPlaying = false;
+            _audioTimer.Stop();
+            StatusText.Text = "Reprodução offline pausada.";
+        }
+        else
+        {
             LocalAudioPlayer.Play();
             _isLocalAudioPlaying = true;
-            _lastAutomaticCue = -1;
-            _manualProjectionMode = false; _manualCueIndex = -1; _lastKnownPlaybackSeconds = 0;
+            _playbackEnded = false;
             _audioTimer.Start();
-            _currentVideo = video;
-            MusicTrackBox.Text = string.IsNullOrWhiteSpace(video.TrackName) ? video.Title : video.TrackName;
-            MusicArtistBox.Text = video.Artist;
-            ManualLyricsBox.Text = video.FullLyrics ?? "";
-            ManualSyncProgressText.Text = string.IsNullOrWhiteSpace(video.FullLyrics)
-                ? "Esta música ainda não tem letra completa salva."
-                : "Letra completa carregada da biblioteca.";
-            _cues.Clear();
-            _cues.AddRange(CueTimeline.Normalize(video.Cues));
-            CueList.ItemsSource = null; CueList.ItemsSource = _cues;
-            StatusText.Text = $"Reproduzindo offline: {video.Title} ({video.Format?.ToUpperInvariant()})";
+            StatusText.Text = "Reprodução offline retomada.";
         }
-        catch (Exception ex) { StatusText.Text = "Não foi possível reproduzir o áudio: " + ex.Message; }
+    }
+
+    private void OfflinePlaybackStop_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_currentVideo?.IsOffline ?? true) return;
+        LocalAudioPlayer.Stop();
+        EndPlayback("Reprodução offline encerrada.");
+        OfflinePlaybackBar.Visibility = Visibility.Collapsed;
+        LocalAudioPlayer.Visibility = Visibility.Collapsed;
+        YoutubePlayer.Visibility = Visibility.Visible;
+    }
+
+    private void OfflineVolumeSlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        var volume = Math.Clamp(e.NewValue, 0d, 1d);
+        _lastYoutubeVolume = volume;
+        if (LocalAudioPlayer is not null) LocalAudioPlayer.Volume = volume;
+        if (_wasAutomaticallySwitchedToOffline || _isLocalAudioPlaying || _pendingOnlineResume ||
+            YoutubePlayer.CoreWebView2 is null) return;
+        _ = YoutubePlayer.CoreWebView2.ExecuteScriptAsync(
+            "if(typeof player !== 'undefined' && player && typeof player.setVolume === 'function') {" +
+            "player.setVolume(" + Math.Round(volume * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture) + ");}");
+    }
+
+    private void OfflinePositionSlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_offlinePositionSeeking || LocalAudioPlayer is null || !_isLocalAudioPlaying) return;
+        if (!LocalAudioPlayer.NaturalDuration.HasTimeSpan) return;
+        LocalAudioPlayer.Position = TimeSpan.FromSeconds(LocalAudioPlayer.NaturalDuration.TimeSpan.TotalSeconds * e.NewValue / 100d);
+    }
+
+    private void UpdateOfflinePlaybackPosition()
+    {
+        if (!_isLocalAudioPlaying || !LocalAudioPlayer.NaturalDuration.HasTimeSpan) return;
+        var duration = LocalAudioPlayer.NaturalDuration.TimeSpan.TotalSeconds;
+        if (duration <= 0) return;
+        _offlinePositionSeeking = true;
+        try { OfflinePositionSlider.Value = Math.Clamp(LocalAudioPlayer.Position.TotalSeconds / duration * 100d, 0d, 100d); }
+        finally { _offlinePositionSeeking = false; }
     }
 
     private void ProcessAudioCue()
     {
-        if (!_isLocalAudioPlaying || _cues.Count == 0 || _manualProjectionMode || _automaticLyricsActive) return;
+        if (!_isLocalAudioPlaying) return;
+        UpdateOfflinePlaybackPosition();
         var seconds = LocalAudioPlayer.Position.TotalSeconds;
         _lastKnownPlaybackSeconds = seconds;
+        PersistCurrentPlaybackPosition(seconds);
+        if (_cues.Count == 0 || _manualProjectionMode || _automaticLyricsActive || _manualDraftProjectionActive) return;
         var cueIndex = FindActiveCue(seconds);
-        if (cueIndex == _lastAutomaticCue) return;
-        _lastAutomaticCue = cueIndex;
-        PublishCueBlock(cueIndex);
+        if (cueIndex < 0)
+        {
+            if (_lastAutomaticCue != -1)
+            {
+                _lastAutomaticCue = -1;
+                PublishCueBlock(-1);
+            }
+            return;
+        }
+        if (cueIndex != _lastAutomaticCue)
+        {
+            _lastAutomaticCue = cueIndex;
+            PublishCueBlock(cueIndex);
+        }
+        UpdateHolyricsWordSlide(seconds);
     }
 
     private void LocalAudioPlayer_MediaEnded(object sender, RoutedEventArgs e)
-        => EndPlayback("Áudio offline finalizado. Projeção encerrada automaticamente.");
+    {
+        if(!_pendingLocalSeek && !_isLocalAudioPlaying && _currentVideo is { IsOffline:false }) {
+            CancelWarm394();
+            return;
+        }
+        var firstEnd = !_playbackEnded;
+        PersistCurrentPlaybackPosition(0, force: true);
+        _lastPlayerState = 0; // não deixar estado antigo do YouTube impedir o avanço automático do áudio local
+        EndPlayback("Áudio offline finalizado. Projeção encerrada automaticamente.");
+        if (firstEnd) MaybeAutoAdvance();
+    }
 
     private void EndPlayback(string status)
     {
+        CancelWarm394();
         if (_playbackEnded) return;
+        ClearPendingOnlineNext();
+        ClearPendingPreparedLocalNext();
+        _pendingLocalSeek = false;
+        PersistCurrentPlaybackPosition(0, force: true);
         _playbackEnded = true;
+        ResetMediaFailoverState();
         _audioTimer.Stop();
         _isLocalAudioPlaying = false;
+        FlushLearnedOcrCuesP35();
+        OnPlaybackEndedP35();
         if (_liveRecognition is not null) _ = StopAutoRecognitionAsync(savePartial: true);
-        _manualProjectionMode = false;
         _manualCueIndex = -1;
         _lastAutomaticCue = -1;
-        PublishProjectionOnly("");
+        // End only the music output. The Bible may be using the same window.
+        ClearHolyricsWordSlides();
+        if (_projection is { IsVisible: true, IsBibleDisplaying: true })
+        {
+            _resumeMusicProjectionAfterEnd = false;
+            _currentProjectedLyric = "";
+        }
+        else
+        {
+            var musicOutput = _projection is { IsVisible: true } ? _projection : null;
+            PublishProjectionOnly("");
+            if (musicOutput is not null)
+            {
+                try
+                {
+                    musicOutput.Close();
+                    _resumeMusicProjectionAfterEnd = true;
+                    LocalProjectionToggleButton.Content = "Abrir projeção própria";
+                }
+                catch (Exception ex) { AppLog.Error("Falha ao fechar automaticamente a projeção musical.", ex); }
+            }
+        }
+        if (ProjectionPreviewText is not null) ProjectionPreviewText.Text = "Música encerrada. Projeção musical inativa.";
+        if (NextProjectionPreviewText is not null) NextProjectionPreviewText.Text = "Próxima: —";
         StatusText.Text = status;
-        _ = CloseHolyricsQuickPresentationAsync();
+        OfflinePlaybackBar.Visibility = Visibility.Collapsed;
+        if (_holyricsEnabled && _holyrics.IsConfigured) _ = CloseHolyricsQuickPresentationAsync();
     }
 
     private async Task CloseHolyricsQuickPresentationAsync()
@@ -2948,6 +5955,7 @@ public partial class MainWindow : Window
         try { await QueueHolyricsCloseQuickAsync(); }
         catch (Exception ex)
         {
+            if (HolyricsClient.IsBenignNoPresentationMessage(ex.Message)) return;
             Dispatcher.BeginInvoke(new Action(() => StatusText.Text += " Não foi possível fechar a apresentação rápida do Holyrics: " + ex.Message));
         }
     }
@@ -2967,12 +5975,19 @@ public partial class MainWindow : Window
 
     private void LocalAudioPlayer_MediaFailed(object sender, ExceptionRoutedEventArgs e)
     {
+        if(!_pendingLocalSeek && !_isLocalAudioPlaying && _currentVideo is { IsOffline:false }) {
+            CancelWarm394();
+            return;
+        }
         _audioTimer.Stop();
         _isLocalAudioPlaying = false;
+        _pendingLocalSeek = false;
+        ClearPendingPreparedLocalNext();
+        PlayNextButton.IsEnabled = _nextOfflineVideo is not null || !string.IsNullOrWhiteSpace(_nextVideoUrl);
         PublishProjectionOnly("");
         _lastAutomaticCue = -1;
         var detail = e.ErrorException?.Message ?? "Falha desconhecida ao abrir o arquivo.";
-        StatusText.Text = "Não foi possível decodificar o áudio: " + detail;
+        StatusText.Text = "Não foi possível decodificar o áudio: " + detail; AppLog.Error("MediaFailed: HRESULT=" + (e.ErrorException?.HResult.ToString("X8") ?? "unknown") + "; " + detail, e.ErrorException);
     }
 
     private static string? PromptForText(string title, string label, string initialValue = "")
@@ -3014,4 +6029,13 @@ public partial class MainWindow : Window
             return song + performer + composer;
         }
     }
+
+    private void ThemeToggle_Click(object sender, RoutedEventArgs e)
+    {
+        var useLight = !App.IsLightTheme;
+        App.SetTheme(useLight);
+        ThemeToggleButton.Content = useLight ? "☾" : "☀";
+        ThemeToggleButton.ToolTip = useLight ? "Mudar para modo escuro" : "Mudar para modo claro";
+    }
+
 }

@@ -1,6 +1,8 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
+using System.Windows.Documents;
+using System.Windows.Media;
 using Forms = System.Windows.Forms;
 using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
 
@@ -8,9 +10,13 @@ namespace Lyravoxen;
 
 public partial class ProjectionWindow : Window
 {
-    public ProjectionWindow() => InitializeComponent();
+    public ProjectionWindow()
+    {
+        InitializeComponent();
+        LyricTextFit.Attach(LyricDisplay,()=>PreferredLyricFont(LyricDisplay.Text));
+    }
 
-    public string? ShowOnOutputDisplay(string? preferredDeviceName = null)
+    public string? ShowOnOutputDisplay(string? preferredDeviceName = null, bool activate = true)
     {
         var screens = Forms.Screen.AllScreens;
         var output = !string.IsNullOrWhiteSpace(preferredDeviceName)
@@ -29,7 +35,7 @@ public partial class ProjectionWindow : Window
         Show();
         WindowState = WindowState.Maximized;
         Topmost = true;
-        Activate();
+        if (activate) Activate();
         return output?.DeviceName;
     }
 
@@ -55,9 +61,14 @@ public partial class ProjectionWindow : Window
     private string _themeName = "Noturno";
     private int _maxLines = 4;
     private string _lastLyric = "";
+    private string _lastWordHighlightKey = "";
+    public bool HasWordHighlight => !string.IsNullOrWhiteSpace(_lastWordHighlightKey);
     private string _lastBibleReference = "";
     private string _lastBibleText = "";
+    private string _lastBibleCredit = "";
     private ProjectionDisplayMode _displayMode = ProjectionDisplayMode.Lyric;
+    public bool IsBibleDisplaying => _displayMode == ProjectionDisplayMode.Bible;
+    public string BibleDisplayedReference => IsBibleDisplaying ? _lastBibleReference : "";
 
     private enum ProjectionDisplayMode { Lyric, Bible, Standby, Ending, Blank }
 
@@ -92,6 +103,7 @@ public partial class ProjectionWindow : Window
     public void ShowLyric(string text)
     {
         _lastLyric = text ?? "";
+        _lastWordHighlightKey = "";
         _displayMode = ProjectionDisplayMode.Lyric;
         BibleVersePanel.Visibility = Visibility.Collapsed;
         LyricDisplay.Visibility = Visibility.Visible;
@@ -100,22 +112,97 @@ public partial class ProjectionWindow : Window
         UpdateTextLayout(LyricDisplay.Text);
     }
 
-    public void ShowBibleVerse(string reference, string verseText)
+    public void ShowLyricWithWordHighlight(string text, string activeWord, string currentLine)
     {
+        var displayText = LimitLines(text ?? "", _maxLines);
+        if (string.IsNullOrWhiteSpace(activeWord) || string.IsNullOrWhiteSpace(currentLine))
+        {
+            ShowLyric(text);
+            return;
+        }
+
+        var lineStart = displayText.IndexOf(currentLine, StringComparison.CurrentCultureIgnoreCase);
+        if (lineStart < 0)
+        {
+            ShowLyric(text);
+            return;
+        }
+
+        var lineEnd = displayText.IndexOf('\n', lineStart);
+        if (lineEnd < 0) lineEnd = displayText.Length;
+        var matchIndex = -1;
+        var searchFrom = lineStart;
+        while (searchFrom < lineEnd)
+        {
+            var candidate = displayText.IndexOf(activeWord, searchFrom,
+                lineEnd - searchFrom, StringComparison.CurrentCultureIgnoreCase);
+            if (candidate < 0) break;
+            var beforeIsBoundary = candidate == 0 || !char.IsLetterOrDigit(displayText[candidate - 1]);
+            var after = candidate + activeWord.Length;
+            var afterIsBoundary = after >= displayText.Length || !char.IsLetterOrDigit(displayText[after]);
+            if (beforeIsBoundary && afterIsBoundary)
+            {
+                matchIndex = candidate;
+                break;
+            }
+            searchFrom = candidate + activeWord.Length;
+        }
+
+        if (matchIndex < 0)
+        {
+            ShowLyric(text);
+            return;
+        }
+
+        var highlightKey = displayText + "\\0" + currentLine + "\\0" + activeWord;
+        if (string.Equals(_lastWordHighlightKey, highlightKey, StringComparison.Ordinal)) return;
+
+        _lastLyric = text ?? "";
+        _displayMode = ProjectionDisplayMode.Lyric;
+        BibleVersePanel.Visibility = Visibility.Collapsed;
+        LyricDisplay.Visibility = Visibility.Visible;
+        OverlayPanel.Visibility = Visibility.Collapsed;
+        LyricDisplay.Inlines.Clear();
+
+        if (matchIndex > 0)
+            LyricDisplay.Inlines.Add(new Run(displayText[..matchIndex]) { Foreground = LyricDisplay.Foreground });
+        var highlightColor = _themeName == "Âmbar"
+            ? System.Windows.Media.Color.FromRgb(255, 184, 77)
+            : System.Windows.Media.Color.FromRgb(38, 198, 184);
+        LyricDisplay.Inlines.Add(new Run(displayText.Substring(matchIndex, activeWord.Length))
+        {
+            Foreground = new SolidColorBrush(highlightColor),
+            FontWeight = FontWeights.Bold
+        });
+        var suffixStart = matchIndex + activeWord.Length;
+        if (suffixStart < displayText.Length)
+            LyricDisplay.Inlines.Add(new Run(displayText[suffixStart..]) { Foreground = LyricDisplay.Foreground });
+
+        _lastWordHighlightKey = highlightKey;
+        UpdateTextLayout(displayText);
+    }
+
+    public void ShowBibleVerse(string reference, string verseText, string credit = "")
+    {
+        _lastWordHighlightKey = "";
         _lastBibleReference = reference ?? "";
         _lastBibleText = verseText ?? "";
+        _lastBibleCredit = credit ?? "";
         _displayMode = ProjectionDisplayMode.Bible;
         OverlayPanel.Visibility = Visibility.Collapsed;
         LyricDisplay.Visibility = Visibility.Collapsed;
         BibleVersePanel.Visibility = Visibility.Visible;
         BibleReferenceDisplay.Text = _lastBibleReference;
         BibleVerseDisplay.Text = _lastBibleText;
+        BibleCreditDisplay.Text = _lastBibleCredit;
+        BibleCreditDisplay.Visibility = string.IsNullOrWhiteSpace(_lastBibleCredit) ? Visibility.Collapsed : Visibility.Visible;
         var length = _lastBibleText.Length;
         BibleVerseDisplay.FontSize = length > 520 ? 34 : length > 360 ? 38 : length > 240 ? 42 : 48;
     }
 
     public void ShowStandby()
     {
+        _lastWordHighlightKey = "";
         _displayMode = ProjectionDisplayMode.Standby;
         BibleVersePanel.Visibility = Visibility.Collapsed;
         LyricDisplay.Visibility = Visibility.Collapsed;
@@ -126,6 +213,7 @@ public partial class ProjectionWindow : Window
 
     public void ShowEnding()
     {
+        _lastWordHighlightKey = "";
         _displayMode = ProjectionDisplayMode.Ending;
         BibleVersePanel.Visibility = Visibility.Collapsed;
         LyricDisplay.Visibility = Visibility.Collapsed;
@@ -137,6 +225,7 @@ public partial class ProjectionWindow : Window
     // Tela limpa sem fechar a saída nem perder a frase atual.
     public void ClearDisplay()
     {
+        _lastWordHighlightKey = "";
         _displayMode = ProjectionDisplayMode.Blank;
         BibleVersePanel.Visibility = Visibility.Collapsed;
         LyricDisplay.Text = "";
@@ -161,7 +250,7 @@ public partial class ProjectionWindow : Window
                 ClearDisplay();
                 break;
             case ProjectionDisplayMode.Bible:
-                ShowBibleVerse(_lastBibleReference, _lastBibleText);
+                ShowBibleVerse(_lastBibleReference, _lastBibleText, _lastBibleCredit);
                 break;
             default:
                 ShowLyric(_lastLyric);
@@ -169,22 +258,32 @@ public partial class ProjectionWindow : Window
         }
     }
 
-    private void UpdateTextLayout(string text)
+    private double PreferredLyricFont(string text)
     {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            LyricDisplay.FontSize = BaseFontSize;
-            return;
-        }
-
-        // O tamanho da fonte é ajustado sem alterar propriedades de altura do TextBlock.
-        var visualLines = text.Split('\n').Sum(line => Math.Max(1, (int)Math.Ceiling(line.Length / 38d)));
-        var scale = Math.Min(1d, Math.Sqrt(_maxLines / (double)Math.Max(_maxLines, visualLines)));
-        LyricDisplay.FontSize = Math.Clamp(BaseFontSize * scale, 20, BaseFontSize);
+        if(string.IsNullOrWhiteSpace(text))return BaseFontSize;
+        var visualLines=text.Split('\n').Sum(line=>Math.Max(1,(int)Math.Ceiling(line.Length/38d)));
+        var scale=Math.Min(1d,Math.Sqrt(_maxLines/(double)Math.Max(_maxLines,visualLines)));
+        return Math.Clamp(BaseFontSize*scale,20,BaseFontSize);
     }
+
+    private void UpdateTextLayout(string text) => LyricDisplay.FontSize=PreferredLyricFont(text);
+
     private static string LimitLines(string text, int maxLines)
     {
+        maxLines = Math.Clamp(maxLines, 1, 10);
+        // Canonical cards already carry intentional lyric line boundaries.
+        // Preserve them instead of combining adjacent lines into one sentence.
+        var explicitLines = text.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => line.Trim()).Where(line => line.Length > 0).ToArray();
+        if (explicitLines.Length > 1)
+        {
+            if (explicitLines.Length <= maxLines) return string.Join(Environment.NewLine, explicitLines);
+            // Keep every word even for legacy oversized text; the final line can wrap.
+            return string.Join(Environment.NewLine, explicitLines.Take(maxLines - 1)
+                .Append(string.Join(" ", explicitLines.Skip(maxLines - 1))));
+        }
         var words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (maxLines == 1) return string.Join(" ", words);
         var lines = new List<string>(); var current = "";
         var index = 0;
         for (; index < words.Length; index++)

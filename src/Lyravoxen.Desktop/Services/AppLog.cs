@@ -9,7 +9,7 @@ public static class AppLog
 {
     private static readonly object Gate = new();
     private static readonly string Folder = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "logs");
+        Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen", "logs");
 
     private static string TodayFile => Path.Combine(Folder, $"lyravoxen-{DateTime.Now:yyyyMMdd}.log");
 
