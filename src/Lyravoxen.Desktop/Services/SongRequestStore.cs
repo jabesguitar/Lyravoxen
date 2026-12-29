@@ -9,17 +9,28 @@ namespace Lyravoxen.Services;
 internal sealed class SongRequest
 {
     public string Id { get; set; } = "";
+    // Group is the requester/group from the form, not the music performer.
     public string Group { get; set; } = "";
     public string Name { get; set; } = "";
+    public string SubmittedName { get; set; } = "";
+    public string Artist { get; set; } = "";
+    public string MetadataVideoTitle { get; set; } = "";
+    public bool MetadataChecked { get; set; }
+    public bool MetadataResolved { get; set; }
     public string Url { get; set; } = "";
     public DateTime ReceivedAt { get; set; }
+    public string SenderIp { get; set; } = "";
+    public string OfflineLocalPath { get; set; } = "";
+    public string OfflineVideoId { get; set; } = "";
+    public DateTime? OfflineExpiresAt { get; set; }
+    public string OfflineFormat { get; set; } = "";
 }
 
 /// <summary>Lista de espera dos pedidos de música enviados pela página de pedidos.</summary>
 internal static class SongRequestStore
 {
     private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "pedidos.json");
+        Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen", "pedidos.json");
 
     public static List<SongRequest> Load()
     {
@@ -80,6 +91,7 @@ internal static class SongRequestStore
                     Id = Guid.NewGuid().ToString("N"),
                     Group = group,
                     Name = name,
+                    SubmittedName = name,
                     Url = uri.ToString(),
                     ReceivedAt = now
                 });
@@ -97,7 +109,7 @@ internal static class SongRequestStore
     }
 
     private static readonly string SeenPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "pedidos-vistos.txt");
+        Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen", "pedidos-vistos.txt");
     private static readonly TimeSpan SeenFor = TimeSpan.FromDays(2);
 
     /// <summary>Links já recebidos nos últimos 2 dias (mesmo que o pedido já tenha sido tocado ou descartado),

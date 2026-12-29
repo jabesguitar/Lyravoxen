@@ -6,7 +6,7 @@ namespace Lyravoxen.Services;
 internal sealed class LyricsSourceSettings
 {
     private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "fontes-letra.txt");
+        Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen", "fontes-letra.txt");
 
     public string VagalumeKey { get; set; } = "";
 

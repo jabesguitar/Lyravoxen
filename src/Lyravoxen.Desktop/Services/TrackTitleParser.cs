@@ -36,15 +36,72 @@ internal static class TrackTitleParser
     private static bool Same(string x, string y) =>
         x.Length >= 3 && y.Length >= 3 && (x == y || LyricsPreviewService.ContainsPhrase(x, y) || LyricsPreviewService.ContainsPhrase(y, x));
 
+    internal static (int Number, string Title)? TryParseHymn(string? raw)
+    {
+        const string book = @"harpa(?:\s+crist[ãa])?";
+        var text=raw ?? "";
+        var patterns=new[] {
+            @"^\s*"+book+@"\s*[-–—|:]?\s*(?:hino\s+)?(?<number>\d{1,3})\s*[-–—|:]\s*(?<title>.+)$",
+            @"^\s*hino\s+(?<number>\d{1,3})\s+(?:da\s+)?"+book+@"\s*[-–—|:]\s*(?<title>.+)$",
+            @"^\s*(?<title>.+?)\s*[-–—|:]\s*"+book+@"\s+(?<number>\d{1,3})\s*$",
+            @"^\s*(?<number>\d{1,3})\s*[-–—|:]\s*(?<title>.+?)\s*[-–—|:]\s*"+book+@"\s*$",
+            @"^\s*(?<title>.+?)\s*\(\s*"+book+@"\s+(?<number>\d{1,3})\s*\)\s*$"
+        };
+        // Clean only after recognizing the explicit hymnal marker; do not infer from a bare number.
+        foreach(var pattern in patterns)
+        {
+            var m=Regex.Match(text,pattern,RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+            if(!m.Success||!int.TryParse(m.Groups["number"].Value,out var n)||n<=0)continue;
+            var title=LyricsPreviewService.CleanTitle(m.Groups["title"].Value);
+            if(SplitParts(title).Count!=1||LyricsPreviewService.Normalize(title).Length<3)continue;
+            if(Regex.IsMatch(title,@"\bharpa\s+(?:crist[ãa]|\d+)\b",RegexOptions.IgnoreCase))continue;
+            return (n,title);
+        }
+        return null;
+    }
     public static ParsedTrack Parse(string? videoTitle, string? channel, IEnumerable<string>? knownArtists = null)
     {
+        if (TryParseHymn(videoTitle) is {} hymn) return new ParsedTrack(hymn.Title, "", true);
         var channelName = CleanChannel(channel);
+        // Some uploaders place a standalone format label between the song and
+        // the performer: "Song - PLAYBACK ORIGINAL - Artist". CleanTitle removes
+        // "playback" but leaves "original", which otherwise becomes the song.
+        // Keep the order provisional until an independent source checks it.
+        var rawParts = SplitParts(videoTitle ?? "");
+        if (rawParts.Count == 3 &&
+            Regex.IsMatch(rawParts[1], @"^(?:play\s?back|instrumental|karaok[eê])(?:\s+original)?$", RegexOptions.IgnoreCase))
+        {
+            var labeledTrack = LyricsPreviewService.CleanTitle(rawParts[0]);
+            var labeledArtist = LyricsPreviewService.CleanTitle(rawParts[2]);
+            if (LyricsPreviewService.Normalize(labeledTrack).Length >= 3 &&
+                LyricsPreviewService.Normalize(labeledArtist).Length >= 3)
+                return new ParsedTrack(labeledTrack, labeledArtist, false, labeledTrack, labeledArtist);
+        }
         var parts = SplitParts(LyricsPreviewService.CleanTitle(videoTitle));
         // Numeração de faixa no começo ("01 - Santo").
         if (parts.Count >= 2 && Regex.IsMatch(parts[0], @"^\d{1,3}$")) parts.RemoveAt(0);
 
         if (parts.Count == 0) return new ParsedTrack("", channelName, channelName.Length > 0);
-        if (parts.Count == 1) return new ParsedTrack(parts[0], channelName, true);
+        if (parts.Count == 1)
+        {
+            // Some official playback titles append the artist without a dash.
+            // Strip only a complete, multiword channel name at the end, not a
+            // guessed artist or a substring inside the composition.
+            var channelTokens = LyricsPreviewService.Normalize(channelName).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var words = Regex.Matches(parts[0], @"[\p{L}\p{M}\p{N}]+").Cast<Match>().ToArray();
+            if (channelTokens.Length >= 2 && words.Length > channelTokens.Length)
+            {
+                var suffix = words.Skip(words.Length - channelTokens.Length)
+                    .Select(word => LyricsPreviewService.Normalize(word.Value));
+                if (suffix.SequenceEqual(channelTokens, StringComparer.Ordinal))
+                {
+                    var track = parts[0][..words[words.Length - channelTokens.Length].Index].TrimEnd(' ', '-', '–', '—', '|', ':', '.', ',');
+                    if (LyricsPreviewService.Normalize(track).Length >= 3)
+                        return new ParsedTrack(track, channelName, true);
+                }
+            }
+            return new ParsedTrack(parts[0], channelName, true);
+        }
 
         var a = parts[0];
         var b = parts[1];
