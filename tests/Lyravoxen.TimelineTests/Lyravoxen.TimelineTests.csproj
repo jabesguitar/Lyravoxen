@@ -6,23 +6,97 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../src/Lyravoxen.Desktop/AppDataPath.cs" Link="AppDataPath.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Field438.cs" Link="Field438.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Field438PreparationCacheShadow.cs" Link="Field438PreparationCacheShadow.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/SyncCascadeV438.cs" Link="SyncCascadeV438.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/SyncCascadeShadowTracker.cs" Link="SyncCascadeShadowTracker.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/RemoteShadowCascadeStatus.cs" Link="RemoteShadowCascadeStatus.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/VisualReviewSnapshotFallback.cs" Link="VisualReviewSnapshotFallback.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/LyricCue.cs" Link="LyricCue.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AiEngineUpdateReviewState.cs" Link="AiEngineUpdateReviewState.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/RecordingLyricsHoldStore.cs" Link="RecordingLyricsHoldStore.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/SavedTimelineSelectiveRepair.cs" Link="SavedTimelineSelectiveRepair.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/CombinedExactTimelineRepair.cs" Link="CombinedExactTimelineRepair.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AiPreparationMode.cs" Link="AiPreparationMode.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AiPreparationStatusFeed.cs" Link="AiPreparationStatusFeed.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/LiveAudioSegmentQueue.cs" Link="LiveAudioSegmentQueue.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/WordCue.cs" Link="WordCue.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/WordCueProjectionAdapter.cs" Link="WordCueProjectionAdapter.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCuePlaybackClock.cs" Link="WordCuePlaybackClock.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCueTimelineValidator.cs" Link="WordCueTimelineValidator.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/SyncProfile.cs" Link="SyncProfile.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/SyncProfileStore.cs" Link="SyncProfileStore.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/CueTimeline.cs" Link="CueTimeline.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/LiveLyricsMatcher.cs" Link="LiveLyricsMatcher.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/AutoSyncPlanner.cs" Link="AutoSyncPlanner.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/BibleReferenceParser.cs" Link="BibleReferenceParser.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/NativeBibleEditionPackage.cs" Link="NativeBibleEditionPackage.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/NativeBibleEditionStore.cs" Link="NativeBibleEditionStore.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/VoiceBibleReferenceParser.cs" Link="VoiceBibleReferenceParser.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/TapSyncPlanner.cs" Link="TapSyncPlanner.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/LyricsStructureAnalyzer.cs" Link="LyricsStructureAnalyzer.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/LyricsCardSequenceBuilder.cs" Link="LyricsCardSequenceBuilder.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/LyricsCatalogRanking.cs" Link="LyricsCatalogRanking.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/LibraryFolder.cs" Link="LibraryFolder.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/LyricsEditorDraft.cs" Link="LyricsEditorDraft.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/OfflineLibraryMatcher.cs" Link="OfflineLibraryMatcher.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/YouTubePlaybackHealthMonitor.cs" Link="YouTubePlaybackHealthMonitor.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/LyricsNavigation.cs" Link="LyricsNavigation.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/LyricsSequenceOperations.cs" Link="LyricsSequenceOperations.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs" Link="LyricsPreviewService.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/PreparationResultCache.cs" Link="PreparationResultCache.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricsInterchangeService.cs" Link="LyricsInterchangeService.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricsCloudSyncService.cs" Link="LyricsCloudSyncService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/TrackTitleParser.cs" Link="TrackTitleParser.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricsTextCleaner.cs" Link="LyricsTextCleaner.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VagalumeLyricsService.cs" Link="VagalumeLyricsService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricsSourceSettings.cs" Link="LyricsSourceSettings.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/PermanentLyricsArchive.cs" Link="PermanentLyricsArchive.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/PermanentLyricsShadowReader.cs" Link="PermanentLyricsShadowReader.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AppLog.cs" Link="AppLog.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/RemoteControlServer.cs" Link="RemoteControlServer.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/SongRequestStore.cs" Link="SongRequestStore.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/NextToRequestsTransfer.cs" Link="NextToRequestsTransfer.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/RequestCardFreshness.cs" Link="RequestCardFreshness.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AutoLearnedLibraryStore.cs" Link="AutoLearnedLibraryStore.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/LiveAutoProjectionEngine.cs" Link="LiveAutoProjectionEngine.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/SyncSupervisorAgent.cs" Link="SyncSupervisorAgent.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/FastLookaheadSyncService.cs" Link="FastLookaheadSyncService.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/UpdateCheckService.cs" Link="UpdateCheckService.cs" />
+    <Compile Include="..\..\src\Lyravoxen.Offline\BrowserRequestPolicy.cs" Link="BrowserRequestPolicy.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Native438.cs" Link="Native438.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/YouTubeLink.cs" Link="YouTubeLink.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WhatsAppSettings.cs" Link="WhatsAppSettings.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/OfflineRequestForm.cs" Link="OfflineRequestForm.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/CloudWorker.cs" Link="CloudWorker.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementFeatureComparer.cs" Link="ArrangementFeatureComparer.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementCandidateRanker.cs" Link="ArrangementCandidateRanker.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementSubsequenceMatcher.cs" Link="ArrangementSubsequenceMatcher.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalAlignmentComparisonService.cs" Link="VocalAlignmentComparisonService.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalAlignmentDiagnosticsService.cs" Link="VocalAlignmentDiagnosticsService.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AutonomousAlignmentContracts.cs" Link="AutonomousAlignmentContracts.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AlignmentRecoveryWindowPlanner.cs" Link="AlignmentRecoveryWindowPlanner.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalInstrumentalAnchorMap.cs" Link="VocalInstrumentalAnchorMap.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AlignmentEngineConsensusService.cs" Link="AlignmentEngineConsensusService.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricOccurrenceIndexer.cs" Link="LyricOccurrenceIndexer.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/RemoteAiSyncStatusContract.cs" Link="RemoteAiSyncStatusContract.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/ChromaSubsequenceAligner.cs" Link="ChromaSubsequenceAligner.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/BasicPitchNoteEvidenceAdapter.cs" Link="BasicPitchNoteEvidenceAdapter.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/BasicPitchNoteRuntimeClient.cs" Link="BasicPitchNoteRuntimeClient.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/PlaybackReferenceMapper.cs" Link="PlaybackReferenceMapper.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/PlaybackReferenceAlignmentService.cs" Link="PlaybackReferenceAlignmentService.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AcousticAnchorCandidateProducer.cs" Link="AcousticAnchorCandidateProducer.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalPlaybackIncrementalSessionOrchestrator.cs" Link="VocalPlaybackIncrementalSessionOrchestrator.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/TempoWarpedChromaSubsequenceMatcher.cs" Link="TempoWarpedChromaSubsequenceMatcher.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AiSyncIncrementalSessionContract.cs" Link="AiSyncIncrementalSessionContract.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/BibleVoiceMatcher.cs" Link="BibleVoiceMatcher.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../js/gospel_repertoire.json" Link="gospel_repertoire.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Whisper.net" Version="1.8.1" />
+    <PackageReference Include="Whisper.net.Runtime.NoAvx" Version="1.8.1" />
   </ItemGroup>
 </Project>
