@@ -1,0 +1,227 @@
+{
+  "schema": 1,
+  "scope": "public_player_diagnostic_only",
+  "cases": [
+    {
+      "id": "DnTc_3RiVJw",
+      "title": "Com Muito Louvor",
+      "kind": "playback",
+      "reference": "yk72I2Jpj78",
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "yk72I2Jpj78",
+      "title": "Com Muito Louvor",
+      "kind": "vocal",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "E-mQNmvhGA0",
+      "title": "Faz um Milagre em Mim",
+      "kind": "playback",
+      "reference": "HS-HSWBFogs",
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "HS-HSWBFogs",
+      "title": "Faz um Milagre em Mim",
+      "kind": "vocal",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "yUmjpSnmMJA",
+      "title": "Bênçãos Que Não Têm Fim",
+      "kind": "playback",
+      "reference": "Xq_07hEF2AQ",
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "Xq_07hEF2AQ",
+      "title": "Bênçãos Que Não Têm Fim",
+      "kind": "vocal",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "NyUgn9jeb4k",
+      "title": "Poemas (álbum)",
+      "kind": "album",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "PtJRxq4-0o0",
+      "title": "Faraó ou Deus",
+      "kind": "playback",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "SR_9yGRGmlQ",
+      "title": "Harpa 570",
+      "kind": "melody",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "NSeFBGOv_X8",
+      "title": "Harpa 3 — Plena Paz",
+      "kind": "instrumental",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "operatorVisualHint": "no_signal_reported"
+    },
+    {
+      "id": "awD0R5YION8",
+      "title": "Harpa 305 — Campeões da Luz",
+      "kind": "instrumental",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "operatorVisualHint": "no_signal_reported"
+    },
+    {
+      "id": "nSy4aH6PPG8",
+      "title": "Harpa 304 — A Face Adorada de Jesus",
+      "kind": "instrumental",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified"
+    },
+    {
+      "id": "Yd1QaMhz6ac",
+      "title": "Nossa Canção — Shirley Carvalhaes",
+      "kind": "playback",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "claimedPitchShift": null,
+      "operatorVisualHint": "no_signal_reported"
+    },
+    {
+      "id": "EVdvQ2Jzy0Q",
+      "title": "Harpa Cristã — Shirley Carvalhaes (2001)",
+      "kind": "playback",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "claimedPitchShift": null,
+      "operatorVisualHint": "no_signal_reported"
+    },
+    {
+      "id": "j0dCk_abyCA",
+      "title": "De Coração Pra Coração (1993)",
+      "kind": "playback",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "claimedPitchShift": null,
+      "operatorVisualHint": "no_signal_reported"
+    },
+    {
+      "id": "jOOwj-Ki4-Q",
+      "title": "Para Sempre — Cassiane (1998)",
+      "kind": "playback",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "claimedPitchShift": null,
+      "operatorVisualHint": "no_signal_reported"
+    },
+    {
+      "id": "gbekbIG-f5A",
+      "title": "O Rei Está Voltando — Harpa 547",
+      "kind": "instrumental",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "claimedPitchShift": -1,
+      "operatorVisualHint": "unknown"
+    },
+    {
+      "id": "JnbCKGdBm_Y",
+      "title": "Sou um Soldado — Harpa 418",
+      "kind": "instrumental",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "claimedPitchShift": -2,
+      "operatorVisualHint": "unknown"
+    },
+    {
+      "id": "7XdeQRx9Jzs",
+      "title": "Eu Falo Jesus",
+      "kind": "playback",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "claimedPitchShift": -4,
+      "operatorVisualHint": "subtitles_reported"
+    },
+    {
+      "id": "0di5UDi5Knc",
+      "title": "Ser Mudado — tom feminino",
+      "kind": "playback",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "claimedPitchShift": null,
+      "operatorVisualHint": "lyrics_reported"
+    },
+    {
+      "id": "dzpfSm0Xr2E",
+      "title": "Santo, Santo, Santo — violino e piano",
+      "kind": "cover",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "claimedPitchShift": null,
+      "operatorVisualHint": "unknown"
+    },
+    {
+      "id": "0ZvKGYGmgm4",
+      "title": "Yeshua — violino",
+      "kind": "cover",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "claimedPitchShift": null,
+      "operatorVisualHint": "unknown"
+    },
+    {
+      "id": "50d1XCwNalM",
+      "title": "Chuvas de Graça — violino",
+      "kind": "cover",
+      "reference": null,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "claimedPitchShift": null,
+      "operatorVisualHint": "unknown"
+    }
+  ],
+  "playlists": [
+    {
+      "id": "PLEr1YZnqsJtOdbleEeVvRxc__Ex8G_0IC",
+      "claimedPitchShift": -3,
+      "visualLyrics": "unverified"
+    },
+    {
+      "id": "PLmbXlxo1kXLqEOQGcB9WMaynjO2R-lo5q",
+      "claimedPitchShift": -4,
+      "visualLyrics": "unverified",
+      "operatorVisualHint": "lyrics_reported"
+    }
+  ]
+}

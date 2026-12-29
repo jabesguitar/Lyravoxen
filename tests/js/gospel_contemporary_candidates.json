@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "scope": "new_public_player_candidates_not_acoustic_holdout",
+  "cases": [
+    {
+      "id": "M7lc1UVf-VE",
+      "title": "Exemplo oficial YouTube IFrame API",
+      "kind": "control",
+      "group": "api-control",
+      "source": "https://developers.google.com/youtube/iframe_api_reference",
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "scope": "public_player_diagnostic_only"
+    },
+    {
+      "id": "5lVSKskkuw8",
+      "title": "Ressuscita-me — Aline Barros (ao vivo)",
+      "kind": "vocal",
+      "group": "ressuscita-me-2023",
+      "reference": null,
+      "year": 2023,
+      "source": "https://www.youtube.com/watch?v=5lVSKskkuw8",
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "scope": "public_player_diagnostic_only"
+    },
+    {
+      "id": "plRpQaSTk4s",
+      "title": "Ressuscita-me — Aline Barros (ao vivo)",
+      "kind": "playback",
+      "group": "ressuscita-me-2023",
+      "reference": "5lVSKskkuw8",
+      "year": 2023,
+      "source": "https://www.youtube.com/watch?v=plRpQaSTk4s",
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "scope": "public_player_diagnostic_only"
+    },
+    {
+      "id": "r6wRZzzG3dA",
+      "title": "Bênçãos Que Não Têm Fim — Isadora Pompeo",
+      "kind": "vocal",
+      "group": "bencaos-2023",
+      "reference": null,
+      "year": 2023,
+      "source": "https://www.youtube.com/watch?v=r6wRZzzG3dA",
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "scope": "public_player_diagnostic_only"
+    },
+    {
+      "id": "wdFYr8oaC8U",
+      "title": "Bênçãos Que Não Têm Fim — Isadora Pompeo",
+      "kind": "playback",
+      "group": "bencaos-2023",
+      "reference": "r6wRZzzG3dA",
+      "year": 2024,
+      "source": "https://www.youtube.com/watch?v=wdFYr8oaC8U",
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "scope": "public_player_diagnostic_only"
+    },
+    {
+      "id": "Gb6_Oc_qacs",
+      "title": "Bênçãos Que Não Têm Fim — versão ao vivo",
+      "kind": "vocal",
+      "group": "bencaos-2024-live",
+      "reference": null,
+      "year": 2024,
+      "source": "https://www.youtube.com/watch?v=Gb6_Oc_qacs",
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "scope": "public_player_diagnostic_only"
+    }
+  ]
+}

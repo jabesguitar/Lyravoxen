@@ -8,7 +8,7 @@ namespace Lyravoxen.Services;
 internal sealed class WhatsAppSettings
 {
     private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "pedidos-whatsapp.txt");
+        Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen", "pedidos-whatsapp.txt");
 
     /// <summary>Somente dígitos, com país e DDD (ex.: 5582999999999). Vazio = a pessoa escolhe o contato.</summary>
     public string Number { get; set; } = "";
@@ -24,6 +24,8 @@ internal sealed class WhatsAppSettings
     public string CloudToken { get; set; } = "";
     /// <summary>Buscar os pedidos da internet sozinho, a cada 20 segundos.</summary>
     public bool CloudAuto { get; set; } = true;
+    /// <summary>Compartilhar letras salvas com outros aparelhos Lyravoxen que usem o mesmo Worker e senha.</summary>
+    public bool LyricsCloudSyncEnabled { get; set; }
 
     /// <summary>Serviço de pedidos online já publicado (usado para o QR code quando o endereço ainda não foi cadastrado).</summary>
     public const string DefaultCloudUrl = "https://lyravoxen-pedidos.ferkt319.workers.dev";
@@ -40,6 +42,7 @@ internal sealed class WhatsAppSettings
         var text = (value ?? "").Trim();
         if (text.Length == 0) return "";
         if (!text.Contains("://", StringComparison.Ordinal)) text = "https://" + text;
+        if (Environment.GetEnvironmentVariable("LYRAVOXEN_ISOLATED_REQUEST_LAB") == "1" && Uri.TryCreate(text, UriKind.Absolute, out var local) && local.Scheme == "http" && local.Host == "127.0.0.1" && !local.IsDefaultPort && local.AbsolutePath == "/" && local.Query == "" && local.UserInfo == "") return local.GetLeftPart(UriPartial.Authority);
         if (!Uri.TryCreate(text, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || !uri.Host.Contains('.')) return "";
         if (uri.Host.Any(c => !(char.IsAsciiLetterOrDigit(c) || c == '-' || c == '.'))) return "";
         return "https://" + uri.Host + (uri.IsDefaultPort ? "" : ":" + uri.Port);
@@ -101,6 +104,7 @@ internal sealed class WhatsAppSettings
                     case "nuvem": settings.CloudUrl = NormalizeCloudUrl(value); break;
                     case "senha": settings.CloudToken = SafeToken(value); break;
                     case "nuvemauto": settings.CloudAuto = value != "0"; break;
+                    case "sincronizacaoletras": settings.LyricsCloudSyncEnabled = value == "1"; break;
                 }
             }
         }
@@ -121,7 +125,8 @@ internal sealed class WhatsAppSettings
                 "copiados=" + (WatchClipboard ? "1" : "0"),
                 "nuvem=" + NormalizeCloudUrl(CloudUrl),
                 "senha=" + SafeToken(CloudToken),
-                "nuvemauto=" + (CloudAuto ? "1" : "0")
+                "nuvemauto=" + (CloudAuto ? "1" : "0"),
+                "sincronizacaoletras=" + (LyricsCloudSyncEnabled ? "1" : "0")
             });
         }
         catch (Exception ex) { AppLog.Error("Não foi possível salvar a configuração do WhatsApp", ex); }

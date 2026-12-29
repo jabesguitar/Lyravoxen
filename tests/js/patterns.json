@@ -6,8 +6,19 @@
  "nameClean": "^\\s*(?:(?:\\d{1,2}\\s*[\\.\\)\\-–—:]\\s+|\\d{1,2}[\\.\\)](?=\\D)|[•*\\-–—]\\s*)\\s*)+|[\\s\\-–—:•*]+$",
  "hasLink": "https?://|youtu\\.be/|youtube\\.com/|www\\.",
  "cleanBrackets": "[\\(\\[\\{][^\\)\\]\\}]*[\\)\\]\\}]",
- "cleanWords": "\\b(clipe oficial|v[ií]deo oficial|official (?:music )?video|official audio|[aá]udio oficial|lyric video|lyrics|com letra|letra|playback|ao vivo|live|karaok[eê]|legendado|hd|4k)\\b",
+ "cleanWords": "\\b(?:(?:clipe|v[ií]deo|[aá]udio|videoclipe)\\s+oficial|official\\s+(?:music\\s+|lyric\\s+)?(?:video|audio)|lyrics?\\s+video|lyrics?|com\\s+legendas?|com\\s+letras?|legendad[oa]s?|legendas?|letras?|play\\s?back|ao\\s+vivo|live|karaok[eê]|instrumental|(?:(?:meio|um|uns|1|dois|2|tr[eê]s|3|quatro|4)\\s+)?(?:tom|tons)\\s+(?:abaixo|acima|alto|alta|baixo|baixa)|(?:tom|tons)\\s+(?:(?:um|uma|meio|meia|1|2|3|4)\\s+)?(?:abaixo|acima|alto|alta|baixo|baixa)|(?:tom|tons)\\s*[+-]\\s*\\d+|tom\\s*(?:de|em|:)\\s*[A-G][#b]?m?|(?:full\\s+)?hd|hq|4k|1080p|720p|oficial|official|visualizer)\\b",
  "lrcTag": "\\[(\\d{1,3}):(\\d{1,2}(?:[.,]\\d{1,3})?)\\]",
  "lrcLead": "^(\\s*\\[\\d[^\\]]*\\])+\\s*",
- "split": "\\s+[-–—|]\\s+"
+ "split": "\\s+[-–—|]\\s+",
+ "emoji": "[\\u2600-\\u27BF\\u266A\\u266B]|[\\uD83C-\\uDBFF][\\uDC00-\\uDFFF]",
+ "feat": "\\s+(?:feat|ft|featuring)\\.?\\s+[^-–—|]+",
+ "partSplit": "\\s+[-–—|]\\s+",
+ "channelSuffix": "\\s*-\\s*topic$|\\s*vevo$|\\s+(?:oficial|official)(?:\\s+channel)?$|\\s+music$|\\s+records?$",
+ "notArtist": "\\b(?:play\\s?back|karaok[eê]|legendad[oa]s?|lyrics?|letras?|instrumental|cifras?|covers?|hinos?|hin[áa]rios?|louvores|m[uú]sicas|v[ií]deos|canal)\\b",
+ "bracketLabel": "^[\\[\\(\\{]\\s*(?:intro(?:du[cç][aã]o)?|refr[aã]o|coro|verso|ponte|estrofe|pr[eé][\\s\\-]?refr[aã]o|pr[eé][\\s\\-]?coro|final|outro|solo|interl[uú]dio|chorus|verse|bridge|instrumental)\\b[^\\]\\)\\}]*[\\]\\)\\}]\\s*:?\\s*$",
+ "plainLabel": "^(?:intro(?:du[cç][aã]o)?|refr[aã]o|coro|verso|ponte|estrofe|pr[eé][\\s\\-]?refr[aã]o|pr[eé][\\s\\-]?coro|final|outro|solo|interl[uú]dio|chorus|verse|bridge|instrumental)\\s*\\d{0,2}\\s*:?\\s*$",
+ "chord": "^[A-G](?:#|b)?(?:m|maj|min|dim|aug|sus|add)?\\d{0,2}(?:\\([^)]*\\))?(?:/[A-G](?:#|b)?)?$",
+ "credit": "^(?:(?:compositor(?:es)?|composi[cç][aã]o|autor(?:es)?|fonte|enviad[ao] por|letra de|letra e m[uú]sica de)\\s*[:\\-–].*|letra de\\s+[\"“].*|©.*|copyright\\b.*|https?://\\S+|www\\.\\S+)$",
+ "repeat": "\\s*[\\(\\[]?\\s*(?<![\\p{L}\\p{N}])(?:\\d\\s*x|x\\s*\\d|bis|\\d\\s*vezes)\\s*[\\)\\]]?\\s*$",
+ "onlySymbols": "^[\\W_]+$"
 }

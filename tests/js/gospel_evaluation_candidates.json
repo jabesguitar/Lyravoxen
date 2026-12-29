@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "scope": "unseen_public_player_candidates_not_acoustic_holdout",
+  "cases": [
+    {
+      "id": "M7lc1UVf-VE",
+      "title": "Exemplo oficial YouTube IFrame API",
+      "kind": "control",
+      "group": "api-control",
+      "source": "https://developers.google.com/youtube/iframe_api_reference",
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "scope": "public_player_diagnostic_only"
+    },
+    {
+      "id": "qJwsPubR5GM",
+      "title": "Há Uma Saída — Shirley Carvalhaes",
+      "kind": "playback",
+      "group": "ha-uma-saida",
+      "reference": "s6lJb5tnHiY",
+      "source": "https://www.youtube.com/watch?v=qJwsPubR5GM",
+      "year": 2003,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "scope": "public_player_diagnostic_only"
+    },
+    {
+      "id": "s6lJb5tnHiY",
+      "title": "Há Uma Saída — Shirley Carvalhaes",
+      "kind": "vocal",
+      "group": "ha-uma-saida",
+      "source": "https://www.youtube.com/watch?v=s6lJb5tnHiY",
+      "year": 2003,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "scope": "public_player_diagnostic_only"
+    },
+    {
+      "id": "tViDaJBJb6c",
+      "title": "Imagine — Cassiane e Fernanda Brum",
+      "kind": "vocal",
+      "group": "imagine",
+      "source": "https://www.youtube.com/watch?v=tViDaJBJb6c",
+      "year": 2022,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "scope": "public_player_diagnostic_only"
+    },
+    {
+      "id": "a9fpLCYz_CI",
+      "title": "Grandioso És Tu — Harpa 526 em Dó",
+      "kind": "instrumental",
+      "group": "harpa-526",
+      "source": "https://www.youtube.com/watch?v=a9fpLCYz_CI",
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "scope": "public_player_diagnostic_only"
+    },
+    {
+      "id": "3wAMu_WUAOs",
+      "title": "Grandioso És Tu — Harpa 526",
+      "kind": "unverified_arrangement",
+      "group": "harpa-526",
+      "source": "https://www.youtube.com/watch?v=3wAMu_WUAOs",
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "scope": "public_player_diagnostic_only"
+    },
+    {
+      "id": "-Y9X27gUJQ0",
+      "title": "Deus dos Deuses — Lauriete",
+      "kind": "playback",
+      "group": "deus-dos-deuses",
+      "source": "https://www.youtube.com/watch?v=-Y9X27gUJQ0",
+      "year": 2001,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "scope": "public_player_diagnostic_only"
+    },
+    {
+      "id": "XpNLLwUBwGo",
+      "title": "O Escudo — Voz da Verdade",
+      "kind": "playback",
+      "group": "o-escudo",
+      "source": "https://www.youtube.com/watch?v=XpNLLwUBwGo",
+      "year": 2022,
+      "visualLyrics": "unverified",
+      "acousticRights": "unverified",
+      "scope": "public_player_diagnostic_only"
+    }
+  ]
+}
