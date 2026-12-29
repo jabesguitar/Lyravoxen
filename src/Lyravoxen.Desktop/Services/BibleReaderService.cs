@@ -20,15 +20,14 @@ public sealed class BibleReaderService
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
     private readonly string _cacheRoot = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        Lyravoxen.AppDataPath.LocalApplicationData,
         "Lyravoxen", "BibleCache");
 
     public static IReadOnlyList<BibleVersion> FreePortugueseVersions { get; } = new[]
     {
-        new BibleVersion("Almeida 1911 histórica (domínio público)", "alm1911", "Domínio público; edição histórica distinta da ARC SBB 2009"),
-        new BibleVersion("Bíblia Livre — Almeida 1819 (CC BY)", "almeida-livre", "CC BY — exibir atribuição"),
+        new BibleVersion("Bíblia Livre — Almeida (ortografia atual, CC BY)", "almeida-livre", "CC BY — exibir atribuição"),
         new BibleVersion("Bíblia Portuguesa Mundial (domínio público)", "bpm", "Domínio público"),
-        new BibleVersion("Bíblia Livre Para Todos (CC BY-SA 4.0)", "blpt", "CC BY-SA 4.0 — atribuição e mesma licença")
+        new BibleVersion("Almeida 1911 histórica (domínio público)", "alm1911", "Domínio público; edição histórica distinta da ARC SBB 2009")
     };
 
     public async Task<IReadOnlyList<BibleBook>> GetBooksAsync(CancellationToken cancellationToken = default)

@@ -1,5 +1,7 @@
 using System.IO;
 using System.IO.Compression;
+using System.Text.Json;
+using Lyravoxen.Models;
 
 namespace Lyravoxen.Services;
 
@@ -10,10 +12,11 @@ namespace Lyravoxen.Services;
 internal static class BackupService
 {
     public const string BackupFileName = "Lyravoxen-backup.zip";
+    private const string LibraryEntryName = "library.json";
 
     private static readonly object Gate = new();
     private static readonly string Root = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen");
+        Lyravoxen.AppDataPath.LocalApplicationData, "Lyravoxen");
     private static readonly string SettingsFile = Path.Combine(Root, "backup-folder.txt");
 
     private static readonly string[] Files = { "library.json", "video-history.json", "preferences.json", "pedidos.json", "pedidos-whatsapp.txt", "fontes-letra.txt" };
@@ -81,26 +84,69 @@ internal static class BackupService
         lock (Gate)
         {
             Directory.CreateDirectory(folder);
-            var temporary = Path.Combine(folder, "Lyravoxen-backup.tmp");
+            var temporary = Path.Combine(folder, $"Lyravoxen-backup-{Guid.NewGuid():N}.tmp");
             var target = BackupPath(folder);
-            if (File.Exists(temporary)) File.Delete(temporary);
 
-            using (var zip = ZipFile.Open(temporary, ZipArchiveMode.Create))
+            try
             {
-                foreach (var path in EnumerateItems())
+                using (var zip = ZipFile.Open(temporary, ZipArchiveMode.Create))
                 {
-                    var entryName = Path.GetRelativePath(Root, path).Replace('\\', '/');
-                    var entry = zip.CreateEntry(entryName, CompressionLevel.Fastest);
-                    entry.LastWriteTime = File.GetLastWriteTime(path);
-                    using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-                    using var output = entry.Open();
-                    input.CopyTo(output);
+                    foreach (var path in EnumerateItems())
+                    {
+                        var entryName = Path.GetRelativePath(Root, path).Replace('\\', '/');
+                        var entry = zip.CreateEntry(entryName, CompressionLevel.Fastest);
+                        entry.LastWriteTime = File.GetLastWriteTime(path);
+                        using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                        using var output = entry.Open();
+                        input.CopyTo(output);
+                    }
                 }
+
+                using (var zip = ZipFile.OpenRead(temporary))
+                {
+                    var library = zip.GetEntry(LibraryEntryName);
+                    if (library is not null)
+                        ValidateLibraryEntry(library);
+                    else if (File.Exists(Path.Combine(Root, LibraryEntryName + ".bak")) ||
+                             BackupContainsLibrary(target))
+                        throw new InvalidDataException("A biblioteca principal está ausente. O backup anterior foi preservado.");
+                }
+
+                File.Move(temporary, target, overwrite: true);
+            }
+            finally
+            {
+                try { File.Delete(temporary); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
             }
 
-            File.Move(temporary, target, overwrite: true);
             AppLog.Info("Backup criado: " + target);
             return target;
+        }
+    }
+
+    private static bool BackupContainsLibrary(string path)
+    {
+        if (!File.Exists(path)) return false;
+        using var zip = ZipFile.OpenRead(path);
+        return zip.GetEntry(LibraryEntryName) is not null;
+    }
+
+    private static void ValidateLibraryEntry(ZipArchiveEntry entry)
+    {
+        using var stream = entry.Open();
+        using var reader = new StreamReader(stream);
+        try
+        {
+            var folders = JsonSerializer.Deserialize<List<LibraryFolder>>(reader.ReadToEnd());
+            if (folders is null || folders.Any(folder =>
+                folder is null || folder.Videos is null || folder.Videos.Any(video => video is null)))
+                throw new InvalidDataException("A biblioteca do backup contém dados inválidos.");
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException("A biblioteca do backup não pôde ser lida.", ex);
         }
     }
 
@@ -113,6 +159,11 @@ internal static class BackupService
             var skipped = 0;
             var rootFull = Path.GetFullPath(Root) + Path.DirectorySeparatorChar;
             using var zip = ZipFile.OpenRead(zipPath);
+            foreach (var entry in zip.Entries.Where(entry =>
+                string.Equals(
+                    Path.GetFullPath(Path.Combine(Root, entry.FullName.Replace('/', Path.DirectorySeparatorChar))),
+                    Path.Combine(Root, LibraryEntryName), StringComparison.OrdinalIgnoreCase)))
+                ValidateLibraryEntry(entry);
             foreach (var entry in zip.Entries)
             {
                 if (entry.FullName.EndsWith('/') || entry.Length == 0 && entry.Name.Length == 0) continue;
